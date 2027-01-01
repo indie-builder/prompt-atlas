@@ -1,3 +1,4 @@
+import { mkdir, readdir, unlink } from "node:fs/promises";
 import { posix, resolve } from "node:path";
 import type {
   PromptBlock,
@@ -329,6 +330,7 @@ async function resolvePublicSource(
     title: ref.title,
     authorHandle,
     authorName,
+    authorAvatar: null,
     xUrl,
     publishedAt,
     capturedAt,
@@ -515,6 +517,37 @@ function buildSitemapXml(items: readonly PromptItem[]): string {
   ].join("\n");
 }
 
+async function syncCuratedAvatars(
+  vaultDir: string,
+  publicAvatarsDir: string,
+  handles: readonly string[],
+): Promise<Map<string, string>> {
+  await mkdir(publicAvatarsDir, { recursive: true });
+  const safeHandles = uniqueStrings(handles).filter((handle) => /^[A-Za-z0-9_]{1,50}$/.test(handle));
+  const copied = await Promise.all(
+    safeHandles.map(async (handle) => {
+      const filename = `${handle}.jpg`;
+      const srcFile = Bun.file(resolve(vaultDir, "raw", "assets", "avatars", filename));
+      if (!(await srcFile.exists()) || srcFile.size <= 500) {
+        return null;
+      }
+      await Bun.write(resolve(publicAvatarsDir, filename), await srcFile.bytes());
+      return { handle, filename, publicUrl: `/avatars/${filename}` };
+    }),
+  );
+  const validEntries = copied.filter(
+    (entry): entry is { handle: string; filename: string; publicUrl: string } => entry !== null,
+  );
+  const expectedFiles = new Set(validEntries.map((entry) => entry.filename));
+  const existingFiles = await readdir(publicAvatarsDir);
+  await Promise.all(
+    existingFiles
+      .filter((name) => !expectedFiles.has(name))
+      .map((staleName) => unlink(resolve(publicAvatarsDir, staleName))),
+  );
+  return new Map(validEntries.map((entry) => [entry.handle, entry.publicUrl]));
+}
+
 function assertPrivacyInvariant(serializedJson: string): void {
   const forbiddenPatterns: ReadonlyArray<{ name: string; pattern: RegExp }> = [
     { name: "macOS user home path", pattern: new RegExp("/Users/") },
@@ -641,10 +674,21 @@ async function main(): Promise<void> {
     }),
   );
 
+  const allHandles = items.flatMap((item) => item.sources.map((source) => source.authorHandle));
+  const publicAvatarsDir = resolve(projectRoot, "public", "avatars");
+  const avatarByHandle = await syncCuratedAvatars(vaultDir, publicAvatarsDir, allHandles);
+  const itemsWithAvatars: PromptItem[] = items.map((item) => ({
+    ...item,
+    sources: item.sources.map((source) => ({
+      ...source,
+      authorAvatar: avatarByHandle.get(source.authorHandle) ?? null,
+    })),
+  }));
+
   const sectionRank = new Map<PromptSection, number>(
     SECTIONS.map((section, index) => [section, index]),
   );
-  const sortedItems = [...items].sort((a, b) => {
+  const sortedItems = [...itemsWithAvatars].sort((a, b) => {
     const rankDiff = (sectionRank.get(a.section) ?? 0) - (sectionRank.get(b.section) ?? 0);
     if (rankDiff !== 0) return rankDiff;
     const dateDiff = b.publishedAt.localeCompare(a.publishedAt);
@@ -683,7 +727,7 @@ async function main(): Promise<void> {
   await Bun.write(sitemapPath, buildSitemapXml(sortedItems));
 
   console.log(
-    `Compiled ${counts.total} public prompts (${counts.patterns} patterns, ${counts.concepts} concepts, ${counts.synthesis} synthesis, ${counts.entities} entities) -> src/data/prompts.json & public/sitemap.xml`,
+    `Compiled ${counts.total} public prompts (${counts.patterns} patterns, ${counts.concepts} concepts, ${counts.synthesis} synthesis, ${counts.entities} entities) + ${avatarByHandle.size} avatars -> src/data/prompts.json, public/avatars/ & public/sitemap.xml`,
   );
 }
 

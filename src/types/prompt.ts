@@ -21,6 +21,7 @@ export interface PromptSource {
   title: string;
   authorHandle: string;
   authorName: string;
+  authorAvatar: string | null;
   xUrl: string;
   publishedAt: string;
   capturedAt: string;
@@ -156,6 +157,7 @@ function parsePromptSource(raw: unknown): PromptSource {
     title: expectString(raw, "title"),
     authorHandle: expectString(raw, "authorHandle"),
     authorName: expectString(raw, "authorName"),
+    authorAvatar: expectNullableString(raw, "authorAvatar"),
     xUrl: expectString(raw, "xUrl"),
     publishedAt: expectString(raw, "publishedAt"),
     capturedAt: expectString(raw, "capturedAt"),

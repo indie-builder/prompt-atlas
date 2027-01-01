@@ -65,6 +65,23 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
   return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
+function hasValidImageMagic(bytes: Uint8Array): boolean {
+  if (bytes.length <= 500) return false;
+  const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  const isWebp =
+    bytes.length > 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50;
+  return isJpeg || isPng || isWebp;
+}
+
 async function main(): Promise<void> {
   const failures: string[] = [];
 
@@ -201,6 +218,43 @@ async function main(): Promise<void> {
     }
   }
 
+  const avatarPaths = Array.from(
+    new Set(
+      parsed.items
+        .flatMap((item) => item.sources)
+        .map((source) => source.authorAvatar)
+        .filter((avatar): avatar is string => avatar !== null),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const missingAvatarSources = parsed.items
+    .flatMap((item) => item.sources)
+    .filter((source) => source.authorAvatar === null)
+    .map((source) => source.authorHandle);
+  if (missingAvatarSources.length > 0) {
+    failures.push(
+      `Missing authorAvatar in src/data/prompts.json for: ${Array.from(new Set(missingAvatarSources)).join(", ")}`,
+    );
+  }
+
+  await Promise.all(
+    avatarPaths.map(async (avatarUrl) => {
+      if (!/^\/avatars\/[A-Za-z0-9_]+\.(jpg|png|webp)$/.test(avatarUrl)) {
+        failures.push(`Invalid authorAvatar path format: ${avatarUrl}`);
+        return;
+      }
+      const avatarFile = Bun.file(resolve(ROOT, "public", avatarUrl.slice(1)));
+      if (!(await avatarFile.exists())) {
+        failures.push(`Missing self-hosted avatar asset: public${avatarUrl}`);
+        return;
+      }
+      const bytes = await avatarFile.bytes();
+      if (!hasValidImageMagic(bytes)) {
+        failures.push(`Invalid image magic or size in public${avatarUrl}`);
+      }
+    }),
+  );
+
   const sitemapFile = Bun.file(resolve(ROOT, "public/sitemap.xml"));
   if (!(await sitemapFile.exists())) {
     failures.push("Missing public/sitemap.xml");
@@ -222,7 +276,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `OK: ${parsed.counts.total} items (${parsed.counts.patterns} bilingual patterns), ${srcFiles.length} src files, ${scriptFiles.length} scripts, ${fontUrls.length} self-hosted font(s), strict CSP hash, og-image (1200x630), and sitemap.xml verified.`,
+    `OK: ${parsed.counts.total} items (${parsed.counts.patterns} bilingual patterns), ${srcFiles.length} src files, ${scriptFiles.length} scripts, ${fontUrls.length} self-hosted font(s), ${avatarPaths.length} self-hosted avatar(s), strict CSP hash, og-image (1200x630), and sitemap.xml verified.`,
   );
 }
 
