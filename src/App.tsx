@@ -1053,8 +1053,8 @@ export function App() {
               </h1>
               <p className="editorial-subtitle">
                 {uiLang === "en"
-                  ? "Browse curated bilingual prompts by engineering moment, hover to peek translations, fill variables inline, and copy in one click."
-                  : "按研发场景浏览中英双语提示词，悬停即时查看对照释义，在线填写变量并一键复制分享。"}
+                  ? "Curated bilingual engineering prompts. Hover for translations, fill variables live, copy in one click."
+                  : "按研发场景与创作者浏览中英双语提示词，悬停即看对照，填参一键复制。"}
               </p>
             </section>
 
@@ -1124,22 +1124,7 @@ export function App() {
               </div>
 
               <div className="filter-controls">
-                <button
-                  type="button"
-                  className={
-                    hasActiveFilters
-                      ? "reset-filter-btn"
-                      : "reset-filter-btn reset-filter-btn-hidden"
-                  }
-                  disabled={!hasActiveFilters}
-                  aria-hidden={!hasActiveFilters}
-                  tabIndex={hasActiveFilters ? 0 : -1}
-                  onClick={handleResetFilters}
-                >
-                  {uiLang === "en" ? "Reset" : "重置"}
-                </button>
-
-                <div className="filter-secondary-pills">
+                <div className="filter-controls-left">
                   <button
                     type="button"
                     className="creators-filter-btn tabular-nums"
@@ -1189,6 +1174,33 @@ export function App() {
                     />
                   </button>
 
+                  <div className="domain-select-wrap">
+                    <label htmlFor="domain-filter" className="sr-only">
+                      {uiLang === "en" ? "Filter by domain" : "按领域筛选"}
+                    </label>
+                    <select
+                      id="domain-filter"
+                      className="domain-select"
+                      value={activeDomain}
+                      onChange={(event) =>
+                        updateFilters(activeTrigger, event.target.value, activeSort)
+                      }
+                    >
+                      <option value="all">{uiLang === "en" ? "All domains" : "全部领域"}</option>
+                      {sortedDomains.map((domain) => (
+                        <option key={domain} value={domain}>
+                          {formatDomainLabel(domain, uiLang)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={14}
+                      strokeWidth={1.8}
+                      className="domain-select-chevron"
+                      aria-hidden="true"
+                    />
+                  </div>
+
                   {savedSlugs.size > 0 && (
                     <button
                       type="button"
@@ -1213,89 +1225,79 @@ export function App() {
                       </span>
                     </button>
                   )}
-                </div>
 
-                <div className="domain-select-wrap">
-                  <label htmlFor="domain-filter" className="sr-only">
-                    {uiLang === "en" ? "Filter by domain" : "按领域筛选"}
-                  </label>
-                  <select
-                    id="domain-filter"
-                    className="domain-select"
-                    value={activeDomain}
-                    onChange={(event) =>
-                      updateFilters(activeTrigger, event.target.value, activeSort)
+                  <button
+                    type="button"
+                    className={
+                      hasActiveFilters
+                        ? "reset-filter-btn"
+                        : "reset-filter-btn reset-filter-btn-hidden"
                     }
+                    disabled={!hasActiveFilters}
+                    aria-hidden={!hasActiveFilters}
+                    tabIndex={hasActiveFilters ? 0 : -1}
+                    onClick={handleResetFilters}
                   >
-                    <option value="all">{uiLang === "en" ? "All domains" : "全部领域"}</option>
-                    {sortedDomains.map((domain) => (
-                      <option key={domain} value={domain}>
-                        {formatDomainLabel(domain, uiLang)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size={14}
-                    strokeWidth={1.8}
-                    className="domain-select-chevron"
-                    aria-hidden="true"
-                  />
+                    {uiLang === "en" ? "Reset" : "重置"}
+                  </button>
                 </div>
 
-                <div className="sort-select-wrap">
-                  <label htmlFor="sort-filter" className="sr-only">
-                    {uiLang === "en" ? "Sort prompts" : "排序方式"}
-                  </label>
-                  <select
-                    id="sort-filter"
-                    className="domain-select sort-select"
-                    value={activeSort}
-                    onPointerEnter={(event) => {
-                      if (event.pointerType === "mouse") {
-                        const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-                        showFloatingTooltip(
-                          `sort-${activeSort}`,
-                          formatSortLabel(activeSort, counterpartLang),
-                          event.currentTarget,
-                          false,
-                        );
-                      }
-                    }}
-                    onPointerLeave={(event) => {
-                      if (event.pointerType === "mouse") hideTriggerTooltip();
-                    }}
-                    onFocus={(event) => {
-                      if (event.currentTarget.matches(":focus-visible")) {
-                        const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-                        showFloatingTooltip(
-                          `sort-${activeSort}`,
-                          formatSortLabel(activeSort, counterpartLang),
-                          event.currentTarget,
-                          true,
-                        );
-                      }
-                    }}
-                    onBlur={hideTriggerTooltip}
-                    onChange={(event) => {
-                      hideTriggerTooltip();
-                      const nextSort = event.target.value;
-                      if (isSortOrder(nextSort)) {
-                        updateFilters(activeTrigger, activeDomain, nextSort);
-                      }
-                    }}
-                  >
-                    {SORT_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {formatSortLabel(option, uiLang)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size={14}
-                    strokeWidth={1.8}
-                    className="domain-select-chevron"
-                    aria-hidden="true"
-                  />
+                <div className="filter-controls-right">
+                  <div className="sort-select-wrap">
+                    <label htmlFor="sort-filter" className="sr-only">
+                      {uiLang === "en" ? "Sort prompts" : "排序方式"}
+                    </label>
+                    <select
+                      id="sort-filter"
+                      className="domain-select sort-select"
+                      value={activeSort}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === "mouse") {
+                          const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+                          showFloatingTooltip(
+                            `sort-${activeSort}`,
+                            formatSortLabel(activeSort, counterpartLang),
+                            event.currentTarget,
+                            false,
+                          );
+                        }
+                      }}
+                      onPointerLeave={(event) => {
+                        if (event.pointerType === "mouse") hideTriggerTooltip();
+                      }}
+                      onFocus={(event) => {
+                        if (event.currentTarget.matches(":focus-visible")) {
+                          const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+                          showFloatingTooltip(
+                            `sort-${activeSort}`,
+                            formatSortLabel(activeSort, counterpartLang),
+                            event.currentTarget,
+                            true,
+                          );
+                        }
+                      }}
+                      onBlur={hideTriggerTooltip}
+                      onChange={(event) => {
+                        hideTriggerTooltip();
+                        const nextSort = event.target.value;
+                        if (isSortOrder(nextSort)) {
+                          updateFilters(activeTrigger, activeDomain, nextSort);
+                        }
+                      }}
+                    >
+                      {SORT_OPTIONS.map((option) => (
+                        <option key={option} value={option}>
+                          {formatSortLabel(option, uiLang)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={14}
+                      strokeWidth={1.8}
+                      className="domain-select-chevron"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
               </div>
             </section>
