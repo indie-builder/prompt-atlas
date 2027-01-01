@@ -132,7 +132,7 @@ function readInitialLang(): UiLang {
 
 function applyThemeToDocument(theme: ThemeMode): void {
   document.documentElement.dataset.theme = theme;
-  const color = theme === "dark" ? "#202020" : "#FFFFFF";
+  const color = theme === "dark" ? "#181A1F" : "#F7F9FC";
   const metas = document.querySelectorAll('meta[name="theme-color"]');
   metas.forEach((meta) => {
     meta.setAttribute("content", color);
@@ -521,7 +521,7 @@ export function App() {
                   />
                   <path
                     d="M16.5 20.5H21.5"
-                    stroke="currentColor"
+                    stroke="var(--accent-blue)"
                     strokeWidth="1.8"
                     strokeLinecap="round"
                   />

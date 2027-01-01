@@ -82,18 +82,43 @@ function PromptCanvas({
       className={className ? `prompt-canvas ${className}` : "prompt-canvas"}
       data-vaul-no-drag=""
     >
-      {splitTemplateSegments(block.content, variableValues).map((segment) =>
-        segment.kind === "variable" ? (
-          <mark
-            key={`${block.id}-${segment.id}`}
-            className={segment.filled ? "var-token var-token-filled" : "var-token var-token-empty"}
-          >
-            {segment.value}
-          </mark>
-        ) : (
-          <span key={`${block.id}-${segment.id}`}>{segment.value}</span>
-        ),
-      )}
+      {splitTemplateSegments(block.content, variableValues).map((segment) => {
+        const key = `${block.id}-${segment.id}`;
+        if (segment.kind === "variable") {
+          return (
+            <mark
+              key={key}
+              className={
+                segment.filled ? "var-token var-token-filled" : "var-token var-token-empty"
+              }
+            >
+              {segment.value}
+            </mark>
+          );
+        }
+        if (segment.kind === "tag") {
+          return (
+            <span key={key} className="syn-tag">
+              {segment.value}
+            </span>
+          );
+        }
+        if (segment.kind === "heading") {
+          return (
+            <span key={key} className="syn-heading">
+              {segment.value}
+            </span>
+          );
+        }
+        if (segment.kind === "command") {
+          return (
+            <span key={key} className="syn-cmd">
+              {segment.value}
+            </span>
+          );
+        }
+        return <span key={key}>{segment.value}</span>;
+      })}
     </pre>
   );
 }

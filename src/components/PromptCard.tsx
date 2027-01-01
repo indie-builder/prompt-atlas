@@ -11,10 +11,12 @@ import {
   getItemTitle,
   getOriginLanguage,
   getPrimaryItemMeta,
+  getPrimaryMomentKey,
   getProseExcerpt,
   hasBilingualBlocks,
   type SortOrder,
   splitTemplateSegments,
+  type TemplateSegment,
   type UiLang,
 } from "../lib/labels";
 import type { PromptItem, PromptLanguage } from "../types/prompt";
@@ -31,6 +33,39 @@ interface PromptCardProps {
 }
 
 const EMPTY_VARIABLES: Readonly<Record<string, string>> = {};
+
+function renderCardSegment(blockId: string, segment: TemplateSegment) {
+  const key = `${blockId}-${segment.id}`;
+  if (segment.kind === "variable") {
+    return (
+      <mark key={key} className="var-token var-token-empty">
+        {segment.value}
+      </mark>
+    );
+  }
+  if (segment.kind === "tag") {
+    return (
+      <span key={key} className="syn-tag">
+        {segment.value}
+      </span>
+    );
+  }
+  if (segment.kind === "heading") {
+    return (
+      <span key={key} className="syn-heading">
+        {segment.value}
+      </span>
+    );
+  }
+  if (segment.kind === "command") {
+    return (
+      <span key={key} className="syn-cmd">
+        {segment.value}
+      </span>
+    );
+  }
+  return <span key={key}>{segment.value}</span>;
+}
 
 export const PromptCard = memo(function PromptCard({
   item,
@@ -103,6 +138,7 @@ export const PromptCard = memo(function PromptCard({
   const variableCount = item.variables.length;
   const primarySource = item.sources[0];
   const primaryMeta = getPrimaryItemMeta(item, effectiveLang);
+  const momentKey = getPrimaryMomentKey(item);
   const publishDate = formatPublishDate(item.publishedAt);
   const publishDateTitle = formatPublishDateTitle(item.publishedAt, effectiveLang);
   const popularityMeta = useMemo(
@@ -276,18 +312,7 @@ export const PromptCard = memo(function PromptCard({
           <div className="card-preview-base">
             {activeBlock ? (
               <pre className="card-preview-mono">
-                {activeSegments.map((segment) =>
-                  segment.kind === "variable" ? (
-                    <mark
-                      key={`${activeBlock.id}-${segment.id}`}
-                      className="var-token var-token-empty"
-                    >
-                      {segment.value}
-                    </mark>
-                  ) : (
-                    <span key={`${activeBlock.id}-${segment.id}`}>{segment.value}</span>
-                  ),
-                )}
+                {activeSegments.map((segment) => renderCardSegment(activeBlock.id, segment))}
               </pre>
             ) : (
               <p className="card-preview-prose">{baseGuideExcerpt}</p>
@@ -299,16 +324,7 @@ export const PromptCard = memo(function PromptCard({
               {counterpartBlock ? (
                 <pre className="card-preview-mono">
                   {counterpartSegments.map((segment) =>
-                    segment.kind === "variable" ? (
-                      <mark
-                        key={`${counterpartBlock.id}-${segment.id}`}
-                        className="var-token var-token-empty"
-                      >
-                        {segment.value}
-                      </mark>
-                    ) : (
-                      <span key={`${counterpartBlock.id}-${segment.id}`}>{segment.value}</span>
-                    ),
+                    renderCardSegment(counterpartBlock.id, segment),
                   )}
                 </pre>
               ) : (
@@ -330,7 +346,10 @@ export const PromptCard = memo(function PromptCard({
               {publishDate}
             </time>
           )}
-          <span className="tabular-nums">{primaryMeta}</span>
+          <span className="card-meta-moment tabular-nums">
+            <span className="moment-dot" data-moment={momentKey} aria-hidden="true" />
+            {primaryMeta}
+          </span>
           {variantPairCount > 1 && (
             <span className="tabular-nums">
               {effectiveLang === "en"

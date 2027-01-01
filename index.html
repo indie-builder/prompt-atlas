@@ -7,8 +7,8 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#202020" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F9FC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181A1F" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link
       rel="preload"
@@ -54,7 +54,7 @@
             window.matchMedia('(prefers-color-scheme: dark)').matches);
         var theme = dark ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
-        var color = dark ? '#202020' : '#FFFFFF';
+        var color = dark ? '#181A1F' : '#F7F9FC';
         var metas = document.querySelectorAll('meta[name="theme-color"]');
         for (var i = 0; i < metas.length; i += 1) {
           metas[i].setAttribute('content', color);
