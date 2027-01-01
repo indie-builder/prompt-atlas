@@ -256,24 +256,22 @@ export function printConsoleEasterEgg(totalCount: number): void {
 
 const copiedSlugs = new Set<string>();
 
-export function formatCopyToastMessage(slug: string, baseMessage: string, uiLang: UiLang): string {
-  if (copiedSlugs.has(slug)) return baseMessage;
+export function getCopyComboEasterEgg(slug: string, uiLang: UiLang): string | null {
+  if (copiedSlugs.has(slug)) return null;
   copiedSlugs.add(slug);
   const count = copiedSlugs.size;
   if (count === 3) {
     return uiLang === "en"
-      ? "Copied · 3 prompts armed — happy building"
-      : "已复制 · 今日已武装 3 条提示词，祝编码顺利";
+      ? "3 prompts armed — happy building"
+      : "今日已武装 3 条提示词，祝编码顺利";
   }
   if (count === 5) {
-    return uiLang === "en"
-      ? "Copied · 5-prompt streak — flow state unlocked"
-      : "已复制 · 5 连武装，Prompt 熟练度 +1";
+    return uiLang === "en" ? "5-prompt streak — flow state unlocked" : "5 连武装，Prompt 熟练度 +1";
   }
   if (count === 10) {
     return uiLang === "en"
-      ? "Copied · Prompt Architect unlocked (10 prompts)"
-      : "已复制 · Prompt Architect 成就解锁（10 条）";
+      ? "Prompt Architect unlocked (10 prompts)"
+      : "Prompt Architect 成就解锁（10 条）";
   }
-  return baseMessage;
+  return null;
 }

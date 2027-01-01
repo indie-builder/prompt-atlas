@@ -29,7 +29,7 @@ import {
 } from "./lib/dataset";
 import {
   EGG_PROGRESS_STORAGE_KEY,
-  formatCopyToastMessage,
+  getCopyComboEasterEgg,
   loadDiscoveredEggs,
   pickLuckySlug,
   recordEggDiscovery,
@@ -521,56 +521,25 @@ export function App() {
     }
   }, []);
 
-  const restoreBookmark = useCallback((slug: string, restoreSavedOnly: boolean) => {
+  const handleToggleBookmark = useCallback((slug: string) => {
     if (!VALID_SLUG_SET.has(slug)) return;
+    const wasSaved = savedSlugsRef.current.has(slug);
+    const wasViewingSavedOnly = savedOnlyRef.current;
     const next = new Set(savedSlugsRef.current);
-    next.add(slug);
+    if (wasSaved) {
+      next.delete(slug);
+    } else {
+      next.add(slug);
+    }
     savedSlugsRef.current = next;
     setSavedSlugs(next);
     saveBookmarks(next);
-    if (restoreSavedOnly) {
-      savedOnlyRef.current = true;
-      setSavedOnly(true);
+    playTick();
+    if (wasViewingSavedOnly && next.size === 0) {
+      savedOnlyRef.current = false;
+      setSavedOnly(false);
     }
   }, []);
-
-  const handleToggleBookmark = useCallback(
-    (slug: string) => {
-      if (!VALID_SLUG_SET.has(slug)) return;
-      const wasSaved = savedSlugsRef.current.has(slug);
-      const wasViewingSavedOnly = savedOnlyRef.current;
-      const next = new Set(savedSlugsRef.current);
-      if (wasSaved) {
-        next.delete(slug);
-      } else {
-        next.add(slug);
-      }
-      savedSlugsRef.current = next;
-      setSavedSlugs(next);
-      saveBookmarks(next);
-      playTick();
-      const exitedSavedOnly = wasViewingSavedOnly && next.size === 0;
-      if (exitedSavedOnly) {
-        savedOnlyRef.current = false;
-        setSavedOnly(false);
-      }
-      if (wasSaved) {
-        toast(uiLang === "en" ? "Removed from saved" : "已取消收藏", {
-          id: "bookmark-undo",
-          duration: 4000,
-          action: {
-            label: uiLang === "en" ? "Undo" : "撤销",
-            onClick: () => restoreBookmark(slug, exitedSavedOnly),
-          },
-        });
-      } else {
-        toast.success(uiLang === "en" ? "Saved to bookmarks" : "已加入本地收藏", {
-          id: "bookmark-toggle",
-        });
-      }
-    },
-    [uiLang, restoreBookmark],
-  );
 
   const setOverdriveWithToast = useCallback(
     (next: boolean) => {
@@ -701,10 +670,10 @@ export function App() {
           .then((ok) => {
             if (ok) {
               playCopy();
-              const baseMsg = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
-              toast.success(formatCopyToastMessage(focusedItem.slug, baseMsg, uiLang), {
-                id: "copy-prompt",
-              });
+              const combo = getCopyComboEasterEgg(focusedItem.slug, uiLang);
+              if (combo) {
+                toast.success(combo, { id: "copy-prompt" });
+              }
             } else {
               toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
                 id: "copy-error",
