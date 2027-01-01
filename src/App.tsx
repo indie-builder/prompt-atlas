@@ -4,6 +4,7 @@ import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
 import { FilterBar } from "./components/FilterBar";
+import { MastheadScrollNav } from "./components/MastheadScrollNav";
 import { PixelWalkerSprite } from "./components/PixelWalkerSprite";
 import { PixelWalkerStage } from "./components/PixelWalkerStage";
 import { PromptCard } from "./components/PromptCard";
@@ -141,6 +142,7 @@ export function App() {
   const [scrolled, setScrolled] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.scrollY > 12 : false,
   );
+  const [scrolledPastFilters, setScrolledPastFilters] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
   const [overdrive, setOverdrive] = useState(false);
@@ -148,6 +150,8 @@ export function App() {
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
 
   const pageShellRef = useRef<HTMLDivElement | null>(null);
+  const filterSentinelRef = useRef<HTMLDivElement | null>(null);
+  const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
   const savedSlugsRef = useRef<Set<string>>(savedSlugs);
   const savedOnlyRef = useRef<boolean>(savedOnly);
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -265,6 +269,22 @@ export function App() {
     handleWindowScroll();
     window.addEventListener("scroll", handleWindowScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleWindowScroll);
+  }, []);
+
+  useEffect(() => {
+    const sentinel = filterSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const past = !entry.isIntersecting && entry.boundingClientRect.top < 72;
+        setScrolledPastFilters((prev) => (prev === past ? prev : past));
+      },
+      { rootMargin: "-68px 0px 0px 0px", threshold: 0 },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -667,13 +687,55 @@ export function App() {
     [activeTrigger, activeDomain, activeSort, activeQuery, viewMode],
   );
 
+  const scrollToResults = useCallback(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const anchor = resultsAnchorRef.current;
+    if (!anchor) {
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      return;
+    }
+    const targetTop = Math.max(0, window.scrollY + anchor.getBoundingClientRect().top - 76);
+    window.scrollTo({ top: targetTop, behavior: reduced ? "auto" : "smooth" });
+  }, []);
+
+  const handleSelectTriggerFromMasthead = useCallback(
+    (nextTrigger: string) => {
+      updateFilters(nextTrigger, activeDomain);
+      window.requestAnimationFrame(scrollToResults);
+    },
+    [activeDomain, updateFilters, scrollToResults],
+  );
+
+  const handleSelectAuthorFromMasthead = useCallback(
+    (rawHandle: string) => {
+      const nextAuthor = rawHandle === "all" ? "all" : (resolveAuthorHandle(rawHandle) ?? "all");
+      setDirectoryOpen(false);
+      updateFilters(activeTrigger, activeDomain, activeSort, nextAuthor, activeQuery, viewMode);
+      window.requestAnimationFrame(scrollToResults);
+    },
+    [
+      activeTrigger,
+      activeDomain,
+      activeSort,
+      activeQuery,
+      viewMode,
+      updateFilters,
+      scrollToResults,
+    ],
+  );
+
   function handleBrandClick() {
     if (overdrive) {
       brandClickTimesRef.current = [];
       setOverdriveWithToast(false);
       return;
     }
-    handleResetFilters();
+    if (scrolledPastFilters) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    } else {
+      handleResetFilters();
+    }
     const now = performance.now();
     const recent = brandClickTimesRef.current.filter((stamp) => now - stamp <= 1800);
     recent.push(now);
@@ -1000,9 +1062,24 @@ export function App() {
           className="page-shell"
           data-overdrive={overdrive ? "true" : "false"}
         >
-          <header className="masthead" data-scrolled={scrolled ? "true" : "false"}>
+          <header
+            className="masthead"
+            data-scrolled={scrolled ? "true" : "false"}
+            data-compact-nav={scrolledPastFilters ? "true" : "false"}
+          >
             <div className="container masthead-inner">
-              <button type="button" className="brand-button" onClick={handleBrandClick}>
+              <button
+                type="button"
+                className="brand-button"
+                aria-label={
+                  scrolledPastFilters
+                    ? uiLang === "en"
+                      ? "Prompt Atlas — Back to top"
+                      : "提示词图谱 — 返回顶部"
+                    : undefined
+                }
+                onClick={handleBrandClick}
+              >
                 <span className="brand-emblem" aria-hidden="true">
                   <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
                     <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
@@ -1025,6 +1102,22 @@ export function App() {
                   {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
                 </span>
               </button>
+
+              {scrolledPastFilters && (
+                <MastheadScrollNav
+                  uiLang={uiLang}
+                  isModalOpen={isModalOpen}
+                  activeTrigger={activeTrigger}
+                  filteredCount={filteredItems.length}
+                  triggerCounts={triggerCounts}
+                  authors={orderedAuthors}
+                  activeAuthor={activeAuthor}
+                  activeAuthorProfile={activeAuthorProfile}
+                  topCreators={TOP_CREATOR_PREVIEW}
+                  onSelectTrigger={handleSelectTriggerFromMasthead}
+                  onSelectAuthor={handleSelectAuthorFromMasthead}
+                />
+              )}
 
               <div className="masthead-actions">
                 <button
@@ -1130,6 +1223,8 @@ export function App() {
                 onChangeViewMode={handleChangeViewMode}
               />
 
+              <div ref={filterSentinelRef} className="filter-bar-sentinel" aria-hidden="true" />
+
               <AuthorDirectory
                 open={directoryOpen}
                 authors={orderedAuthors}
@@ -1139,76 +1234,78 @@ export function App() {
                 onClose={() => setDirectoryOpen(false)}
               />
 
-              {activeAuthorProfile && (
-                <AuthorSpotlight
-                  author={activeAuthorProfile}
-                  visibleCount={filteredItems.length}
-                  uiLang={uiLang}
-                  onClear={() => handleSelectAuthor("all")}
-                />
-              )}
-
-              <section
-                className={
-                  viewMode === "compact" && filteredItems.length > 0
-                    ? "prompt-compact-list"
-                    : "prompt-grid"
-                }
-                aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
-              >
-                {filteredItems.length > 0 ? (
-                  viewMode === "compact" ? (
-                    filteredItems.map((item) => (
-                      <PromptCompactRow
-                        key={item.slug}
-                        item={item}
-                        uiLang={uiLang}
-                        activeSort={activeSort}
-                        hideMomentMeta={activeTrigger !== "all"}
-                        isSaved={savedSlugs.has(item.slug)}
-                        onToggleBookmark={handleToggleBookmark}
-                        onSelectAuthor={handleSelectAuthor}
-                        onOpen={handleOpenPrompt}
-                        onPreload={preloadReader}
-                      />
-                    ))
-                  ) : (
-                    filteredItems.map((item, index) => (
-                      <PromptCard
-                        key={item.slug}
-                        item={item}
-                        index={index}
-                        animateInitial={animateInitialCards}
-                        uiLang={uiLang}
-                        activeSort={activeSort}
-                        hideMomentMeta={activeTrigger !== "all"}
-                        isSaved={savedSlugs.has(item.slug)}
-                        onToggleBookmark={handleToggleBookmark}
-                        onSelectAuthor={handleSelectAuthor}
-                        onOpen={handleOpenPrompt}
-                        onPreload={preloadReader}
-                      />
-                    ))
-                  )
-                ) : (
-                  <div className="empty-state">
-                    <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
-                    <p className="empty-state-title">
-                      {uiLang === "en"
-                        ? `No prompts match "${activeFilterSummary}"`
-                        : `未找到匹配「${activeFilterSummary}」的提示词`}
-                    </p>
-                    <p className="empty-state-copy">
-                      {uiLang === "en"
-                        ? "Try a broader moment or domain, or clear the active filters."
-                        : "可尝试放宽场景或领域条件，或清空当前筛选。"}
-                    </p>
-                    <button type="button" className="btn-secondary" onClick={handleResetFilters}>
-                      {uiLang === "en" ? "Clear filters" : "清空筛选"}
-                    </button>
-                  </div>
+              <div ref={resultsAnchorRef}>
+                {activeAuthorProfile && (
+                  <AuthorSpotlight
+                    author={activeAuthorProfile}
+                    visibleCount={filteredItems.length}
+                    uiLang={uiLang}
+                    onClear={() => handleSelectAuthor("all")}
+                  />
                 )}
-              </section>
+
+                <section
+                  className={
+                    viewMode === "compact" && filteredItems.length > 0
+                      ? "prompt-compact-list"
+                      : "prompt-grid"
+                  }
+                  aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
+                >
+                  {filteredItems.length > 0 ? (
+                    viewMode === "compact" ? (
+                      filteredItems.map((item) => (
+                        <PromptCompactRow
+                          key={item.slug}
+                          item={item}
+                          uiLang={uiLang}
+                          activeSort={activeSort}
+                          hideMomentMeta={activeTrigger !== "all"}
+                          isSaved={savedSlugs.has(item.slug)}
+                          onToggleBookmark={handleToggleBookmark}
+                          onSelectAuthor={handleSelectAuthor}
+                          onOpen={handleOpenPrompt}
+                          onPreload={preloadReader}
+                        />
+                      ))
+                    ) : (
+                      filteredItems.map((item, index) => (
+                        <PromptCard
+                          key={item.slug}
+                          item={item}
+                          index={index}
+                          animateInitial={animateInitialCards}
+                          uiLang={uiLang}
+                          activeSort={activeSort}
+                          hideMomentMeta={activeTrigger !== "all"}
+                          isSaved={savedSlugs.has(item.slug)}
+                          onToggleBookmark={handleToggleBookmark}
+                          onSelectAuthor={handleSelectAuthor}
+                          onOpen={handleOpenPrompt}
+                          onPreload={preloadReader}
+                        />
+                      ))
+                    )
+                  ) : (
+                    <div className="empty-state">
+                      <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
+                      <p className="empty-state-title">
+                        {uiLang === "en"
+                          ? `No prompts match "${activeFilterSummary}"`
+                          : `未找到匹配「${activeFilterSummary}」的提示词`}
+                      </p>
+                      <p className="empty-state-copy">
+                        {uiLang === "en"
+                          ? "Try a broader moment or domain, or clear the active filters."
+                          : "可尝试放宽场景或领域条件，或清空当前筛选。"}
+                      </p>
+                      <button type="button" className="btn-secondary" onClick={handleResetFilters}>
+                        {uiLang === "en" ? "Clear filters" : "清空筛选"}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
           </main>
 
