@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Drawer } from "vaul";
 import { copyText } from "../lib/clipboard";
 import { promptBySlug } from "../lib/dataset";
+import { formatCopyToastMessage } from "../lib/easterEggs";
 import {
   buildBilingualPairs,
   extractExtraPatternMarkdown,
@@ -359,7 +360,7 @@ function PromptReaderContent({
     const payload = substituteTemplate(block.content, variableValues);
     const ok = await copyText(payload);
     if (ok) {
-      const msg =
+      const baseMessage =
         uiLang === "en"
           ? block.language === "en"
             ? "English prompt copied"
@@ -367,7 +368,9 @@ function PromptReaderContent({
           : block.language === "en"
             ? "已复制 English 原文"
             : "已复制中文提示词";
-      toast.success(msg, { id: "copy-prompt" });
+      toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
+        id: "copy-prompt",
+      });
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
@@ -382,7 +385,8 @@ function PromptReaderContent({
     }
     const ok = await copyText(item.bodyMarkdown);
     if (ok) {
-      toast.success(uiLang === "en" ? "Markdown copied" : "已复制 Markdown", {
+      const baseMessage = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
+      toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
         id: "copy-prompt",
       });
     } else {

@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { searchPrompts } from "../lib/dataset";
+import { filterSlashCommands, type SlashCommandId } from "../lib/easterEggs";
 import {
   formatPublishDate,
   getItemDescription,
@@ -16,6 +17,7 @@ interface CommandPaletteProps {
   uiLang: UiLang;
   onClose: () => void;
   onSelect: (slug: string) => void;
+  onSlashCommand: (commandId: SlashCommandId) => void;
 }
 
 function escapeRegExp(value: string): string {
@@ -50,24 +52,39 @@ function renderHighlighted(text: string, tokens: readonly string[], keyPrefix: s
   return nodes.length > 0 ? nodes : text;
 }
 
-export function CommandPalette({ open, items, uiLang, onClose, onSelect }: CommandPaletteProps) {
+export function CommandPalette({
+  open,
+  items,
+  uiLang,
+  onClose,
+  onSelect,
+  onSlashCommand,
+}: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
-  const highlightTokens = useMemo(
-    () =>
-      query
-        .trim()
-        .toLowerCase()
-        .split(/\s+/)
-        .filter((token) => token.length > 0),
-    [query],
+  const isSlashMode = query.trim().startsWith("/");
+
+  const highlightTokens = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    const cleaned = trimmed.startsWith("/") ? trimmed.slice(1).trim() : trimmed;
+    return cleaned.split(/\s+/).filter((token) => token.length > 0);
+  }, [query]);
+
+  const slashResults = useMemo(
+    () => (isSlashMode ? filterSlashCommands(query) : []),
+    [isSlashMode, query],
   );
 
-  const results = useMemo(() => searchPrompts(items, query, uiLang), [items, query, uiLang]);
-  const safeActiveIndex = results.length > 0 ? Math.min(activeIndex, results.length - 1) : -1;
+  const promptResults = useMemo(
+    () => (isSlashMode ? [] : searchPrompts(items, query, uiLang)),
+    [isSlashMode, items, query, uiLang],
+  );
+
+  const resultCount = isSlashMode ? slashResults.length : promptResults.length;
+  const safeActiveIndex = resultCount > 0 ? Math.min(activeIndex, resultCount - 1) : -1;
 
   useEffect(() => {
     if (!open) return;
@@ -93,27 +110,43 @@ export function CommandPalette({ open, items, uiLang, onClose, onSelect }: Comma
       }
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setActiveIndex((prev) => (results.length === 0 ? 0 : (prev + 1) % results.length));
+        setActiveIndex((prev) => (resultCount === 0 ? 0 : (prev + 1) % resultCount));
         return;
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
-        setActiveIndex((prev) =>
-          results.length === 0 ? 0 : (prev - 1 + results.length) % results.length,
-        );
+        setActiveIndex((prev) => (resultCount === 0 ? 0 : (prev - 1 + resultCount) % resultCount));
         return;
       }
       if (event.key === "Enter" && safeActiveIndex >= 0) {
-        const chosen = results[safeActiveIndex];
-        if (chosen) {
-          event.preventDefault();
-          onSelect(chosen.slug);
+        if (isSlashMode) {
+          const chosen = slashResults[safeActiveIndex];
+          if (chosen) {
+            event.preventDefault();
+            onSlashCommand(chosen.id);
+          }
+        } else {
+          const chosen = promptResults[safeActiveIndex];
+          if (chosen) {
+            event.preventDefault();
+            onSelect(chosen.slug);
+          }
         }
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose, onSelect, results, safeActiveIndex]);
+  }, [
+    open,
+    onClose,
+    onSelect,
+    onSlashCommand,
+    isSlashMode,
+    slashResults,
+    promptResults,
+    resultCount,
+    safeActiveIndex,
+  ]);
 
   useEffect(() => {
     if (!open || safeActiveIndex < 0) return;
@@ -127,14 +160,17 @@ export function CommandPalette({ open, items, uiLang, onClose, onSelect }: Comma
 
   const activeDescendant = safeActiveIndex >= 0 ? `palette-option-${safeActiveIndex}` : undefined;
 
-  const groupHeading =
-    query.trim().length === 0
+  const groupHeading = isSlashMode
+    ? uiLang === "en"
+      ? "Slash commands"
+      : "隐藏指令"
+    : query.trim().length === 0
       ? uiLang === "en"
         ? "Quick start"
         : "快速开始"
       : uiLang === "en"
-        ? `${results.length} ${results.length === 1 ? "match" : "matches"}`
-        : `共 ${results.length} 条匹配`;
+        ? `${promptResults.length} ${promptResults.length === 1 ? "match" : "matches"}`
+        : `共 ${promptResults.length} 条匹配`;
 
   return (
     <div className="palette-layer">
@@ -201,10 +237,69 @@ export function CommandPalette({ open, items, uiLang, onClose, onSelect }: Comma
             aria-label={uiLang === "en" ? "Prompt results" : "搜索结果"}
             className="palette-list"
           >
-            {results.length > 0 ? (
+            {isSlashMode ? (
+              slashResults.length > 0 ? (
+                <>
+                  <div className="palette-group-label tabular-nums">{groupHeading}</div>
+                  {slashResults.map((cmd, index) => {
+                    const isSelected = index === safeActiveIndex;
+                    const labelText = uiLang === "en" ? cmd.labelEn : cmd.labelZh;
+                    const descText = uiLang === "en" ? cmd.descEn : cmd.descZh;
+                    return (
+                      <button
+                        key={cmd.id}
+                        id={`palette-option-${index}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className="palette-option"
+                        onMouseMove={() => {
+                          if (activeIndex !== index) setActiveIndex(index);
+                        }}
+                        onClick={() => onSlashCommand(cmd.id)}
+                      >
+                        <span className="palette-option-top">
+                          <span className="palette-option-cmd-group">
+                            <span className="palette-option-cmd">
+                              {renderHighlighted(cmd.command, highlightTokens, `${cmd.id}-c`)}
+                            </span>
+                            <span className="palette-option-title">
+                              {renderHighlighted(labelText, highlightTokens, `${cmd.id}-l`)}
+                            </span>
+                          </span>
+                          <span className="palette-option-meta">
+                            {uiLang === "en" ? "Command" : "指令"}
+                          </span>
+                        </span>
+                        <span className="palette-option-desc">
+                          {renderHighlighted(descText, highlightTokens, `${cmd.id}-d`)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </>
+              ) : (
+                <div className="palette-empty">
+                  <p className="palette-empty-title">
+                    {uiLang === "en" ? "Unknown slash command" : "未找到匹配的指令"}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      setQuery("/");
+                      setActiveIndex(0);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {uiLang === "en" ? "Show commands" : "查看全部指令"}
+                  </button>
+                </div>
+              )
+            ) : promptResults.length > 0 ? (
               <>
                 <div className="palette-group-label tabular-nums">{groupHeading}</div>
-                {results.map((item, index) => {
+                {promptResults.map((item, index) => {
                   const isSelected = index === safeActiveIndex;
                   const counterpartLang = uiLang === "zh" ? "en" : "zh";
                   const publishDate = formatPublishDate(item.publishedAt);
