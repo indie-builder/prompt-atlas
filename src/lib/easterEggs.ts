@@ -1,6 +1,7 @@
 import type { UiLang } from "./labels";
 
-export type SlashCommandId = "lucky" | "matrix" | "poteto" | "theme" | "lang" | "shortcuts";
+export type SlashCommandId =
+  "lucky" | "matrix" | "walker" | "poteto" | "theme" | "lang" | "shortcuts";
 
 export interface SlashCommandDef {
   id: SlashCommandId;
@@ -30,6 +31,15 @@ export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
     labelEn: "Blue Rain Overdrive",
     descZh: "切换全屏沉浸数字雨与磨砂玻璃卡片模式",
     descEn: "Toggle full-screen digital rain and frosted card mode",
+  },
+  {
+    id: "walker",
+    command: "/walker",
+    aliases: ["/pixel", "/pet"],
+    labelZh: "方块像素小人",
+    labelEn: "Pixel Walker",
+    descZh: "召唤或收起底部巡逻的方块像素小人",
+    descEn: "Summon or dismiss the patrolling pixel walker",
   },
   {
     id: "poteto",
@@ -110,7 +120,7 @@ export function printConsoleEasterEgg(totalCount: number): void {
     "%c >_ Prompt Atlas %c\n" +
       `Curated bilingual prompt library (${totalCount} prompts & guides)\n` +
       "Repo: https://github.com/indie-builder/prompt-atlas\n" +
-      "Hint: type / in ⌘K (try /lucky or /matrix), or tap >_ 5x",
+      "Hint: type / in ⌘K (try /lucky, /matrix, or /walker), or tap >_ 5x",
     "background:#1e2024;color:#60a5fa;font-weight:700;padding:3px 8px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;",
     "color:#5a606c;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.7;",
   );

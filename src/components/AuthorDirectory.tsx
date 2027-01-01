@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AuthorProfile } from "../lib/dataset";
 import { formatCompactCount, formatPopularityTitle, type UiLang } from "../lib/labels";
 import { AuthorAvatar } from "./AuthorAvatar";
+import { PixelWalkerSprite } from "./PixelWalkerSprite";
 
 const INITIAL_VISIBLE_AUTHORS = 8;
 
@@ -228,6 +229,7 @@ export function AuthorDirectory({
         </>
       ) : (
         <div className="author-directory-empty">
+          <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
           <span>{uiLang === "en" ? "No matching creators" : "未找到匹配的创作者"}</span>
         </div>
       )}
