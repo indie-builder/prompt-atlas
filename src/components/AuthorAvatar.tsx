@@ -16,7 +16,7 @@ const GRAPHEME_SEGMENTER =
 
 const LETTER_OR_NUMBER_RE = /\p{L}|\p{N}/u;
 
-export function getInitialChar(name: string, handle: string): string {
+function getInitialChar(name: string, handle: string): string {
   const candidates = [name.trim(), handle.trim().replace(/^@/, "")];
   for (const candidate of candidates) {
     if (candidate.length === 0) continue;

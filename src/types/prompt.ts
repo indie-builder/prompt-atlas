@@ -82,15 +82,6 @@ export interface PromptIndexDataset {
   items: PromptIndexItem[];
 }
 
-export interface PromptDataset {
-  generatedAt: string;
-  counts: PromptCounts;
-  triggers: string[];
-  domains: string[];
-  kinds: string[];
-  items: PromptItem[];
-}
-
 export function isPromptSection(value: unknown): value is PromptSection {
   return (
     value === "patterns" || value === "concepts" || value === "synthesis" || value === "entities"

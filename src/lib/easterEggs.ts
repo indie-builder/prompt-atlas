@@ -8,7 +8,7 @@ export type SecretEggId =
 
 export const EGG_PROGRESS_STORAGE_KEY = "prompt-atlas-egg-progress";
 
-export interface SecretEggDef {
+interface SecretEggDef {
   id: SecretEggId;
   titleEn: string;
   titleZh: string;
@@ -106,7 +106,7 @@ export function recordEggDiscovery(id: SecretEggId): {
   return { newlyDiscovered: true, discovered: next };
 }
 
-export interface WalkerQuip {
+interface WalkerQuip {
   en: string;
   zh: string;
 }
@@ -122,7 +122,7 @@ export const WALKER_QUIPS: readonly WalkerQuip[] = [
   { en: "Try /sound for micro-clicks.", zh: "输入 /sound 开启机械微音效。" },
 ];
 
-export interface SlashCommandDef {
+interface SlashCommandDef {
   id: SlashCommandId;
   command: string;
   aliases: readonly string[];
@@ -132,7 +132,7 @@ export interface SlashCommandDef {
   descEn: string;
 }
 
-export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
+const SLASH_COMMANDS: readonly SlashCommandDef[] = [
   {
     id: "lucky",
     command: "/lucky",
@@ -155,10 +155,10 @@ export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
     id: "walker",
     command: "/walker",
     aliases: ["/pixel", "/pet"],
-    labelZh: "方块像素小人",
-    labelEn: "Pixel Walker",
-    descZh: "召唤或收起底部巡逻的方块像素小人",
-    descEn: "Summon or dismiss the patrolling pixel walker",
+    labelZh: "像素小宠",
+    labelEn: "Pixel Pet",
+    descZh: "召唤或收起在标题文字与筛选栏跑跳的像素小宠",
+    descEn: "Summon or dismiss the pixel pet running on the title and filters",
   },
   {
     id: "sound",

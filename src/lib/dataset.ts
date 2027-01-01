@@ -237,7 +237,7 @@ const QUICK_START_SLUGS: readonly string[] = [
   "ai-coding-prompt-playbook",
 ];
 
-export const quickStartItems: PromptIndexItem[] = QUICK_START_SLUGS.map((slug) =>
+const quickStartItems: PromptIndexItem[] = QUICK_START_SLUGS.map((slug) =>
   promptBySlug.get(slug),
 ).filter((item): item is PromptIndexItem => item !== undefined);
 

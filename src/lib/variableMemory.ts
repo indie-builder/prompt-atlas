@@ -9,7 +9,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function readSessionVariables(): Record<string, string> {
+function readSessionVariables(): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.sessionStorage.getItem(SESSION_VARS_KEY);
