@@ -253,13 +253,15 @@ export function FloatingDock({
           >
             <span className="dock-segment-label">{activeCategoryLabel}</span>
             <span className="dock-segment-count">{filteredCount}</span>
-            <ChevronDown
-              size={13}
-              strokeWidth={1.9}
-              className="dock-chevron"
-              data-open={openPopover === "category" ? "true" : "false"}
-              aria-hidden="true"
-            />
+            {activeTrigger === "all" && (
+              <ChevronDown
+                size={13}
+                strokeWidth={1.9}
+                className="dock-chevron"
+                data-open={openPopover === "category" ? "true" : "false"}
+                aria-hidden="true"
+              />
+            )}
           </button>
           {activeTrigger !== "all" && (
             <button
@@ -332,13 +334,15 @@ export function FloatingDock({
                 <span className="dock-segment-count">{authors.length}</span>
               </>
             )}
-            <ChevronDown
-              size={13}
-              strokeWidth={1.9}
-              className="dock-chevron"
-              data-open={openPopover === "creators" ? "true" : "false"}
-              aria-hidden="true"
-            />
+            {activeAuthorProfile === null && (
+              <ChevronDown
+                size={13}
+                strokeWidth={1.9}
+                className="dock-chevron"
+                data-open={openPopover === "creators" ? "true" : "false"}
+                aria-hidden="true"
+              />
+            )}
           </button>
           {activeAuthorProfile && (
             <button

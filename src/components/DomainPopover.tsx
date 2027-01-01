@@ -79,13 +79,15 @@ export function DomainPopover({
           onClick={() => setOpen((prev) => !prev)}
         >
           <span className="domain-trigger-label">{activeLabel}</span>
-          <ChevronDown
-            size={14}
-            strokeWidth={1.8}
-            className="domain-trigger-chevron"
-            data-open={open ? "true" : "false"}
-            aria-hidden="true"
-          />
+          {activeDomain === "all" && (
+            <ChevronDown
+              size={14}
+              strokeWidth={1.8}
+              className="domain-trigger-chevron"
+              data-open={open ? "true" : "false"}
+              aria-hidden="true"
+            />
+          )}
         </button>
         {activeDomain !== "all" && (
           <button
@@ -94,7 +96,7 @@ export function DomainPopover({
             aria-label={uiLang === "en" ? "Clear domain filter" : "清除领域筛选"}
             onClick={() => handlePick("all")}
           >
-            <X size={13} strokeWidth={2.2} aria-hidden="true" />
+            <X size={12} strokeWidth={2.2} aria-hidden="true" />
           </button>
         )}
       </div>
