@@ -5,7 +5,7 @@ import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { AuthorAvatar } from "./components/AuthorAvatar";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
 import { PromptCard } from "./components/PromptCard";
-import { RopeMouseTrack } from "./components/RopeMouseTrack";
+import { RopeWalkerTrack } from "./components/RopeWalkerTrack";
 import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
 import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
@@ -1359,7 +1359,7 @@ export function App() {
           </div>
         </main>
 
-        <RopeMouseTrack uiLang={uiLang} />
+        <RopeWalkerTrack uiLang={uiLang} />
       </div>
 
       {triggerTooltip && (

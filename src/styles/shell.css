@@ -382,14 +382,14 @@
   color: var(--text-secondary);
 }
 
-.rope-mouse-track {
+.rope-walker-track {
   display: none;
 }
 
 @media (min-width: 1240px) {
-  .rope-mouse-track {
+  .rope-walker-track {
     position: fixed;
-    right: 16px;
+    right: 20px;
     top: 76px;
     bottom: 24px;
     width: 38px;
@@ -399,8 +399,8 @@
     overflow: visible;
   }
 
-  .rope-mouse-track[data-scrollable="false"],
-  .rope-mouse-track[hidden] {
+  .rope-walker-track[data-scrollable="false"],
+  .rope-walker-track[hidden] {
     display: none;
   }
 }
@@ -413,6 +413,7 @@
   display: block;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: none;
 }
 
 .rope-svg {
@@ -476,65 +477,73 @@
   }
 }
 
-.rope-mouse-anchor {
+.rope-walker-anchor {
   position: absolute;
   top: 0;
-  left: 5px;
+  left: 1px;
   width: 28px;
-  height: 36px;
+  height: 32px;
   pointer-events: none;
   will-change: transform;
 }
 
-.rope-mouse-btn {
+.rope-walker-btn {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 28px;
-  height: 36px;
-  border-radius: 8px;
+  height: 32px;
+  border-radius: 6px;
   pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
   transition: transform 150ms var(--ease-out);
 }
 
-.rope-mouse-btn::before {
+.rope-walker-btn::before {
   content: "";
   position: absolute;
-  inset: -4px -5px;
+  inset: -6px -5px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .rope-mouse-btn:hover {
+  .rope-walker-btn:hover {
     transform: scale(1.08);
   }
 }
 
-.rope-mouse-btn:active {
+.rope-walker-btn:active {
   transform: scale(0.94);
 }
 
-.rope-mouse-art {
+.rope-walker-track[data-dragging="true"] .rope-rail-hit,
+.rope-walker-track[data-dragging="true"] .rope-walker-btn {
+  cursor: grabbing;
+}
+
+.rope-walker-art {
   display: block;
   width: 28px;
-  height: 36px;
+  height: 32px;
+  overflow: visible;
   transform-origin: center center;
   transition: transform 160ms var(--ease-out);
 }
 
-.rope-mouse-btn[data-motion="sliding"] .rope-mouse-art {
-  transform: rotate(-3deg);
+.rope-walker-btn[data-motion="sliding"] .rope-walker-art {
+  transform: rotate(-2.5deg);
 }
 
-.rope-mouse-btn[data-motion="climbing"] .rope-mouse-art {
-  transform: rotate(3deg);
+.rope-walker-btn[data-motion="climbing"] .rope-walker-art {
+  transform: rotate(2.5deg);
 }
 
-.rope-mouse-btn[data-hopping="true"] .rope-mouse-art {
-  animation: rope-mouse-hop 340ms var(--ease-out);
+.rope-walker-btn[data-hopping="true"] .rope-walker-art {
+  animation: rope-walker-hop 340ms var(--ease-out);
 }
 
-@keyframes rope-mouse-hop {
+@keyframes rope-walker-hop {
   0% {
     transform: translateY(0) scale(1);
   }
@@ -549,40 +558,36 @@
   }
 }
 
-.mouse-wind,
-.mouse-paws-climb-0,
-.mouse-paws-climb-1,
-.mouse-tail-slide,
-.mouse-tail-climb-0,
-.mouse-tail-climb-1 {
+.walker-wind {
+  display: none;
+  opacity: 0.42;
+}
+
+.walker-pose-slide,
+.walker-pose-climb-0,
+.walker-pose-climb-1 {
   display: none;
 }
 
-.rope-mouse-btn[data-motion="sliding"] .mouse-wind,
-.rope-mouse-btn[data-motion="sliding"] .mouse-tail-slide {
+.rope-walker-btn[data-motion="sliding"] .walker-wind,
+.rope-walker-btn[data-motion="sliding"] .walker-pose-slide {
   display: inline;
 }
 
-.rope-mouse-btn[data-motion="sliding"] .mouse-tail-idle {
+.rope-walker-btn[data-motion="sliding"] .walker-pose-idle,
+.rope-walker-btn[data-motion="climbing"] .walker-pose-idle {
   display: none;
 }
 
-.rope-mouse-btn[data-motion="climbing"] .mouse-paws-rest,
-.rope-mouse-btn[data-motion="climbing"] .mouse-tail-idle {
-  display: none;
-}
-
-.rope-mouse-btn[data-motion="climbing"][data-paw-frame="0"] .mouse-paws-climb-0,
-.rope-mouse-btn[data-motion="climbing"][data-paw-frame="0"] .mouse-tail-climb-0 {
+.rope-walker-btn[data-motion="climbing"][data-step="0"] .walker-pose-climb-0 {
   display: inline;
 }
 
-.rope-mouse-btn[data-motion="climbing"][data-paw-frame="1"] .mouse-paws-climb-1,
-.rope-mouse-btn[data-motion="climbing"][data-paw-frame="1"] .mouse-tail-climb-1 {
+.rope-walker-btn[data-motion="climbing"][data-step="1"] .walker-pose-climb-1 {
   display: inline;
 }
 
-.rope-mouse-bubble {
+.rope-walker-bubble {
   position: absolute;
   right: calc(100% + 9px);
   top: 50%;
@@ -602,7 +607,7 @@
   animation: rope-bubble-in 160ms var(--ease-out);
 }
 
-.rope-mouse-bubble::after {
+.rope-walker-bubble::after {
   content: "";
   position: absolute;
   right: -4px;
@@ -627,22 +632,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rope-mouse-btn,
-  .rope-mouse-art,
+  .rope-walker-btn,
+  .rope-walker-art,
   .rope-strand-active {
     transition: none;
   }
 
-  .rope-mouse-btn[data-motion="sliding"] .rope-mouse-art,
-  .rope-mouse-btn[data-motion="climbing"] .rope-mouse-art {
+  .rope-walker-btn[data-motion="sliding"] .rope-walker-art,
+  .rope-walker-btn[data-motion="climbing"] .rope-walker-art {
     transform: none;
   }
 
-  .rope-mouse-btn[data-hopping="true"] .rope-mouse-art {
+  .rope-walker-btn[data-hopping="true"] .rope-walker-art {
     animation: none;
   }
 
-  .rope-mouse-bubble {
+  .rope-walker-bubble {
     animation: rope-bubble-fade 120ms ease;
   }
 }
@@ -657,7 +662,7 @@
 }
 
 @media print {
-  .rope-mouse-track {
+  .rope-walker-track {
     display: none;
   }
 }
