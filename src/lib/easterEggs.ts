@@ -1,6 +1,6 @@
 import type { UiLang } from "./labels";
 
-export type SlashCommandId = "lucky" | "matrix" | "poteto" | "theme" | "lang";
+export type SlashCommandId = "lucky" | "matrix" | "poteto" | "theme" | "lang" | "shortcuts";
 
 export interface SlashCommandDef {
   id: SlashCommandId;
@@ -57,6 +57,15 @@ export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
     labelEn: "Toggle language",
     descZh: "在中文与 English 界面之间切换",
     descEn: "Switch between Chinese and English UI",
+  },
+  {
+    id: "shortcuts",
+    command: "/shortcuts",
+    aliases: ["/keys", "/help"],
+    labelZh: "键盘快捷键",
+    labelEn: "Keyboard shortcuts",
+    descZh: "查看全部快捷键并管理单键快捷键开关",
+    descEn: "View keyboard shortcuts and toggle single-key mode",
   },
 ];
 

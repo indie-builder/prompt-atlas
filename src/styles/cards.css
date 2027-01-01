@@ -107,7 +107,9 @@
   box-shadow: var(--focus-ring);
 }
 
-.prompt-card:active:not(:has(.card-quick-copy:active, .card-lang-toggle:active)) {
+.prompt-card:active:not(
+  :has(.card-quick-copy:active, .card-bookmark-btn:active, .card-lang-toggle:active)
+) {
   transform: scale(0.992);
 }
 
@@ -267,6 +269,46 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.card-bookmark-btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  background: transparent;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms var(--ease-out);
+}
+
+.card-bookmark-btn::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.card-bookmark-btn[data-saved="true"] {
+  color: var(--accent-blue-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-bookmark-btn:hover {
+    background-color: var(--accent-blue-soft);
+    color: var(--accent-blue-text);
+  }
+}
+
+.card-bookmark-btn:active {
+  background-color: var(--bg-active);
+  transform: scale(0.95);
 }
 
 .preview-hover-cue {
