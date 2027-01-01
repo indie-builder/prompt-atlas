@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 interface AsciiAtmosphereProps {
   theme: "light" | "dark";
   paused?: boolean;
+  overdrive?: boolean;
 }
 
 interface RainColumn {
@@ -12,6 +13,7 @@ interface RainColumn {
   tailLength: number;
   mutateAccum: number;
   accentBlue: boolean;
+  rippleBoost: number;
   glyphs: string[];
 }
 
@@ -24,6 +26,7 @@ const COL_SPACING = 22;
 const ROW_HEIGHT = 20;
 const TRAIL_LUT_SIZE = 16;
 const FRAME_INTERVAL_MS = 34;
+const RIPPLE_RADIUS = 95;
 
 function seeded(index: number, salt: number): number {
   const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
@@ -35,11 +38,43 @@ function pickGlyph(seed: number): string {
   return CHARSET.charAt(idx);
 }
 
-function buildTrailLut(theme: "light" | "dark", accentBlue: boolean): string[] {
+function buildTrailLut(
+  theme: "light" | "dark",
+  variant: "mono" | "blue" | "ripple",
+  overdrive: boolean,
+): string[] {
   return Array.from({ length: TRAIL_LUT_SIZE }, (_, idx) => {
     const decay = idx / (TRAIL_LUT_SIZE - 1);
     const curve = decay * decay;
-    if (accentBlue) {
+    if (variant === "ripple") {
+      if (theme === "dark") {
+        const alpha = 0.1 + 0.34 * curve;
+        const r = Math.round(96 + 48 * decay);
+        const g = Math.round(165 + 48 * decay);
+        const b = Math.round(250 + 3 * decay);
+        return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+      }
+      const alpha = 0.09 + 0.28 * curve;
+      const r = Math.round(59 - 22 * decay);
+      const g = Math.round(130 - 31 * decay);
+      const b = Math.round(246 - 11 * decay);
+      return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+    }
+    if (variant === "blue") {
+      if (overdrive) {
+        if (theme === "dark") {
+          const alpha = 0.09 + 0.3 * curve;
+          const r = Math.round(56 + 69 * decay);
+          const g = Math.round(189 + 22 * decay);
+          const b = Math.round(248 + 4 * decay);
+          return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+        }
+        const alpha = 0.08 + 0.25 * curve;
+        const r = Math.round(59 - 30 * decay);
+        const g = Math.round(130 - 52 * decay);
+        const b = Math.round(246 - 30 * decay);
+        return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+      }
       if (theme === "dark") {
         const alpha = 0.06 + 0.18 * curve;
         return `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
@@ -50,6 +85,14 @@ function buildTrailLut(theme: "light" | "dark", accentBlue: boolean): string[] {
       const b = Math.round(250 - 4 * decay);
       return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
     }
+    if (overdrive) {
+      if (theme === "dark") {
+        const alpha = 0.05 + 0.19 * curve;
+        return `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
+      }
+      const alpha = 0.045 + 0.16 * curve;
+      return `rgba(37, 99, 235, ${alpha.toFixed(3)})`;
+    }
     if (theme === "dark") {
       const alpha = 0.025 + 0.115 * curve;
       return `rgba(250, 250, 250, ${alpha.toFixed(3)})`;
@@ -59,7 +102,11 @@ function buildTrailLut(theme: "light" | "dark", accentBlue: boolean): string[] {
   });
 }
 
-export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps) {
+export function AsciiAtmosphere({
+  theme,
+  paused = false,
+  overdrive = false,
+}: AsciiAtmosphereProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
   const controllerRef = useRef<LoopController | null>(null);
@@ -76,10 +123,37 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
     if (!context) return;
 
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const monoHead = theme === "dark" ? "rgba(250, 250, 250, 0.26)" : "rgba(32, 32, 32, 0.22)";
-    const blueHead = theme === "dark" ? "rgba(147, 197, 253, 0.50)" : "rgba(59, 130, 246, 0.42)";
-    const monoTrailLut = buildTrailLut(theme, false);
-    const blueTrailLut = buildTrailLut(theme, true);
+    const finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+    const monoHead = overdrive
+      ? theme === "dark"
+        ? "rgba(96, 165, 250, 0.58)"
+        : "rgba(37, 99, 235, 0.48)"
+      : theme === "dark"
+        ? "rgba(250, 250, 250, 0.26)"
+        : "rgba(32, 32, 32, 0.22)";
+    const blueHead = overdrive
+      ? theme === "dark"
+        ? "rgba(125, 211, 252, 0.78)"
+        : "rgba(29, 78, 216, 0.64)"
+      : theme === "dark"
+        ? "rgba(147, 197, 253, 0.50)"
+        : "rgba(59, 130, 246, 0.42)";
+    const rippleHead = overdrive
+      ? theme === "dark"
+        ? "rgba(186, 230, 253, 0.92)"
+        : "rgba(2, 132, 199, 0.82)"
+      : theme === "dark"
+        ? "rgba(125, 211, 252, 0.78)"
+        : "rgba(37, 99, 235, 0.68)";
+
+    const monoTrailLut = buildTrailLut(theme, "mono", overdrive);
+    const blueTrailLut = buildTrailLut(theme, "blue", overdrive);
+    const rippleTrailLut = buildTrailLut(theme, "ripple", overdrive);
+
+    const skipThreshold = overdrive ? 0.08 : 0.24;
+    const blueThreshold = overdrive ? 0.78 : 0.4;
+    const speedMultiplier = overdrive ? 1.7 : 1;
 
     let columns: RainColumn[] = [];
     let rowCount = 0;
@@ -96,11 +170,11 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
       const nextColumns: RainColumn[] = [];
 
       for (let col = 0; col < colCount; col += 1) {
-        if (seeded(col, 1) < 0.24) continue;
-        const tailLength = 7 + Math.floor(seeded(col, 2) * 10);
-        const speed = 2.4 + seeded(col, 3) * 4.4;
+        if (seeded(col, 1) < skipThreshold) continue;
+        const tailLength = 7 + Math.floor(seeded(col, 2) * (overdrive ? 12 : 10));
+        const speed = (2.4 + seeded(col, 3) * 4.4) * speedMultiplier;
         const headRow = seeded(col, 4) * (rowCount + tailLength) - tailLength * 0.4;
-        const accentBlue = seeded(col, 29) < 0.4;
+        const accentBlue = seeded(col, 29) < blueThreshold;
         const glyphs = Array.from({ length: rowCount }, (_, row) =>
           pickGlyph(seeded(col * 31 + row, 5)),
         );
@@ -111,6 +185,7 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
           tailLength,
           mutateAccum: seeded(col, 6),
           accentBlue,
+          rippleBoost: 0,
           glyphs,
         });
       }
@@ -142,7 +217,9 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
 
       for (const stream of columns) {
         const headInt = Math.floor(stream.headRow);
-        const lut = stream.accentBlue ? blueTrailLut : monoTrailLut;
+        const isRippled = stream.rippleBoost > 0.12;
+        const lut = isRippled ? rippleTrailLut : stream.accentBlue ? blueTrailLut : monoTrailLut;
+        const headColor = isRippled ? rippleHead : stream.accentBlue ? blueHead : monoHead;
         for (let offset = 0; offset <= stream.tailLength; offset += 1) {
           const row = headInt - offset;
           if (row < 0 || row >= rowCount) continue;
@@ -150,14 +227,15 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
           if (!glyph) continue;
           const y = row * ROW_HEIGHT + 2;
           if (offset === 0) {
-            context.fillStyle = stream.accentBlue ? blueHead : monoHead;
+            context.fillStyle = headColor;
           } else {
             const decay = 1 - offset / (stream.tailLength + 1);
+            const boostedDecay = isRippled ? Math.min(1, decay + stream.rippleBoost * 0.28) : decay;
             const lutIndex = Math.max(
               0,
-              Math.min(TRAIL_LUT_SIZE - 1, Math.round(decay * (TRAIL_LUT_SIZE - 1))),
+              Math.min(TRAIL_LUT_SIZE - 1, Math.round(boostedDecay * (TRAIL_LUT_SIZE - 1))),
             );
-            context.fillStyle = lut[lutIndex] ?? monoHead;
+            context.fillStyle = lut[lutIndex] ?? headColor;
           }
           context.fillText(glyph, stream.x, y);
         }
@@ -167,7 +245,11 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
     function advance(dtSeconds: number) {
       for (const stream of columns) {
         const prevRow = Math.floor(stream.headRow);
-        stream.headRow += stream.speed * dtSeconds;
+        const rippleSpeedBoost = stream.rippleBoost > 0.05 ? 1 + stream.rippleBoost * 0.45 : 1;
+        stream.headRow += stream.speed * rippleSpeedBoost * dtSeconds;
+        if (stream.rippleBoost > 0) {
+          stream.rippleBoost = Math.max(0, stream.rippleBoost - dtSeconds * 2.2);
+        }
         const currRow = Math.floor(stream.headRow);
         if (currRow !== prevRow && currRow >= 0 && currRow < rowCount) {
           mutateCounter += 1;
@@ -186,9 +268,9 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
         if (stream.headRow - stream.tailLength > rowCount) {
           mutateCounter += 1;
           stream.headRow = -seeded(mutateCounter, 13) * 6;
-          stream.speed = 2.4 + seeded(mutateCounter, 17) * 4.4;
-          stream.tailLength = 7 + Math.floor(seeded(mutateCounter, 23) * 10);
-          stream.accentBlue = seeded(mutateCounter, 31) < 0.4;
+          stream.speed = (2.4 + seeded(mutateCounter, 17) * 4.4) * speedMultiplier;
+          stream.tailLength = 7 + Math.floor(seeded(mutateCounter, 23) * (overdrive ? 12 : 10));
+          stream.accentBlue = seeded(mutateCounter, 31) < blueThreshold;
         }
       }
     }
@@ -223,6 +305,38 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
       lastTime = now;
       lastRenderTime = now;
       rafId = window.requestAnimationFrame(tick);
+    }
+
+    function handlePointerMove(event: PointerEvent) {
+      if (
+        event.pointerType !== "mouse" ||
+        !finePointerQuery.matches ||
+        pausedRef.current ||
+        reducedMotionQuery.matches ||
+        document.hidden
+      ) {
+        return;
+      }
+      if (event.clientY < 0 || event.clientY > cssHeight) return;
+      const pointerRow = Math.floor(event.clientY / ROW_HEIGHT);
+      for (const stream of columns) {
+        const dist = Math.abs(stream.x - event.clientX);
+        if (dist >= RIPPLE_RADIUS) continue;
+        const proximity = 1 - dist / RIPPLE_RADIUS;
+        if (proximity > stream.rippleBoost) {
+          stream.rippleBoost = proximity;
+        }
+        if (proximity > 0.35 && pointerRow >= 0 && pointerRow < rowCount) {
+          mutateCounter += 1;
+          stream.glyphs[pointerRow] = pickGlyph(seeded(pointerRow + stream.x, mutateCounter));
+        }
+      }
+    }
+
+    function clearPointerBoost() {
+      for (const stream of columns) {
+        stream.rippleBoost = 0;
+      }
     }
 
     controllerRef.current = {
@@ -260,18 +374,28 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
       }
     }
 
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("blur", clearPointerBoost);
+    document.addEventListener("mouseleave", clearPointerBoost);
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       controllerRef.current = null;
       stopLoop();
       resizeObserver.disconnect();
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("blur", clearPointerBoost);
+      document.removeEventListener("mouseleave", clearPointerBoost);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [theme]);
+  }, [theme, overdrive]);
 
   return (
-    <div className="digital-rain-backdrop" aria-hidden="true">
+    <div
+      className="digital-rain-backdrop"
+      data-overdrive={overdrive ? "true" : "false"}
+      aria-hidden="true"
+    >
       <canvas ref={canvasRef} className="digital-rain-canvas" />
     </div>
   );

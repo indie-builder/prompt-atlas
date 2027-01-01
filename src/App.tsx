@@ -1,7 +1,7 @@
 import { ChevronDown, Moon, Search, Sun } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { PromptCard } from "./components/PromptCard";
 import {
@@ -13,11 +13,13 @@ import {
   promptBySlug,
   sortPrompts,
 } from "./lib/dataset";
+import { pickLuckySlug, type SlashCommandId } from "./lib/easterEggs";
 import {
   formatDomainLabel,
   formatSortLabel,
   formatTriggerLabel,
   GUIDES_FILTER,
+  getItemTitle,
   isSortOrder,
   SORT_OPTIONS,
   type SortOrder,
@@ -161,6 +163,7 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
+  const [overdrive, setOverdrive] = useState(false);
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
   const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
 
@@ -170,6 +173,8 @@ export function App() {
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
   const tooltipOpenTimerRef = useRef<number | null>(null);
   const tooltipWarmUntilRef = useRef<number>(0);
+  const brandClickTimesRef = useRef<number[]>([]);
+  const lastLuckySlugRef = useRef<string | null>(null);
 
   const filteredItems = useMemo(
     () =>
@@ -301,8 +306,30 @@ export function App() {
     }
   }, []);
 
+  const setOverdriveWithToast = useCallback(
+    (next: boolean) => {
+      setOverdrive(next);
+      toast(
+        next
+          ? uiLang === "en"
+            ? "Wake up, Builder. Click >_ again to calm the rain"
+            : "Wake up, Builder. 再点一次 >_ 恢复平静"
+          : uiLang === "en"
+            ? "Rain calmed down"
+            : "数字雨已恢复平静",
+        { id: "easter-matrix" },
+      );
+    },
+    [uiLang],
+  );
+
   useEffect(() => {
     function handleGlobalKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !paletteOpen && activeItem === null && overdrive) {
+        event.preventDefault();
+        setOverdriveWithToast(false);
+        return;
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         if (paletteOpen) {
@@ -330,7 +357,7 @@ export function App() {
     }
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [paletteOpen, openPalette, closePalette]);
+  }, [paletteOpen, activeItem, overdrive, openPalette, closePalette, setOverdriveWithToast]);
 
   function updateFilters(
     nextTrigger: string,
@@ -355,6 +382,24 @@ export function App() {
 
   function handleResetFilters() {
     updateFilters("all", "all", "newest");
+  }
+
+  function handleBrandClick() {
+    if (overdrive) {
+      brandClickTimesRef.current = [];
+      setOverdriveWithToast(false);
+      return;
+    }
+    handleResetFilters();
+    const now = performance.now();
+    const recent = brandClickTimesRef.current.filter((stamp) => now - stamp <= 1800);
+    recent.push(now);
+    if (recent.length >= 5) {
+      brandClickTimesRef.current = [];
+      setOverdriveWithToast(true);
+    } else {
+      brandClickTimesRef.current = recent;
+    }
   }
 
   const handleOpenPrompt = useCallback(
@@ -441,7 +486,7 @@ export function App() {
     [activeTrigger, activeDomain, activeSort],
   );
 
-  function handleToggleTheme() {
+  const handleToggleTheme = useCallback(() => {
     const next: ThemeMode = theme === "dark" ? "light" : "dark";
     setTheme(next);
     applyThemeToDocument(next);
@@ -450,9 +495,9 @@ export function App() {
     } catch {
       return;
     }
-  }
+  }, [theme]);
 
-  function handleToggleLang() {
+  const handleToggleLang = useCallback(() => {
     hideTriggerTooltip();
     const next: UiLang = uiLang === "zh" ? "en" : "zh";
     setUiLang(next);
@@ -462,7 +507,91 @@ export function App() {
     } catch {
       return;
     }
-  }
+  }, [uiLang, hideTriggerTooltip]);
+
+  const handleSlashCommand = useCallback(
+    (commandId: SlashCommandId) => {
+      setPaletteOpen(false);
+      if (commandId === "lucky") {
+        const pickedSlug = pickLuckySlug(
+          dataset.items.map((entry) => entry.slug),
+          lastLuckySlugRef.current,
+        );
+        if (!pickedSlug) return;
+        const pickedItem = promptBySlug.get(pickedSlug);
+        if (!pickedItem) return;
+        lastLuckySlugRef.current = pickedSlug;
+        preloadReader();
+        setReaderActivated(true);
+        readerReturnFocusRef.current = paletteReturnFocusRef.current;
+        paletteReturnFocusRef.current = null;
+        setActiveSlug(pickedSlug);
+        window.history.pushState(
+          null,
+          "",
+          buildUrl({
+            trigger: activeTrigger,
+            domain: activeDomain,
+            sort: activeSort,
+            slug: pickedSlug,
+          }),
+        );
+        const title = getItemTitle(pickedItem, uiLang);
+        toast(uiLang === "en" ? `Lucky draw: ${title}` : `今日灵感抽签：${title}`, {
+          id: "easter-lucky",
+        });
+        return;
+      }
+      if (commandId === "matrix") {
+        setOverdriveWithToast(!overdrive);
+        return;
+      }
+      if (commandId === "poteto") {
+        const targetSlug = "high-conviction-decision-audit";
+        if (promptBySlug.has(targetSlug)) {
+          preloadReader();
+          setReaderActivated(true);
+          readerReturnFocusRef.current = paletteReturnFocusRef.current;
+          paletteReturnFocusRef.current = null;
+          setActiveSlug(targetSlug);
+          window.history.pushState(
+            null,
+            "",
+            buildUrl({
+              trigger: activeTrigger,
+              domain: activeDomain,
+              sort: activeSort,
+              slug: targetSlug,
+            }),
+          );
+        }
+        toast(
+          uiLang === "en"
+            ? "Are you 100% sure? Would you bet your life on this call?"
+            : "你对自己的决定真有十足把握吗？",
+          { id: "easter-poteto" },
+        );
+        return;
+      }
+      if (commandId === "theme") {
+        handleToggleTheme();
+        return;
+      }
+      if (commandId === "lang") {
+        handleToggleLang();
+      }
+    },
+    [
+      activeTrigger,
+      activeDomain,
+      activeSort,
+      uiLang,
+      overdrive,
+      setOverdriveWithToast,
+      handleToggleTheme,
+      handleToggleLang,
+    ],
+  );
 
   function handleTriggerTabKeyDown(
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -503,12 +632,12 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AsciiAtmosphere theme={theme} paused={isModalOpen} />
+      <AsciiAtmosphere theme={theme} paused={isModalOpen} overdrive={overdrive} />
 
-      <div ref={pageShellRef} className="page-shell">
+      <div ref={pageShellRef} className="page-shell" data-overdrive={overdrive ? "true" : "false"}>
         <header className="masthead">
           <div className="container masthead-inner">
-            <button type="button" className="brand-button" onClick={handleResetFilters}>
+            <button type="button" className="brand-button" onClick={handleBrandClick}>
               <span className="brand-emblem" aria-hidden="true">
                 <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
                   <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
@@ -841,6 +970,7 @@ export function App() {
             uiLang={uiLang}
             onClose={closePalette}
             onSelect={handleSelectFromPalette}
+            onSlashCommand={handleSlashCommand}
           />
         </Suspense>
       )}

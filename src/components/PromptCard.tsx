@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
+import { formatCopyToastMessage } from "../lib/easterEggs";
 import {
   buildBilingualPairs,
   formatPopularityMeta,
@@ -191,7 +192,7 @@ export const PromptCard = memo(function PromptCard({
     if (!activeBlock) return false;
     const ok = await copyText(activeBlock.content);
     if (ok) {
-      const message =
+      const baseMessage =
         uiLang === "en"
           ? activeBlock.language === "en"
             ? "English prompt copied"
@@ -199,7 +200,9 @@ export const PromptCard = memo(function PromptCard({
           : activeBlock.language === "en"
             ? "已复制 English 原文"
             : "已复制中文提示词";
-      toast.success(message, { id: "copy-prompt" });
+      toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
+        id: "copy-prompt",
+      });
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",

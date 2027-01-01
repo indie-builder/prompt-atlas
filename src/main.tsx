@@ -5,6 +5,10 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/app.css";
 import { App } from "./App";
+import { dataset } from "./lib/dataset";
+import { printConsoleEasterEgg } from "./lib/easterEggs";
+
+printConsoleEasterEgg(dataset.counts.total);
 
 const rootEl = document.getElementById("root");
 if (rootEl) {
