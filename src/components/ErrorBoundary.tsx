@@ -20,7 +20,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return this.props.children;
     }
 
-    const isEn = typeof document !== "undefined" && document.documentElement.dataset.lang === "en";
+    const isEn = typeof document === "undefined" || document.documentElement.dataset.lang !== "zh";
 
     return (
       <div className="error-boundary-shell" role="alert">

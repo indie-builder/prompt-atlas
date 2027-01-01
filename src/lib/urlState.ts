@@ -113,8 +113,8 @@ export function readInitialTheme(): ThemeMode {
 }
 
 export function readInitialLang(): UiLang {
-  if (typeof document === "undefined") return "zh";
-  return document.documentElement.dataset.lang === "en" ? "en" : "zh";
+  if (typeof document === "undefined") return "en";
+  return document.documentElement.dataset.lang === "zh" ? "zh" : "en";
 }
 
 export function readInitialSingleKeyEnabled(): boolean {
