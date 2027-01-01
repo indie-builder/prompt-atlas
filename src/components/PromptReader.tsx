@@ -82,18 +82,16 @@ function PromptCanvas({
       className={className ? `prompt-canvas ${className}` : "prompt-canvas"}
       data-vaul-no-drag=""
     >
-      {splitTemplateSegments(block.content, variableValues).map((segment, index) =>
+      {splitTemplateSegments(block.content, variableValues).map((segment) =>
         segment.kind === "variable" ? (
           <mark
-            key={`${block.id}-${index}`}
-            className={
-              segment.filled ? "var-token var-token-filled" : "var-token var-token-empty"
-            }
+            key={`${block.id}-${segment.id}`}
+            className={segment.filled ? "var-token var-token-filled" : "var-token var-token-empty"}
           >
             {segment.value}
           </mark>
         ) : (
-          <span key={`${block.id}-${index}`}>{segment.value}</span>
+          <span key={`${block.id}-${segment.id}`}>{segment.value}</span>
         ),
       )}
     </pre>
@@ -116,6 +114,9 @@ function PromptReaderContent({
   const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
   const [promptHoverPeek, setPromptHoverPeek] = useState(false);
   const [hoveredVarName, setHoveredVarName] = useState<string | null>(null);
+  const [prevSlug, setPrevSlug] = useState(item.slug);
+  const [prevUiLang, setPrevUiLang] = useState(uiLang);
+  const [prevViewKey, setPrevViewKey] = useState(`${viewMode}:${activePairIndex}`);
 
   const headerOpenTimerRef = useRef<number | null>(null);
   const headerCloseTimerRef = useRef<number | null>(null);
@@ -124,26 +125,33 @@ function PromptReaderContent({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
-  useEffect(() => {
+  if (prevSlug !== item.slug) {
+    setPrevSlug(item.slug);
     setActivePairIndex(0);
     setHeaderLangOverride(null);
     setVariableValues({});
     setHeaderHoverPeek(false);
     setPromptHoverPeek(false);
     setHoveredVarName(null);
-    if (bodyRef.current) {
+  }
+
+  if (prevUiLang !== uiLang) {
+    setPrevUiLang(uiLang);
+    setHeaderLangOverride(null);
+    setHeaderHoverPeek(false);
+  }
+
+  const nextViewKey = `${viewMode}:${activePairIndex}`;
+  if (prevViewKey !== nextViewKey) {
+    setPrevViewKey(nextViewKey);
+    setPromptHoverPeek(false);
+  }
+
+  useEffect(() => {
+    if (bodyRef.current && item.slug.length > 0) {
       bodyRef.current.scrollTop = 0;
     }
   }, [item.slug]);
-
-  useEffect(() => {
-    setHeaderLangOverride(null);
-    setHeaderHoverPeek(false);
-  }, [uiLang]);
-
-  useEffect(() => {
-    setPromptHoverPeek(false);
-  }, [viewMode, activePairIndex]);
 
   useEffect(() => {
     return () => {
@@ -154,7 +162,7 @@ function PromptReaderContent({
   }, []);
 
   useEffect(() => {
-    if (!isDrawer) {
+    if (!isDrawer && item.slug.length > 0) {
       closeButtonRef.current?.focus();
     }
   }, [isDrawer, item.slug]);
@@ -163,11 +171,7 @@ function PromptReaderContent({
   const hasBothLanguages = Boolean(activePair?.en && activePair?.zh);
   const originLang = activePair ? activePair.originalLanguage : getOriginLanguage(item);
 
-  const effectiveMode: ReaderViewMode = hasBothLanguages
-    ? viewMode
-    : activePair?.en
-      ? "en"
-      : "zh";
+  const effectiveMode: ReaderViewMode = hasBothLanguages ? viewMode : activePair?.en ? "en" : "zh";
 
   const activeSingleBlock: PromptBlock | null = activePair
     ? effectiveMode === "en"
@@ -226,12 +230,8 @@ function PromptReaderContent({
   const counterpartTitle = getItemTitle(item, headerCounterpartLang);
   const counterpartDescription = getItemDescription(item, headerCounterpartLang);
 
-  const triggerLabels = item.triggers.map((trigger) =>
-    formatTriggerLabel(trigger, headerLang),
-  );
-  const domainLabels = item.domains.map((domain) =>
-    formatDomainLabel(domain, headerLang),
-  );
+  const triggerLabels = item.triggers.map((trigger) => formatTriggerLabel(trigger, headerLang));
+  const domainLabels = item.domains.map((domain) => formatDomainLabel(domain, headerLang));
   const counterpartTriggerLabels = item.triggers.map((trigger) =>
     formatTriggerLabel(trigger, headerCounterpartLang),
   );
@@ -246,11 +246,7 @@ function PromptReaderContent({
   );
 
   const headerToggleLabel =
-    headerLang === "zh"
-      ? originLang === "en"
-        ? "显示原文"
-        : "English"
-      : "查看中文";
+    headerLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
 
   const enColLabel =
     originLang === "en"
@@ -348,10 +344,9 @@ function PromptReaderContent({
             : "已复制中文提示词";
       toast.success(msg, { id: "copy-prompt" });
     } else {
-      toast.error(
-        uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板",
-        { id: "copy-error" },
-      );
+      toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
+        id: "copy-error",
+      });
     }
     return ok;
   }
@@ -366,10 +361,9 @@ function PromptReaderContent({
         id: "copy-prompt",
       });
     } else {
-      toast.error(
-        uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板",
-        { id: "copy-error" },
-      );
+      toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
+        id: "copy-error",
+      });
     }
     return ok;
   }
@@ -382,10 +376,9 @@ function PromptReaderContent({
         id: "share-link",
       });
     } else {
-      toast.error(
-        uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板",
-        { id: "copy-error" },
-      );
+      toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
+        id: "copy-error",
+      });
     }
     return ok;
   }
@@ -404,15 +397,9 @@ function PromptReaderContent({
 
   const primaryCopiedLabel = uiLang === "en" ? "Copied" : "已复制";
 
-  const popoverInitial = prefersReducedMotion
-    ? { opacity: 0 }
-    : { opacity: 0, scale: 0.97, y: -4 };
-  const popoverAnimate = prefersReducedMotion
-    ? { opacity: 1 }
-    : { opacity: 1, scale: 1, y: 0 };
-  const popoverExit = prefersReducedMotion
-    ? { opacity: 0 }
-    : { opacity: 0, scale: 0.97, y: -4 };
+  const popoverInitial = prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -4 };
+  const popoverAnimate = prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 };
+  const popoverExit = prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -4 };
 
   return (
     <>
@@ -486,9 +473,7 @@ function PromptReaderContent({
                 key="reader-header-popover"
                 className="reader-header-popover"
                 role="region"
-                aria-label={
-                  headerCounterpartLang === "en" ? "English meaning" : "中文释义"
-                }
+                aria-label={headerCounterpartLang === "en" ? "English meaning" : "中文释义"}
                 initial={popoverInitial}
                 animate={popoverAnimate}
                 exit={popoverExit}
@@ -581,8 +566,7 @@ function PromptReaderContent({
               >
                 {pairs.map((pair, index) => {
                   const selected = index === activePairIndex;
-                  const label =
-                    pair.title ?? (uiLang === "en" ? "Standard" : "标准版");
+                  const label = pair.title ?? (uiLang === "en" ? "Standard" : "标准版");
                   return (
                     <button
                       key={pair.id}
@@ -616,9 +600,7 @@ function PromptReaderContent({
             data-vaul-no-drag=""
           >
             <div className="variables-header">
-              <h3 className="section-label">
-                {uiLang === "en" ? "Variables" : "变量填参"}
-              </h3>
+              <h3 className="section-label">{uiLang === "en" ? "Variables" : "变量填参"}</h3>
               {hasAnyFilledValue && (
                 <button
                   type="button"
@@ -634,10 +616,7 @@ function PromptReaderContent({
                 const inputId = `var-${item.slug}-${variableName}`;
                 const formattedLabel = formatVariableLabel(variableName, uiLang);
                 const counterpartVarLang: PromptLanguage = uiLang === "zh" ? "en" : "zh";
-                const counterpartVarLabel = formatVariableLabel(
-                  variableName,
-                  counterpartVarLang,
-                );
+                const counterpartVarLabel = formatVariableLabel(variableName, counterpartVarLang);
                 const rawHint = variableDescriptionMap.get(variableName) ?? null;
                 const hint =
                   uiLang === "zh" &&
@@ -783,9 +762,7 @@ function PromptReaderContent({
                     className="translation-popover"
                     role="region"
                     aria-label={
-                      counterpartSingleBlock.language === "zh"
-                        ? "中文释义"
-                        : "English translation"
+                      counterpartSingleBlock.language === "zh" ? "中文释义" : "English translation"
                     }
                     initial={popoverInitial}
                     animate={popoverAnimate}
@@ -800,9 +777,7 @@ function PromptReaderContent({
                   >
                     <div className="bilingual-col-header">
                       <span className="bilingual-col-label">
-                        {counterpartSingleBlock.language === "zh"
-                          ? zhColLabel
-                          : enColLabel}
+                        {counterpartSingleBlock.language === "zh" ? zhColLabel : enColLabel}
                       </span>
                       <CopyMorphButton
                         key={`${counterpartSingleBlock.id}-peek-copy`}
@@ -838,9 +813,7 @@ function PromptReaderContent({
 
         {activePair && item.triggerScene && (
           <section className="context-section">
-            <h3 className="section-label">
-              {uiLang === "en" ? "When to use" : "触发场景"}
-            </h3>
+            <h3 className="section-label">{uiLang === "en" ? "When to use" : "触发场景"}</h3>
             <p className="context-text">{item.triggerScene}</p>
           </section>
         )}
@@ -853,9 +826,7 @@ function PromptReaderContent({
           <div className="reader-links-section">
             {relatedItems.length > 0 && (
               <div className="context-section">
-                <h3 className="section-label">
-                  {uiLang === "en" ? "Related" : "相关推荐"}
-                </h3>
+                <h3 className="section-label">{uiLang === "en" ? "Related" : "相关推荐"}</h3>
                 <div className="related-chips">
                   {relatedItems.map((related) => (
                     <button
@@ -873,9 +844,7 @@ function PromptReaderContent({
 
             {item.sources.length > 0 && (
               <div className="context-section">
-                <h3 className="section-label">
-                  {uiLang === "en" ? "Source" : "原始出处"}
-                </h3>
+                <h3 className="section-label">{uiLang === "en" ? "Source" : "原始出处"}</h3>
                 <div className="sources-list">
                   {item.sources.map((source) => {
                     const sourceDate = formatPublishDate(source.publishedAt);
@@ -971,8 +940,7 @@ export function PromptReader({
     };
   }, [item, isDesktop, escapeDisabled, onClose]);
 
-  const isWideDialog =
-    Boolean(item && item.promptBlocks.length > 1 && viewMode === "bilingual");
+  const isWideDialog = Boolean(item && item.promptBlocks.length > 1 && viewMode === "bilingual");
 
   if (!isDesktop) {
     return (
@@ -1026,9 +994,7 @@ export function PromptReader({
               role="dialog"
               aria-modal="true"
               aria-labelledby="prompt-reader-title"
-              className={
-                isWideDialog ? "dialog-surface dialog-surface-wide" : "dialog-surface"
-              }
+              className={isWideDialog ? "dialog-surface dialog-surface-wide" : "dialog-surface"}
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
               animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
               exit={

@@ -1,11 +1,9 @@
 import { ChevronDown, Moon, Search, Sun } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
-import { CommandPalette } from "./components/CommandPalette";
 import { PromptCard } from "./components/PromptCard";
-import { PromptReader } from "./components/PromptReader";
 import {
   dataset,
   filterPrompts,
@@ -26,6 +24,43 @@ import {
   type UiLang,
 } from "./lib/labels";
 
+let readerChunkPromise: Promise<{
+  default: typeof import("./components/PromptReader").PromptReader;
+}> | null = null;
+
+function loadPromptReader() {
+  if (!readerChunkPromise) {
+    readerChunkPromise = import("./components/PromptReader").then((mod) => ({
+      default: mod.PromptReader,
+    }));
+  }
+  return readerChunkPromise;
+}
+
+let paletteChunkPromise: Promise<{
+  default: typeof import("./components/CommandPalette").CommandPalette;
+}> | null = null;
+
+function loadCommandPalette() {
+  if (!paletteChunkPromise) {
+    paletteChunkPromise = import("./components/CommandPalette").then((mod) => ({
+      default: mod.CommandPalette,
+    }));
+  }
+  return paletteChunkPromise;
+}
+
+const LazyPromptReader = lazy(loadPromptReader);
+const LazyCommandPalette = lazy(loadCommandPalette);
+
+function preloadReader() {
+  void loadPromptReader();
+}
+
+function preloadPalette() {
+  void loadCommandPalette();
+}
+
 type ThemeMode = "light" | "dark";
 
 interface UrlState {
@@ -43,11 +78,7 @@ interface FloatingTooltipState {
   instant: boolean;
 }
 
-const ALL_TRIGGER_OPTIONS: readonly string[] = [
-  "all",
-  ...orderedTriggers,
-  GUIDES_FILTER,
-];
+const ALL_TRIGGER_OPTIONS: readonly string[] = ["all", ...orderedTriggers, GUIDES_FILTER];
 
 function isValidTrigger(value: string | null): value is string {
   return value !== null && ALL_TRIGGER_OPTIONS.includes(value);
@@ -117,12 +148,7 @@ function applyLangToDocument(lang: UiLang): void {
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
-  return (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    target.isContentEditable
-  );
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 }
 
 export function App() {
@@ -131,12 +157,14 @@ export function App() {
   const [activeDomain, setActiveDomain] = useState<string>(initialUrl.domain);
   const [activeSort, setActiveSort] = useState<SortOrder>(initialUrl.sort);
   const [activeSlug, setActiveSlug] = useState<string | null>(initialUrl.slug);
+  const [readerActivated, setReaderActivated] = useState<boolean>(initialUrl.slug !== null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
   const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
 
+  const pageShellRef = useRef<HTMLDivElement | null>(null);
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -145,18 +173,30 @@ export function App() {
 
   const filteredItems = useMemo(
     () =>
-      sortPrompts(
-        filterPrompts(dataset.items, activeTrigger, activeDomain),
-        activeSort,
-        uiLang,
-      ),
+      sortPrompts(filterPrompts(dataset.items, activeTrigger, activeDomain), activeSort, uiLang),
     [activeTrigger, activeDomain, activeSort, uiLang],
   );
 
   const sortedDomains = useMemo(() => getOrderedDomains(uiLang), [uiLang]);
   const activeItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
+  const isModalOpen = activeItem !== null || paletteOpen;
   const hasActiveFilters =
     activeTrigger !== "all" || activeDomain !== "all" || activeSort !== "newest";
+
+  useEffect(() => {
+    if (initialUrl.slug !== null) {
+      preloadReader();
+    }
+  }, [initialUrl.slug]);
+
+  useEffect(() => {
+    const shell = pageShellRef.current;
+    if (!shell) return;
+    shell.inert = isModalOpen;
+    return () => {
+      shell.inert = false;
+    };
+  }, [isModalOpen]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -180,6 +220,10 @@ export function App() {
       setActiveDomain(next.domain);
       setActiveSort(next.sort);
       setActiveSlug(next.slug);
+      if (next.slug !== null) {
+        setReaderActivated(true);
+        preloadReader();
+      }
       setAnimateInitialCards(false);
     }
     window.addEventListener("popstate", handlePopState);
@@ -241,6 +285,7 @@ export function App() {
   const openPalette = useCallback(
     (returnFocusEl: HTMLElement | null) => {
       hideTriggerTooltip();
+      preloadPalette();
       paletteReturnFocusRef.current = returnFocusEl;
       setPaletteOpen(true);
     },
@@ -251,7 +296,7 @@ export function App() {
     setPaletteOpen(false);
     const target = paletteReturnFocusRef.current;
     paletteReturnFocusRef.current = null;
-    if (target && target.isConnected) {
+    if (target?.isConnected) {
       window.requestAnimationFrame(() => target.focus());
     }
   }, []);
@@ -264,9 +309,7 @@ export function App() {
           closePalette();
         } else {
           const active =
-            document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null;
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
           openPalette(active);
         }
         return;
@@ -281,9 +324,7 @@ export function App() {
       ) {
         event.preventDefault();
         const active =
-          document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
         openPalette(active);
       }
     }
@@ -316,24 +357,29 @@ export function App() {
     updateFilters("all", "all", "newest");
   }
 
-  function handleOpenPrompt(slug: string, triggerEl: HTMLElement | null) {
-    if (!promptBySlug.has(slug)) return;
-    hideTriggerTooltip();
-    if (triggerEl) {
-      readerReturnFocusRef.current = triggerEl;
-    }
-    setActiveSlug(slug);
-    window.history.pushState(
-      null,
-      "",
-      buildUrl({
-        trigger: activeTrigger,
-        domain: activeDomain,
-        sort: activeSort,
-        slug,
-      }),
-    );
-  }
+  const handleOpenPrompt = useCallback(
+    (slug: string, triggerEl: HTMLElement | null) => {
+      if (!promptBySlug.has(slug)) return;
+      hideTriggerTooltip();
+      preloadReader();
+      setReaderActivated(true);
+      if (triggerEl) {
+        readerReturnFocusRef.current = triggerEl;
+      }
+      setActiveSlug(slug);
+      window.history.pushState(
+        null,
+        "",
+        buildUrl({
+          trigger: activeTrigger,
+          domain: activeDomain,
+          sort: activeSort,
+          slug,
+        }),
+      );
+    },
+    [activeTrigger, activeDomain, activeSort, hideTriggerTooltip],
+  );
 
   const handleCloseReader = useCallback(() => {
     setActiveSlug(null);
@@ -349,7 +395,7 @@ export function App() {
     );
     const target = readerReturnFocusRef.current;
     readerReturnFocusRef.current = null;
-    if (target && target.isConnected) {
+    if (target?.isConnected) {
       window.requestAnimationFrame(() => target.focus());
     }
   }, [activeTrigger, activeDomain, activeSort]);
@@ -376,6 +422,8 @@ export function App() {
     (slug: string) => {
       setPaletteOpen(false);
       if (!promptBySlug.has(slug)) return;
+      preloadReader();
+      setReaderActivated(true);
       readerReturnFocusRef.current = paletteReturnFocusRef.current;
       paletteReturnFocusRef.current = null;
       setActiveSlug(slug);
@@ -424,8 +472,7 @@ export function App() {
     if (event.key === "ArrowRight") {
       nextIndex = (currentIndex + 1) % ALL_TRIGGER_OPTIONS.length;
     } else if (event.key === "ArrowLeft") {
-      nextIndex =
-        (currentIndex - 1 + ALL_TRIGGER_OPTIONS.length) % ALL_TRIGGER_OPTIONS.length;
+      nextIndex = (currentIndex - 1 + ALL_TRIGGER_OPTIONS.length) % ALL_TRIGGER_OPTIONS.length;
     } else if (event.key === "Home") {
       nextIndex = 0;
     } else if (event.key === "End") {
@@ -456,18 +503,14 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AsciiAtmosphere theme={theme} />
+      <AsciiAtmosphere theme={theme} paused={isModalOpen} />
 
-      <div className="page-shell">
+      <div ref={pageShellRef} className="page-shell">
         <header className="masthead">
           <div className="container masthead-inner">
-            <button
-              type="button"
-              className="brand-button"
-              onClick={handleResetFilters}
-            >
+            <button type="button" className="brand-button" onClick={handleResetFilters}>
               <span className="brand-emblem" aria-hidden="true">
-                <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+                <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
                   <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
                   <path
                     d="M11 11.5L15.5 16L11 20.5"
@@ -484,9 +527,7 @@ export function App() {
                   />
                 </svg>
               </span>
-              <span className="brand-title">
-                {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
-              </span>
+              <span className="brand-title">{uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}</span>
             </button>
 
             <div className="masthead-actions">
@@ -494,6 +535,8 @@ export function App() {
                 type="button"
                 className="search-trigger"
                 aria-label={uiLang === "en" ? "Search prompts" : "搜索提示词"}
+                onPointerEnter={preloadPalette}
+                onFocus={preloadPalette}
                 onClick={(event) => openPalette(event.currentTarget)}
               >
                 <span className="search-trigger-left">
@@ -506,9 +549,7 @@ export function App() {
               <button
                 type="button"
                 className="lang-toggle"
-                aria-label={
-                  uiLang === "zh" ? "Switch interface to English" : "切换界面为中文"
-                }
+                aria-label={uiLang === "zh" ? "Switch interface to English" : "切换界面为中文"}
                 aria-pressed={uiLang === "en"}
                 onClick={handleToggleLang}
               >
@@ -615,7 +656,14 @@ export function App() {
                             transition={{ type: "spring", duration: 0.26, bounce: 0 }}
                           />
                         )}
-                        <span className="trigger-pill-label">{label}</span>
+                        <span className="trigger-pill-label">
+                          {label}
+                          {selected && (
+                            <span className="trigger-pill-count tabular-nums">
+                              {filteredItems.length}
+                            </span>
+                          )}
+                        </span>
                       </button>
                     );
                   })}
@@ -650,9 +698,7 @@ export function App() {
                       updateFilters(activeTrigger, event.target.value, activeSort)
                     }
                   >
-                    <option value="all">
-                      {uiLang === "en" ? "All domains" : "全部领域"}
-                    </option>
+                    <option value="all">{uiLang === "en" ? "All domains" : "全部领域"}</option>
                     {sortedDomains.map((domain) => (
                       <option key={domain} value={domain}>
                         {formatDomainLabel(domain, uiLang)}
@@ -737,7 +783,9 @@ export function App() {
                     index={index}
                     animateInitial={animateInitialCards}
                     uiLang={uiLang}
+                    activeSort={activeSort}
                     onOpen={handleOpenPrompt}
+                    onPreload={preloadReader}
                   />
                 ))
               ) : (
@@ -752,11 +800,7 @@ export function App() {
                       ? "Try a broader moment or domain, or clear the active filters."
                       : "可尝试放宽场景或领域条件，或清空当前筛选。"}
                   </p>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={handleResetFilters}
-                  >
+                  <button type="button" className="btn-secondary" onClick={handleResetFilters}>
                     {uiLang === "en" ? "Clear filters" : "清空筛选"}
                   </button>
                 </div>
@@ -777,21 +821,29 @@ export function App() {
         </div>
       )}
 
-      <PromptReader
-        item={activeItem}
-        uiLang={uiLang}
-        escapeDisabled={paletteOpen}
-        onClose={handleCloseReader}
-        onSelectSlug={handleSelectFromReader}
-      />
+      {readerActivated && (
+        <Suspense fallback={null}>
+          <LazyPromptReader
+            item={activeItem}
+            uiLang={uiLang}
+            escapeDisabled={paletteOpen}
+            onClose={handleCloseReader}
+            onSelectSlug={handleSelectFromReader}
+          />
+        </Suspense>
+      )}
 
-      <CommandPalette
-        open={paletteOpen}
-        items={dataset.items}
-        uiLang={uiLang}
-        onClose={closePalette}
-        onSelect={handleSelectFromPalette}
-      />
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <LazyCommandPalette
+            open={paletteOpen}
+            items={dataset.items}
+            uiLang={uiLang}
+            onClose={closePalette}
+            onSelect={handleSelectFromPalette}
+          />
+        </Suspense>
+      )}
 
       <Toaster
         theme={theme}

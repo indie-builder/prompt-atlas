@@ -5,12 +5,22 @@ interface MarkdownContentProps {
   onSelectSlug: (slug: string) => void;
 }
 
+interface KeyedText {
+  id: string;
+  text: string;
+}
+
+interface KeyedRow {
+  id: string;
+  cells: KeyedText[];
+}
+
 type BlockNode =
-  | { type: "heading"; level: 2 | 3; text: string }
-  | { type: "paragraph"; text: string }
-  | { type: "list"; ordered: boolean; items: string[] }
-  | { type: "table"; headers: string[]; rows: string[][] }
-  | { type: "code"; content: string };
+  | { id: string; type: "heading"; level: 2 | 3; text: string }
+  | { id: string; type: "paragraph"; text: string }
+  | { id: string; type: "list"; ordered: boolean; items: KeyedText[] }
+  | { id: string; type: "table"; headers: KeyedText[]; rows: KeyedRow[] }
+  | { id: string; type: "code"; content: string };
 
 function isTableSeparator(line: string): boolean {
   const trimmed = line.trim();
@@ -23,13 +33,17 @@ function isTableSeparator(line: string): boolean {
   return cells.length > 0 && cells.every((cell) => /^:?-{2,}:?$/.test(cell));
 }
 
-function splitTableRow(line: string): string[] {
+function splitTableRow(line: string, rowId: string): KeyedText[] {
+  let col = 0;
   return line
     .trim()
     .replace(/^\|/, "")
     .replace(/\|$/, "")
     .split("|")
-    .map((cell) => cell.trim());
+    .map((cell) => {
+      col += 1;
+      return { id: `${rowId}-c${col}`, text: cell.trim() };
+    });
 }
 
 function parseBlocks(markdown: string): BlockNode[] {
@@ -38,6 +52,7 @@ function parseBlocks(markdown: string): BlockNode[] {
   let i = 0;
 
   while (i < lines.length) {
+    const startLine = i;
     const line = lines[i] ?? "";
     const trimmed = line.trim();
 
@@ -54,54 +69,71 @@ function parseBlocks(markdown: string): BlockNode[] {
         i += 1;
       }
       if (i < lines.length) i += 1;
-      blocks.push({ type: "code", content: codeLines.join("\n") });
+      blocks.push({ id: `code-${startLine}`, type: "code", content: codeLines.join("\n") });
       continue;
     }
 
     if (trimmed.startsWith("### ")) {
-      blocks.push({ type: "heading", level: 3, text: trimmed.slice(4).trim() });
+      blocks.push({
+        id: `h3-${startLine}`,
+        type: "heading",
+        level: 3,
+        text: trimmed.slice(4).trim(),
+      });
       i += 1;
       continue;
     }
 
     if (trimmed.startsWith("## ")) {
-      blocks.push({ type: "heading", level: 2, text: trimmed.slice(3).trim() });
+      blocks.push({
+        id: `h2-${startLine}`,
+        type: "heading",
+        level: 2,
+        text: trimmed.slice(3).trim(),
+      });
       i += 1;
       continue;
     }
 
     const nextLine = lines[i + 1] ?? "";
     if (trimmed.includes("|") && isTableSeparator(nextLine)) {
-      const headers = splitTableRow(trimmed);
+      const headers = splitTableRow(trimmed, `th-${startLine}`);
       i += 2;
-      const rows: string[][] = [];
+      const rows: KeyedRow[] = [];
       while (i < lines.length) {
         const rowLine = (lines[i] ?? "").trim();
-        if (!rowLine || !rowLine.includes("|")) break;
-        rows.push(splitTableRow(rowLine));
+        if (!rowLine?.includes("|")) break;
+        const rowId = `tr-${i}`;
+        rows.push({ id: rowId, cells: splitTableRow(rowLine, rowId) });
         i += 1;
       }
-      blocks.push({ type: "table", headers, rows });
+      blocks.push({ id: `tbl-${startLine}`, type: "table", headers, rows });
       continue;
     }
 
     if (/^[-*]\s+/.test(trimmed)) {
-      const items: string[] = [];
+      const items: KeyedText[] = [];
       while (i < lines.length && /^[-*]\s+/.test((lines[i] ?? "").trim())) {
-        items.push((lines[i] ?? "").trim().replace(/^[-*]\s+/, ""));
+        items.push({
+          id: `ul-${i}`,
+          text: (lines[i] ?? "").trim().replace(/^[-*]\s+/, ""),
+        });
         i += 1;
       }
-      blocks.push({ type: "list", ordered: false, items });
+      blocks.push({ id: `list-${startLine}`, type: "list", ordered: false, items });
       continue;
     }
 
     if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = [];
+      const items: KeyedText[] = [];
       while (i < lines.length && /^\d+\.\s+/.test((lines[i] ?? "").trim())) {
-        items.push((lines[i] ?? "").trim().replace(/^\d+\.\s+/, ""));
+        items.push({
+          id: `ol-${i}`,
+          text: (lines[i] ?? "").trim().replace(/^\d+\.\s+/, ""),
+        });
         i += 1;
       }
-      blocks.push({ type: "list", ordered: true, items });
+      blocks.push({ id: `olist-${startLine}`, type: "list", ordered: true, items });
       continue;
     }
 
@@ -123,14 +155,13 @@ function parseBlocks(markdown: string): BlockNode[] {
       paraLines.push(next);
       i += 1;
     }
-    blocks.push({ type: "paragraph", text: paraLines.join(" ") });
+    blocks.push({ id: `p-${startLine}`, type: "paragraph", text: paraLines.join(" ") });
   }
 
   return blocks;
 }
 
-const INLINE_PATTERN =
-  /\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+const INLINE_PATTERN = /\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
 
 function renderInline(
   text: string,
@@ -205,20 +236,19 @@ export function MarkdownContent({ markdown, onSelectSlug }: MarkdownContentProps
 
   return (
     <div className="markdown-body">
-      {blocks.map((block, index) => {
-        const key = `md-${index}`;
+      {blocks.map((block) => {
         if (block.type === "heading") {
           if (block.level === 2) {
-            return <h2 key={key}>{renderInline(block.text, onSelectSlug, key)}</h2>;
+            return <h2 key={block.id}>{renderInline(block.text, onSelectSlug, block.id)}</h2>;
           }
-          return <h3 key={key}>{renderInline(block.text, onSelectSlug, key)}</h3>;
+          return <h3 key={block.id}>{renderInline(block.text, onSelectSlug, block.id)}</h3>;
         }
         if (block.type === "paragraph") {
-          return <p key={key}>{renderInline(block.text, onSelectSlug, key)}</p>;
+          return <p key={block.id}>{renderInline(block.text, onSelectSlug, block.id)}</p>;
         }
         if (block.type === "code") {
           return (
-            <pre key={key} className="markdown-code-block" data-vaul-no-drag="">
+            <pre key={block.id} className="markdown-code-block" data-vaul-no-drag="">
               <code>{block.content}</code>
             </pre>
           );
@@ -226,38 +256,28 @@ export function MarkdownContent({ markdown, onSelectSlug }: MarkdownContentProps
         if (block.type === "list") {
           const Tag = block.ordered ? "ol" : "ul";
           return (
-            <Tag key={key}>
-              {block.items.map((itemText, itemIndex) => (
-                <li key={`${key}-${itemIndex}`}>
-                  {renderInline(itemText, onSelectSlug, `${key}-${itemIndex}`)}
-                </li>
+            <Tag key={block.id}>
+              {block.items.map((item) => (
+                <li key={item.id}>{renderInline(item.text, onSelectSlug, item.id)}</li>
               ))}
             </Tag>
           );
         }
         return (
-          <div key={key} className="table-scroll" data-vaul-no-drag="">
+          <div key={block.id} className="table-scroll" data-vaul-no-drag="">
             <table className="markdown-table">
               <thead>
                 <tr>
-                  {block.headers.map((header, cellIndex) => (
-                    <th key={`${key}-h-${cellIndex}`}>
-                      {renderInline(header, onSelectSlug, `${key}-h-${cellIndex}`)}
-                    </th>
+                  {block.headers.map((header) => (
+                    <th key={header.id}>{renderInline(header.text, onSelectSlug, header.id)}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {block.rows.map((row, rowIndex) => (
-                  <tr key={`${key}-r-${rowIndex}`}>
-                    {row.map((cell, cellIndex) => (
-                      <td key={`${key}-r-${rowIndex}-c-${cellIndex}`}>
-                        {renderInline(
-                          cell,
-                          onSelectSlug,
-                          `${key}-r-${rowIndex}-c-${cellIndex}`,
-                        )}
-                      </td>
+                {block.rows.map((row) => (
+                  <tr key={row.id}>
+                    {row.cells.map((cell) => (
+                      <td key={cell.id}>{renderInline(cell.text, onSelectSlug, cell.id)}</td>
                     ))}
                   </tr>
                 ))}

@@ -1,0 +1,152 @@
+import { resolve } from "node:path";
+import { parsePromptDataset } from "../src/types/prompt";
+
+const ROOT = resolve(import.meta.dir, "..");
+
+const PRIVACY_PATTERNS: ReadonlyArray<{ label: string; regex: RegExp }> = [
+  { label: "macOS home path", regex: new RegExp("[/]Users[/]") },
+  { label: "vault raw path", regex: new RegExp("[/]raw[/]") },
+  { label: "raw x path", regex: new RegExp("raw[/]x") },
+  { label: "private likes path", regex: new RegExp("x" + "-likes") },
+  { label: "obsidian metadata", regex: new RegExp("[.]obsid" + "ian") },
+];
+
+const BLOCK_COMMENT_REGEX = new RegExp("[/][*]");
+const LINE_COMMENT_REGEX = new RegExp("(^|[^:])[/][/]");
+const EXPLICIT_ANY_REGEX = new RegExp(`\\b${"a"}ny\\b`);
+const AS_CAST_REGEX = new RegExp("\\s" + "as" + "\\s+[A-Za-z{\\[(\"'`]");
+const TRANSITION_ALL_REGEX = new RegExp("transition:\\s*" + "all\\b");
+const RAW_VH_REGEX = new RegExp("\\b\\d+" + "vh\\b");
+const GOOGLE_FONTS_REGEX = new RegExp("fonts\\.(googleapis|gstatic)\\.com");
+const LOCAL_FONT_URL_REGEX = new RegExp("url\\([\"']?(/fonts/[^\"')]+\\.woff2)[\"']?\\)", "g");
+
+function isValidIsoTimestamp(value: string): boolean {
+  return value.length >= 10 && !Number.isNaN(Date.parse(value));
+}
+
+function stripUrls(source: string): string {
+  return source.replace(/https?:\/\/[^\s"'`)]+/g, "");
+}
+
+async function scanFiles(pattern: string): Promise<string[]> {
+  const glob = new Bun.Glob(pattern);
+  const files = await Array.fromAsync(glob.scan(ROOT));
+  return files.sort((a, b) => a.localeCompare(b));
+}
+
+async function main(): Promise<void> {
+  const failures: string[] = [];
+
+  const rawJsonText = await Bun.file(resolve(ROOT, "src/data/prompts.json")).text();
+  const parsed = parsePromptDataset(JSON.parse(rawJsonText));
+  const slugSet = new Set(parsed.items.map((item) => item.slug));
+
+  parsed.items.forEach((item) => {
+    if (!isValidIsoTimestamp(item.publishedAt)) {
+      failures.push(`Invalid item publishedAt on ${item.slug}: ${item.publishedAt}`);
+    }
+    item.sources.forEach((source) => {
+      if (!isValidIsoTimestamp(source.publishedAt)) {
+        failures.push(
+          `Invalid source publishedAt on ${item.slug}/${source.id}: ${source.publishedAt}`,
+        );
+      }
+    });
+    item.relatedSlugs.forEach((related) => {
+      if (!slugSet.has(related)) {
+        failures.push(`Broken relatedSlug on ${item.slug}: ${related}`);
+      }
+    });
+    if (item.section === "patterns") {
+      const hasEn = item.promptBlocks.some((block) => block.language === "en");
+      const hasZh = item.promptBlocks.some((block) => block.language === "zh");
+      if (!hasEn || !hasZh) {
+        failures.push(`Pattern ${item.slug} is missing bilingual promptBlocks`);
+      }
+    }
+  });
+
+  PRIVACY_PATTERNS.forEach(({ label, regex }) => {
+    if (regex.test(rawJsonText)) {
+      failures.push(`Privacy violation (${label}) in src/data/prompts.json`);
+    }
+  });
+
+  const srcFiles = await scanFiles(["src", "**", "*.{ts,tsx,css}"].join("/"));
+  const scriptFiles = await scanFiles(["scripts", "**", "*.ts"].join("/"));
+
+  await Promise.all(
+    srcFiles.map(async (relPath) => {
+      const text = await Bun.file(resolve(ROOT, relPath)).text();
+      PRIVACY_PATTERNS.forEach(({ label, regex }) => {
+        if (regex.test(text)) {
+          failures.push(`Privacy violation (${label}) in ${relPath}`);
+        }
+      });
+    }),
+  );
+
+  await Promise.all(
+    [...srcFiles, ...scriptFiles].map(async (relPath) => {
+      const text = await Bun.file(resolve(ROOT, relPath)).text();
+      const withoutUrls = stripUrls(text);
+      const isCss = relPath.endsWith(".css");
+
+      if (BLOCK_COMMENT_REGEX.test(withoutUrls) || LINE_COMMENT_REGEX.test(withoutUrls)) {
+        failures.push(`Code comment found in ${relPath}`);
+      }
+      if (!isCss && EXPLICIT_ANY_REGEX.test(text)) {
+        failures.push(`Forbidden explicit-a${"ny"} type found in ${relPath}`);
+      }
+      if (!isCss && AS_CAST_REGEX.test(text)) {
+        failures.push(`Type assertion cast found in ${relPath}`);
+      }
+      if (TRANSITION_ALL_REGEX.test(text)) {
+        failures.push(`transition-all rule found in ${relPath}`);
+      }
+      if (RAW_VH_REGEX.test(text)) {
+        failures.push(`Raw vh unit found in ${relPath}`);
+      }
+    }),
+  );
+
+  const indexHtml = await Bun.file(resolve(ROOT, "index.html")).text();
+  if (GOOGLE_FONTS_REGEX.test(indexHtml)) {
+    failures.push("index.html still references external Google Fonts");
+  }
+
+  const baseCss = await Bun.file(resolve(ROOT, "src/styles/base.css")).text();
+  const fontUrls = Array.from(baseCss.matchAll(LOCAL_FONT_URL_REGEX), (match) => match[1]).filter(
+    (entry): entry is string => typeof entry === "string" && entry.length > 0,
+  );
+  if (fontUrls.length === 0) {
+    failures.push("src/styles/base.css does not declare a self-hosted woff2 font file");
+  }
+  await Promise.all(
+    fontUrls.map(async (fontUrl) => {
+      const fontPath = resolve(ROOT, "public", fontUrl.slice(1));
+      const fontFile = Bun.file(fontPath);
+      if (!(await fontFile.exists())) {
+        failures.push(`Missing self-hosted font asset: public${fontUrl}`);
+        return;
+      }
+      const header = new TextDecoder().decode((await fontFile.bytes()).slice(0, 4));
+      if (header !== "wOF2") {
+        failures.push(`Invalid woff2 header in public${fontUrl}: ${header}`);
+      }
+    }),
+  );
+
+  if (failures.length > 0) {
+    failures.forEach((msg) => {
+      console.error(`FAIL: ${msg}`);
+    });
+    process.exit(1);
+  }
+
+  console.log(
+    `OK: ${parsed.counts.total} items (${parsed.counts.patterns} bilingual patterns), ${srcFiles.length} src files, ${scriptFiles.length} scripts, ${fontUrls.length} self-hosted font(s) verified.`,
+  );
+}
+
+await main();

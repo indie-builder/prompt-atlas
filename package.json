@@ -6,7 +6,10 @@
   "scripts": {
     "sync:content": "bun scripts/build-content.ts",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json --noEmit",
+    "lint": "biome check src scripts vite.config.ts",
+    "check": "bun run typecheck && bun run lint && bun scripts/check.ts",
+    "build": "bun run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173"
   },
   "dependencies": {
@@ -18,6 +21,8 @@
     "vaul": "^1.1.2"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/bun": "^1.5.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.5.0",

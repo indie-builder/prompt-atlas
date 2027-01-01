@@ -1,8 +1,10 @@
 import { ArrowRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
 import {
+  buildBilingualPairs,
+  formatPopularityMeta,
   formatPublishDate,
   formatPublishDateTitle,
   getItemDescription,
@@ -11,6 +13,7 @@ import {
   getPrimaryItemMeta,
   getProseExcerpt,
   hasBilingualBlocks,
+  type SortOrder,
   splitTemplateSegments,
   type UiLang,
 } from "../lib/labels";
@@ -22,28 +25,36 @@ interface PromptCardProps {
   index: number;
   animateInitial: boolean;
   uiLang: UiLang;
+  activeSort: SortOrder;
   onOpen: (slug: string, triggerEl: HTMLElement | null) => void;
+  onPreload: () => void;
 }
 
-export function PromptCard({
+const EMPTY_VARIABLES: Readonly<Record<string, string>> = {};
+
+export const PromptCard = memo(function PromptCard({
   item,
   index,
   animateInitial,
   uiLang,
+  activeSort,
   onOpen,
+  onPreload,
 }: PromptCardProps) {
   const [overrideLang, setOverrideLang] = useState<PromptLanguage | null>(null);
   const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
   const [previewHoverPeek, setPreviewHoverPeek] = useState(false);
+  const [prevUiLang, setPrevUiLang] = useState(uiLang);
   const headerTimerRef = useRef<number | null>(null);
   const previewTimerRef = useRef<number | null>(null);
   const openTriggerRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
+  if (prevUiLang !== uiLang) {
+    setPrevUiLang(uiLang);
     setOverrideLang(null);
     setHeaderHoverPeek(false);
     setPreviewHoverPeek(false);
-  }, [uiLang]);
+  }
 
   useEffect(() => {
     return () => {
@@ -61,12 +72,32 @@ export function PromptCard({
   const counterpartTitle = getItemTitle(item, counterpartLang);
   const counterpartDescription = getItemDescription(item, counterpartLang);
 
-  const activeBlock =
-    item.promptBlocks.find((block) => block.language === effectiveLang) ??
-    item.promptBlocks[0] ??
-    null;
-  const counterpartBlock =
-    item.promptBlocks.find((block) => block.language === counterpartLang) ?? null;
+  const activeBlock = useMemo(
+    () =>
+      item.promptBlocks.find((block) => block.language === effectiveLang) ??
+      item.promptBlocks[0] ??
+      null,
+    [item.promptBlocks, effectiveLang],
+  );
+  const counterpartBlock = useMemo(
+    () => item.promptBlocks.find((block) => block.language === counterpartLang) ?? null,
+    [item.promptBlocks, counterpartLang],
+  );
+
+  const activeSegments = useMemo(
+    () => (activeBlock ? splitTemplateSegments(activeBlock.content, EMPTY_VARIABLES) : []),
+    [activeBlock],
+  );
+  const counterpartSegments = useMemo(
+    () =>
+      counterpartBlock ? splitTemplateSegments(counterpartBlock.content, EMPTY_VARIABLES) : [],
+    [counterpartBlock],
+  );
+  const variantPairCount = useMemo(
+    () => buildBilingualPairs(item.promptBlocks).length,
+    [item.promptBlocks],
+  );
+  const proseExcerpt = useMemo(() => getProseExcerpt(item.bodyMarkdown), [item.bodyMarkdown]);
 
   const bilingual = hasBilingualBlocks(item.promptBlocks);
   const variableCount = item.variables.length;
@@ -74,14 +105,14 @@ export function PromptCard({
   const primaryMeta = getPrimaryItemMeta(item, effectiveLang);
   const publishDate = formatPublishDate(item.publishedAt);
   const publishDateTitle = formatPublishDateTitle(item.publishedAt, effectiveLang);
+  const popularityMeta = useMemo(
+    () => (activeSort === "popular" ? formatPopularityMeta(item, effectiveLang) : null),
+    [activeSort, item, effectiveLang],
+  );
   const staggerBucket = Math.min(index, 5);
 
   const inlineToggleLabel =
-    effectiveLang === "zh"
-      ? originLang === "en"
-        ? "显示原文"
-        : "English"
-      : "查看中文";
+    effectiveLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
 
   const inlineToggleAria =
     effectiveLang === "zh"
@@ -134,25 +165,30 @@ export function PromptCard({
             : "已复制中文提示词";
       toast.success(message, { id: "copy-prompt" });
     } else {
-      toast.error(
-        uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板",
-        { id: "copy-error" },
-      );
+      toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
+        id: "copy-error",
+      });
     }
     return ok;
   }
 
-  const baseGuideExcerpt =
-    effectiveLang === "en" ? item.descriptionEn : getProseExcerpt(item.bodyMarkdown);
-  const counterpartGuideExcerpt =
-    counterpartLang === "en" ? item.descriptionEn : getProseExcerpt(item.bodyMarkdown);
+  const baseGuideExcerpt = effectiveLang === "en" ? item.descriptionEn : proseExcerpt;
+  const counterpartGuideExcerpt = counterpartLang === "en" ? item.descriptionEn : proseExcerpt;
 
   return (
     <article
       className={animateInitial ? "prompt-card prompt-card-enter" : "prompt-card"}
       data-stagger={animateInitial ? String(staggerBucket) : undefined}
       data-card-lang={effectiveLang}
+      onPointerEnter={onPreload}
+      onFocus={onPreload}
       onClick={() => onOpen(item.slug, openTriggerRef.current)}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          onOpen(item.slug, openTriggerRef.current);
+        }
+      }}
     >
       <div
         className="card-header-stage"
@@ -179,27 +215,15 @@ export function PromptCard({
                 {displayTitle}
               </button>
             </h2>
-            <ArrowRight
-              size={17}
-              strokeWidth={1.6}
-              className="entry-arrow"
-              aria-hidden="true"
-            />
+            <ArrowRight size={17} strokeWidth={1.6} className="entry-arrow" aria-hidden="true" />
           </div>
           <p className="card-description">{displayDescription}</p>
         </div>
 
         <div className="card-header-overlay" aria-hidden={!headerHoverPeek}>
           <div className="card-title-row">
-            <div className="card-title-heading card-overlay-title">
-              {counterpartTitle}
-            </div>
-            <ArrowRight
-              size={17}
-              strokeWidth={1.6}
-              className="entry-arrow"
-              aria-hidden="true"
-            />
+            <div className="card-title-heading card-overlay-title">{counterpartTitle}</div>
+            <ArrowRight size={17} strokeWidth={1.6} className="entry-arrow" aria-hidden="true" />
           </div>
           <p className="card-description">{counterpartDescription}</p>
         </div>
@@ -241,9 +265,7 @@ export function PromptCard({
                 icon="copy"
                 idleLabel={uiLang === "en" ? "Copy" : "复制"}
                 copiedLabel={uiLang === "en" ? "Copied" : "已复制"}
-                ariaLabel={
-                  uiLang === "en" ? `Copy ${displayTitle}` : `复制「${displayTitle}」`
-                }
+                ariaLabel={uiLang === "en" ? `Copy ${displayTitle}` : `复制「${displayTitle}」`}
                 onAction={handleQuickCopy}
               />
             )}
@@ -254,16 +276,16 @@ export function PromptCard({
           <div className="card-preview-base">
             {activeBlock ? (
               <pre className="card-preview-mono">
-                {splitTemplateSegments(activeBlock.content, {}).map((segment, segIndex) =>
+                {activeSegments.map((segment) =>
                   segment.kind === "variable" ? (
                     <mark
-                      key={`${activeBlock.id}-seg-${segIndex}`}
+                      key={`${activeBlock.id}-${segment.id}`}
                       className="var-token var-token-empty"
                     >
                       {segment.value}
                     </mark>
                   ) : (
-                    <span key={`${activeBlock.id}-seg-${segIndex}`}>{segment.value}</span>
+                    <span key={`${activeBlock.id}-${segment.id}`}>{segment.value}</span>
                   ),
                 )}
               </pre>
@@ -276,20 +298,17 @@ export function PromptCard({
             <div className="card-preview-overlay" aria-hidden={!previewHoverPeek}>
               {counterpartBlock ? (
                 <pre className="card-preview-mono">
-                  {splitTemplateSegments(counterpartBlock.content, {}).map(
-                    (segment, segIndex) =>
-                      segment.kind === "variable" ? (
-                        <mark
-                          key={`${counterpartBlock.id}-peek-${segIndex}`}
-                          className="var-token var-token-empty"
-                        >
-                          {segment.value}
-                        </mark>
-                      ) : (
-                        <span key={`${counterpartBlock.id}-peek-${segIndex}`}>
-                          {segment.value}
-                        </span>
-                      ),
+                  {counterpartSegments.map((segment) =>
+                    segment.kind === "variable" ? (
+                      <mark
+                        key={`${counterpartBlock.id}-${segment.id}`}
+                        className="var-token var-token-empty"
+                      >
+                        {segment.value}
+                      </mark>
+                    ) : (
+                      <span key={`${counterpartBlock.id}-${segment.id}`}>{segment.value}</span>
+                    ),
                   )}
                 </pre>
               ) : (
@@ -312,6 +331,13 @@ export function PromptCard({
             </time>
           )}
           <span className="tabular-nums">{primaryMeta}</span>
+          {variantPairCount > 1 && (
+            <span className="tabular-nums">
+              {effectiveLang === "en"
+                ? `${variantPairCount} variants`
+                : `${variantPairCount} 组模板`}
+            </span>
+          )}
           {variableCount > 0 && (
             <span className="tabular-nums">
               {effectiveLang === "en"
@@ -319,9 +345,10 @@ export function PromptCard({
                 : `${variableCount} 个变量`}
             </span>
           )}
-          {primarySource && (
-            <span className="card-meta-mono">@{primarySource.authorHandle}</span>
+          {popularityMeta && (
+            <span className="card-meta-popularity tabular-nums">{popularityMeta}</span>
           )}
+          {primarySource && <span className="card-meta-mono">@{primarySource.authorHandle}</span>}
         </div>
 
         <button
@@ -329,10 +356,16 @@ export function PromptCard({
           className="card-lang-toggle"
           aria-label={inlineToggleAria}
           onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") scheduleHeaderPeek(true, 0);
+            if (event.pointerType === "mouse") {
+              scheduleHeaderPeek(true, 0);
+              schedulePreviewPeek(true, 0);
+            }
           }}
           onPointerLeave={(event) => {
-            if (event.pointerType === "mouse") scheduleHeaderPeek(false, 0);
+            if (event.pointerType === "mouse") {
+              scheduleHeaderPeek(false, 0);
+              schedulePreviewPeek(false, 0);
+            }
           }}
           onClick={(event) => {
             event.stopPropagation();
@@ -346,4 +379,4 @@ export function PromptCard({
       </div>
     </article>
   );
-}
+});
