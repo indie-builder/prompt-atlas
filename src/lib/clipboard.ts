@@ -19,7 +19,7 @@ function fallbackCopy(text: string): boolean {
   textarea.style.pointerEvents = "none";
   document.body.appendChild(textarea);
   textarea.select();
-  let copied = false;
+  let copied: boolean;
   try {
     copied = document.execCommand("copy");
   } catch {

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+bun fmt --no-script --staged --ignore-unknown --ignore-pattern "src/data/**" --no-error-on-unmatched-pattern
+bun run check

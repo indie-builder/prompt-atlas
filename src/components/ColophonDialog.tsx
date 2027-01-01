@@ -1,4 +1,3 @@
-import "../styles/colophon.css";
 import { Check, Lock, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { dataset, orderedAuthors, orderedTriggers } from "../lib/dataset";

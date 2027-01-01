@@ -14,12 +14,7 @@ import type {
   PromptVariable,
 } from "../src/types/prompt";
 
-const SECTIONS: readonly PromptSection[] = [
-  "patterns",
-  "concepts",
-  "synthesis",
-  "entities",
-];
+const SECTIONS: readonly PromptSection[] = ["patterns", "concepts", "synthesis", "entities"];
 
 const EXCLUDED_FILES = new Set(["index.md", "log.md", "skill-impact.md"]);
 
@@ -258,7 +253,10 @@ function extractTriggerScene(body: string): string | null {
   return text.length > 0 ? text : null;
 }
 
-function extractItemVariables(body: string, promptBlocks: readonly PromptBlock[]): PromptVariable[] {
+function extractItemVariables(
+  body: string,
+  promptBlocks: readonly PromptBlock[],
+): PromptVariable[] {
   const varLines = extractSectionLines(body, ["变量说明", "变量", "Variables"]);
   const descriptions = new Map<string, string>(
     varLines
@@ -424,7 +422,10 @@ function sanitizeAndMapBody(
   );
 
   return {
-    bodyMarkdown: mappedLines.out.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+    bodyMarkdown: mappedLines.out
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim(),
     bodyRelatedSlugs: uniqueStrings(discoveredSlugs),
   };
 }
@@ -526,7 +527,9 @@ async function syncCuratedAvatars(
   handles: readonly string[],
 ): Promise<Map<string, string>> {
   await mkdir(publicAvatarsDir, { recursive: true });
-  const safeHandles = uniqueStrings(handles).filter((handle) => /^[A-Za-z0-9_]{1,50}$/.test(handle));
+  const safeHandles = uniqueStrings(handles).filter((handle) =>
+    /^[A-Za-z0-9_]{1,50}$/.test(handle),
+  );
   const copied = await Promise.all(
     safeHandles.map(async (handle) => {
       const filename = `${handle}.jpg`;
@@ -594,9 +597,7 @@ async function main(): Promise<void> {
   const detailsOutputPath = resolve(projectRoot, "src", "data", "prompts-details.json");
 
   const notes = await loadCuratedNotes(vaultDir);
-  const relPathToSlug = new Map<string, string>(
-    notes.map((note) => [note.relPath, note.slug]),
-  );
+  const relPathToSlug = new Map<string, string>(notes.map((note) => [note.relPath, note.slug]));
 
   const items: PromptItem[] = await Promise.all(
     notes.map(async (note) => {
@@ -647,11 +648,7 @@ async function main(): Promise<void> {
         rawPathToXUrl,
         sourceById,
       );
-      const epistemicSlugs = extractEpistemicSlugs(
-        note.frontmatter,
-        note.relPath,
-        relPathToSlug,
-      );
+      const epistemicSlugs = extractEpistemicSlugs(note.frontmatter, note.relPath, relPathToSlug);
       const relatedSlugs = uniqueStrings([...epistemicSlugs, ...bodyRelatedSlugs]).filter(
         (slug) => slug !== note.slug,
       );

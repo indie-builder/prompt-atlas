@@ -93,10 +93,7 @@ export interface PromptDataset {
 
 export function isPromptSection(value: unknown): value is PromptSection {
   return (
-    value === "patterns" ||
-    value === "concepts" ||
-    value === "synthesis" ||
-    value === "entities"
+    value === "patterns" || value === "concepts" || value === "synthesis" || value === "entities"
   );
 }
 
