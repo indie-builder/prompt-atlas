@@ -632,6 +632,13 @@
   gap: 8px;
 }
 
+.author-directory-grid[data-scrollable-grid="true"] {
+  max-height: min(46dvh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1px 4px 1px 1px;
+}
+
 .author-dir-item {
   display: flex;
   align-items: center;

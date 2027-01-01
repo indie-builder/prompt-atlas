@@ -134,8 +134,11 @@ export function AuthorDirectory({
 
       {visibleAuthors.length > 0 ? (
         <>
-          <div className="author-directory-grid">
-            {visibleAuthors.map((author) => {
+          <div
+            className="author-directory-grid"
+            data-scrollable-grid={expanded || isFiltered ? "true" : "false"}
+          >
+            {visibleAuthors.map((author, index) => {
               const selected = activeAuthor.toLowerCase() === author.handle.toLowerCase();
               const isHot = author.totalBookmarks >= 10_000 || author.totalLikes >= 10_000;
               const popTitle = formatPopularityTitle(
@@ -164,7 +167,7 @@ export function AuthorDirectory({
                     name={author.name}
                     handle={author.handle}
                     size={24}
-                    eager={true}
+                    eager={index < 24}
                   />
                   <span className="author-dir-body">
                     <span className="author-dir-top">
