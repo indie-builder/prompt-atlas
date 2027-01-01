@@ -4,14 +4,27 @@ interface AsciiAtmosphereProps {
   theme: "light" | "dark";
 }
 
-const CHARSET = "01/+*#<>-:=.{}[]";
-const CELL_W = 20;
-const CELL_H = 22;
-const FRAME_INTERVAL_MS = 100;
+interface RainColumn {
+  x: number;
+  headRow: number;
+  speed: number;
+  tailLength: number;
+  mutateAccum: number;
+  glyphs: string[];
+}
 
-function seededNoise(col: number, row: number, seed: number): number {
-  const value = Math.sin(col * 12.9898 + row * 78.233 + seed * 37.719) * 43758.5453;
+const CHARSET = "0123456789ABCDEFabcdef/+*#<>-:=.{}[]";
+const COL_SPACING = 22;
+const ROW_HEIGHT = 20;
+
+function seeded(index: number, salt: number): number {
+  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
   return value - Math.floor(value);
+}
+
+function pickGlyph(seed: number): string {
+  const idx = Math.floor(Math.abs(seed) * CHARSET.length) % CHARSET.length;
+  return CHARSET.charAt(idx);
 }
 
 export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
@@ -24,105 +37,128 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
     if (!context) return;
 
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let cols = 0;
-    let rows = 0;
-    let gridChars: string[] = [];
-    let gridWeights: number[] = [];
+    let columns: RainColumn[] = [];
+    let rowCount = 0;
     let rafId = 0;
-    let lastDrawTime = 0;
-    let stepCount = 0;
+    let lastTime = 0;
+    let mutateCounter = 1;
 
-    function resolveColors(): { soft: string; strong: string } {
-      const styles = window.getComputedStyle(document.documentElement);
-      const soft = styles.getPropertyValue("--text-secondary").trim() || "#5C5C5C";
-      const strong = styles.getPropertyValue("--text-strong").trim() || "#202020";
-      return { soft, strong };
+    function inkRgba(alpha: number): string {
+      return theme === "dark"
+        ? `rgba(250, 250, 250, ${alpha.toFixed(3)})`
+        : `rgba(32, 32, 32, ${alpha.toFixed(3)})`;
     }
 
-    function initGrid(width: number, height: number) {
-      cols = Math.ceil(width / CELL_W) + 1;
-      rows = Math.ceil(height / CELL_H) + 1;
-      const total = cols * rows;
-      gridChars = new Array<string>(total);
-      gridWeights = new Array<number>(total);
+    function initStreams(width: number, height: number) {
+      const colCount = Math.max(1, Math.ceil(width / COL_SPACING));
+      rowCount = Math.max(12, Math.ceil(height / ROW_HEIGHT) + 2);
+      const nextColumns: RainColumn[] = [];
 
-      for (let row = 0; row < rows; row += 1) {
-        for (let col = 0; col < cols; col += 1) {
-          const idx = row * cols + col;
-          const wave =
-            (Math.sin(col * 0.22 + row * 0.14) + Math.cos(col * 0.11 - row * 0.26)) * 0.25 + 0.5;
-          const rand = seededNoise(col, row, 1);
-          const keep = rand < 0.34 + wave * 0.24;
-          if (!keep) {
-            gridChars[idx] = "";
-            gridWeights[idx] = 0;
-          } else {
-            const charIdx = Math.floor(seededNoise(col, row, 3) * CHARSET.length);
-            gridChars[idx] = CHARSET.charAt(charIdx);
-            gridWeights[idx] = seededNoise(col, row, 7) > 0.78 ? 1 : 0.6 + wave * 0.3;
-          }
-        }
+      for (let col = 0; col < colCount; col += 1) {
+        if (seeded(col, 1) < 0.24) continue;
+        const tailLength = 7 + Math.floor(seeded(col, 2) * 10);
+        const speed = 2.4 + seeded(col, 3) * 4.4;
+        const headRow = seeded(col, 4) * (rowCount + tailLength) - tailLength * 0.4;
+        const glyphs = Array.from({ length: rowCount }, (_, row) =>
+          pickGlyph(seeded(col * 31 + row, 5)),
+        );
+        nextColumns.push({
+          x: col * COL_SPACING + 6,
+          headRow,
+          speed,
+          tailLength,
+          mutateAccum: seeded(col, 6),
+          glyphs,
+        });
       }
+      columns = nextColumns;
     }
 
-    function drawFrame() {
-      if (!canvas || !context) return;
+    function ensureSize(): { width: number; height: number } {
+      if (!canvas) return { width: 1, height: 1 };
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, Math.floor(rect.width));
       const height = Math.max(1, Math.floor(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      if (
-        gridChars.length === 0 ||
-        canvas.width !== Math.floor(width * dpr) ||
-        canvas.height !== Math.floor(height * dpr)
-      ) {
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        initGrid(width, height);
+      const targetW = Math.floor(width * dpr);
+      const targetH = Math.floor(height * dpr);
+      if (columns.length === 0 || canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        initStreams(width, height);
       }
+      if (context) {
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      return { width, height };
+    }
 
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function drawFrame() {
+      if (!context) return;
+      const { width, height } = ensureSize();
       context.clearRect(0, 0, width, height);
       context.font = '400 12px ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace';
       context.textBaseline = "top";
 
-      const { soft, strong } = resolveColors();
+      const headAlpha = theme === "dark" ? 0.28 : 0.24;
+      const maxTrailAlpha = theme === "dark" ? 0.14 : 0.12;
+      const minTrailAlpha = theme === "dark" ? 0.025 : 0.02;
 
-      for (let row = 0; row < rows; row += 1) {
-        const y = row * CELL_H + 4;
-        for (let col = 0; col < cols; col += 1) {
-          const idx = row * cols + col;
-          const ch = gridChars[idx];
-          if (!ch) continue;
-          const weight = gridWeights[idx] ?? 0.5;
-          context.fillStyle = weight > 0.85 ? strong : soft;
-          context.globalAlpha = weight;
-          context.fillText(ch, col * CELL_W + 4, y);
+      for (const stream of columns) {
+        const headInt = Math.floor(stream.headRow);
+        for (let offset = 0; offset <= stream.tailLength; offset += 1) {
+          const row = headInt - offset;
+          if (row < 0 || row >= rowCount) continue;
+          const glyph = stream.glyphs[row];
+          if (!glyph) continue;
+          const y = row * ROW_HEIGHT + 2;
+          if (offset === 0) {
+            context.fillStyle = inkRgba(headAlpha);
+          } else {
+            const decay = 1 - offset / (stream.tailLength + 1);
+            const alpha = minTrailAlpha + (maxTrailAlpha - minTrailAlpha) * decay * decay;
+            context.fillStyle = inkRgba(alpha);
+          }
+          context.fillText(glyph, stream.x, y);
         }
       }
-      context.globalAlpha = 1;
     }
 
-    function mutateSubset() {
-      const total = cols * rows;
-      if (total <= 0) return;
-      stepCount += 1;
-      const mutations = Math.max(6, Math.floor(total * 0.018));
-      for (let i = 0; i < mutations; i += 1) {
-        const idx = Math.floor(seededNoise(i, stepCount, 11) * total);
-        const existing = gridChars[idx];
-        if (!existing) continue;
-        const nextCharIdx = Math.floor(seededNoise(idx, stepCount, 19) * CHARSET.length);
-        gridChars[idx] = CHARSET.charAt(nextCharIdx);
+    function advance(dtSeconds: number) {
+      for (const stream of columns) {
+        const prevRow = Math.floor(stream.headRow);
+        stream.headRow += stream.speed * dtSeconds;
+        const currRow = Math.floor(stream.headRow);
+        if (currRow !== prevRow && currRow >= 0 && currRow < rowCount) {
+          mutateCounter += 1;
+          stream.glyphs[currRow] = pickGlyph(seeded(currRow + stream.x, mutateCounter));
+        }
+        stream.mutateAccum += dtSeconds;
+        if (stream.mutateAccum > 0.35) {
+          stream.mutateAccum = 0;
+          const flickerRow = Math.floor(stream.headRow) - Math.floor(seeded(mutateCounter, 9) * stream.tailLength);
+          if (flickerRow >= 0 && flickerRow < rowCount) {
+            mutateCounter += 1;
+            stream.glyphs[flickerRow] = pickGlyph(seeded(flickerRow, mutateCounter));
+          }
+        }
+        if (stream.headRow - stream.tailLength > rowCount) {
+          mutateCounter += 1;
+          stream.headRow = -seeded(mutateCounter, 13) * 6;
+          stream.speed = 2.4 + seeded(mutateCounter, 17) * 4.4;
+          stream.tailLength = 7 + Math.floor(seeded(mutateCounter, 23) * 10);
+        }
       }
     }
 
     function tick(now: number) {
-      if (!document.hidden && now - lastDrawTime >= FRAME_INTERVAL_MS) {
-        lastDrawTime = now;
-        mutateSubset();
+      if (!document.hidden) {
+        const dt = lastTime === 0 ? 0.016 : Math.min((now - lastTime) / 1000, 0.06);
+        lastTime = now;
+        advance(dt);
         drawFrame();
+      } else {
+        lastTime = now;
       }
       rafId = window.requestAnimationFrame(tick);
     }
@@ -133,7 +169,7 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
 
     function handleVisibility() {
       if (!document.hidden) {
-        lastDrawTime = performance.now();
+        lastTime = performance.now();
         drawFrame();
       }
     }
@@ -141,6 +177,7 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
     drawFrame();
 
     if (!reducedMotionQuery.matches) {
+      lastTime = performance.now();
       rafId = window.requestAnimationFrame(tick);
     }
 
@@ -155,8 +192,8 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
   }, [theme]);
 
   return (
-    <div className="ascii-atmosphere" aria-hidden="true">
-      <canvas ref={canvasRef} className="ascii-atmosphere-canvas" />
+    <div className="digital-rain-backdrop" aria-hidden="true">
+      <canvas ref={canvasRef} className="digital-rain-canvas" />
     </div>
   );
 }

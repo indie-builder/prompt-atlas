@@ -4,7 +4,7 @@
   --bg-recessed: #FAFAFA;
   --bg-hover: #EDEDED;
   --bg-active: #E3E3E3;
-  --bg-glass: rgba(255, 255, 255, 0.80);
+  --bg-glass: rgba(255, 255, 255, 0.82);
   --bg-scrim: rgba(0, 0, 0, 0.34);
   --text-strong: #202020;
   --text-primary: #494949;
@@ -27,7 +27,7 @@
   --shadow-border: 0 0 0 1px var(--hairline-strong);
   --shadow-border-hover: 0 0 0 1px var(--border-hover);
   --shadow-card: 0 0 0 1px var(--divider);
-  --shadow-card-hover: 0 0 0 1px var(--hairline-strong);
+  --shadow-card-hover: 0 0 0 1px var(--border-hover);
   --shadow-pill: 0 0 0 1px var(--hairline-strong);
   --shadow-modal: 0 0 0 1px var(--hairline-strong), 0 20px 48px -12px rgba(0, 0, 0, 0.14);
   --focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--focus-color);
@@ -36,12 +36,8 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --container-max: 1440px;
-  --gutter: 48px;
-  --column: 420px;
-  --col-gap: 60px;
-  --plate-height: 212px;
-  --timeline-start: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter)));
+  --container-max: 1120px;
+  --gutter: 24px;
   --radius-control: 4px;
   --radius-plate: 8px;
   --radius-card: 12px;
@@ -62,7 +58,7 @@
   --bg-recessed: #353535;
   --bg-hover: #2E2E2E;
   --bg-active: #3F3F3F;
-  --bg-glass: rgba(32, 32, 32, 0.80);
+  --bg-glass: rgba(32, 32, 32, 0.82);
   --bg-scrim: rgba(0, 0, 0, 0.62);
   --text-strong: #FAFAFA;
   --text-primary: #EDEDED;
@@ -85,40 +81,14 @@
   --shadow-border: 0 0 0 1px var(--hairline-strong);
   --shadow-border-hover: 0 0 0 1px var(--border-hover);
   --shadow-card: 0 0 0 1px var(--divider);
-  --shadow-card-hover: 0 0 0 1px var(--hairline-strong);
+  --shadow-card-hover: 0 0 0 1px var(--border-hover);
   --shadow-pill: 0 0 0 1px var(--hairline-strong);
   --shadow-modal: 0 0 0 1px var(--hairline-strong), 0 24px 60px -12px rgba(0, 0, 0, 0.65);
 }
 
-@media (max-width: 1439px) {
-  :root {
-    --column: 380px;
-    --plate-height: 196px;
-  }
-}
-
-@media (max-width: 1100px) {
-  :root {
-    --gutter: 24px;
-    --column: 340px;
-    --col-gap: 40px;
-  }
-}
-
-@media (max-width: 640px) {
-  :root {
-    --gutter: 20px;
-    --column: 290px;
-    --col-gap: 36px;
-    --plate-height: 174px;
-  }
-}
-
-@media (max-width: 350px) {
+@media (max-width: 767px) {
   :root {
     --gutter: 16px;
-    --column: 272px;
-    --col-gap: 24px;
   }
 }
 

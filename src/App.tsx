@@ -1,13 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  GalleryHorizontalEnd,
-  LayoutGrid,
-  Moon,
-  Search,
-  Sun,
-} from "lucide-react";
+import { ChevronDown, Moon, Search, Sun } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster } from "sonner";
@@ -31,7 +22,6 @@ import {
 } from "./lib/labels";
 
 type ThemeMode = "light" | "dark";
-type GalleryLayout = "rail" | "grid";
 
 interface UrlState {
   trigger: string;
@@ -134,13 +124,9 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
-  const [layoutMode, setLayoutMode] = useState<GalleryLayout>("rail");
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
   const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(true);
 
-  const railViewportRef = useRef<HTMLDivElement | null>(null);
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -182,60 +168,6 @@ export function App() {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
-
-  const updateRailScrollEdges = useCallback(() => {
-    const viewport = railViewportRef.current;
-    if (!viewport) return;
-    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-    setCanScrollPrev(viewport.scrollLeft > 4);
-    setCanScrollNext(viewport.scrollLeft < maxScroll - 4);
-  }, []);
-
-  useEffect(() => {
-    if (layoutMode !== "rail") return;
-    const viewport = railViewportRef.current;
-    if (!viewport) return;
-    viewport.scrollLeft = 0;
-    const frameId = window.requestAnimationFrame(updateRailScrollEdges);
-    window.addEventListener("resize", updateRailScrollEdges, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      window.removeEventListener("resize", updateRailScrollEdges);
-    };
-  }, [layoutMode, activeTrigger, activeDomain, filteredItems.length, updateRailScrollEdges]);
-
-  useEffect(() => {
-    if (layoutMode !== "rail") return;
-    const viewport = railViewportRef.current;
-    if (!viewport) return;
-    function handleWheel(event: WheelEvent) {
-      if (!viewport) return;
-      if (activeItem || paletteOpen) return;
-      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      const maxScroll = viewport.scrollWidth - viewport.clientWidth;
-      if (maxScroll <= 0) return;
-      const goingRight = event.deltaY > 0;
-      const atStart = viewport.scrollLeft <= 0;
-      const atEnd = viewport.scrollLeft >= maxScroll - 1;
-      if ((goingRight && atEnd) || (!goingRight && atStart)) return;
-      event.preventDefault();
-      viewport.scrollLeft += event.deltaY;
-    }
-    viewport.addEventListener("wheel", handleWheel, { passive: false });
-    return () => viewport.removeEventListener("wheel", handleWheel);
-  }, [layoutMode, activeItem, paletteOpen]);
-
-  function stepRail(direction: -1 | 1) {
-    const viewport = railViewportRef.current;
-    if (!viewport) return;
-    const firstEntry = viewport.querySelector<HTMLElement>(".timeline-entry");
-    const stepSize = firstEntry ? firstEntry.getBoundingClientRect().width : 380;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    viewport.scrollBy({
-      left: direction * stepSize,
-      behavior: reduced ? "auto" : "smooth",
-    });
-  }
 
   const hideTriggerTooltip = useCallback(() => {
     if (tooltipOpenTimerRef.current !== null) {
@@ -474,7 +406,7 @@ export function App() {
 
       <div className="page-shell">
         <header className="masthead">
-          <div className="masthead-inner">
+          <div className="container masthead-inner">
             <button
               type="button"
               className="brand-button"
@@ -498,9 +430,9 @@ export function App() {
                   />
                 </svg>
               </span>
-              <h1 className="brand-title">
+              <span className="brand-title">
                 {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
-              </h1>
+              </span>
             </button>
 
             <div className="masthead-actions">
@@ -561,12 +493,25 @@ export function App() {
           </div>
         </header>
 
-        <main className="main-workspace">
-          <section
-            className="filter-strip-container"
-            aria-label={uiLang === "en" ? "Filter prompts" : "筛选提示词"}
-          >
-            <div className="filter-bar">
+        <main className="main-content">
+          <div className="container">
+            <section className="editorial-header">
+              <h1 className="editorial-title">
+                {uiLang === "en"
+                  ? "Prompts for Building Better Software"
+                  : "面向软件开发的精选提示词"}
+              </h1>
+              <p className="editorial-subtitle">
+                {uiLang === "en"
+                  ? "Browse curated bilingual prompts by engineering moment, hover to peek translations, fill variables inline, and copy in one click."
+                  : "按研发场景浏览中英双语提示词，悬停即时查看对照释义，在线填写变量并一键复制分享。"}
+              </p>
+            </section>
+
+            <section
+              className="filter-bar"
+              aria-label={uiLang === "en" ? "Filter prompts" : "筛选提示词"}
+            >
               <div className="trigger-strip-wrap">
                 <div
                   className="trigger-strip"
@@ -668,143 +613,67 @@ export function App() {
                   />
                 </div>
               </div>
-            </div>
-          </section>
-
-          {filteredItems.length > 0 ? (
-            layoutMode === "rail" ? (
-              <section
-                className="timeline-section"
-                aria-label={uiLang === "en" ? "Prompt gallery" : "提示词长廊"}
-              >
-                <div
-                  ref={railViewportRef}
-                  className="timeline-viewport"
-                  onScroll={updateRailScrollEdges}
-                >
-                  <ol className="timeline-entries">
-                    {filteredItems.map((item, index) => (
-                      <li key={item.slug} className="timeline-entry">
-                        <PromptCard
-                          item={item}
-                          index={index}
-                          animateInitial={animateInitialCards}
-                          uiLang={uiLang}
-                          layoutMode="rail"
-                          onOpen={handleOpenPrompt}
-                        />
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              </section>
-            ) : (
-              <section
-                className="grid-section"
-                aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
-              >
-                <div className="prompt-grid">
-                  {filteredItems.map((item, index) => (
-                    <PromptCard
-                      key={item.slug}
-                      item={item}
-                      index={index}
-                      animateInitial={animateInitialCards}
-                      uiLang={uiLang}
-                      layoutMode="grid"
-                      onOpen={handleOpenPrompt}
-                    />
-                  ))}
-                </div>
-              </section>
-            )
-          ) : (
-            <section className="grid-section">
-              <div className="empty-state">
-                <p className="empty-state-title">
-                  {uiLang === "en"
-                    ? `No prompts match "${activeFilterSummary}"`
-                    : `未找到匹配「${activeFilterSummary}」的提示词`}
-                </p>
-                <p className="empty-state-copy">
-                  {uiLang === "en"
-                    ? "Try a broader moment or domain, or clear the active filters."
-                    : "可尝试放宽场景或领域条件，或清空当前筛选。"}
-                </p>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={handleResetFilters}
-                >
-                  {uiLang === "en" ? "Clear filters" : "清空筛选"}
-                </button>
-              </div>
             </section>
-          )}
 
-          <footer className="timeline-footer">
-            <div className="footer-left">
-              <span className="footer-count tabular-nums">
-                {uiLang === "en"
-                  ? `${filteredItems.length} / ${dataset.counts.total} prompts`
-                  : `${filteredItems.length} / ${dataset.counts.total} 篇`}
-              </span>
-
-              <button
-                type="button"
-                className="layout-mode-btn"
-                aria-label={
-                  layoutMode === "rail"
-                    ? uiLang === "en"
-                      ? "Switch to grid view"
-                      : "切换为网格视图"
-                    : uiLang === "en"
-                      ? "Switch to rail view"
-                      : "切换为时间轴长廊视图"
-                }
-                aria-pressed={layoutMode === "grid"}
-                onClick={() =>
-                  setLayoutMode((prev) => (prev === "rail" ? "grid" : "rail"))
-                }
-              >
-                {layoutMode === "rail" ? (
-                  <>
-                    <LayoutGrid size={15} strokeWidth={1.6} aria-hidden="true" />
-                    <span>{uiLang === "en" ? "Grid" : "网格"}</span>
-                  </>
-                ) : (
-                  <>
-                    <GalleryHorizontalEnd size={15} strokeWidth={1.6} aria-hidden="true" />
-                    <span>{uiLang === "en" ? "Rail" : "长廊"}</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {layoutMode === "rail" && filteredItems.length > 0 && (
-              <div className="rail-nav-controls">
-                <button
-                  type="button"
-                  className="rail-step-btn rail-step-prev"
-                  aria-label={uiLang === "en" ? "Previous prompt" : "向左浏览"}
-                  disabled={!canScrollPrev}
-                  onClick={() => stepRail(-1)}
-                >
-                  <ArrowLeft size={18} strokeWidth={1.6} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="rail-step-btn rail-step-next"
-                  aria-label={uiLang === "en" ? "Next prompt" : "向右浏览"}
-                  disabled={!canScrollNext}
-                  onClick={() => stepRail(1)}
-                >
-                  <ArrowRight size={18} strokeWidth={1.6} aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </footer>
+            <section
+              className="prompt-grid"
+              aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
+            >
+              {filteredItems.length > 0 ? (
+                filteredItems.map((item, index) => (
+                  <PromptCard
+                    key={item.slug}
+                    item={item}
+                    index={index}
+                    animateInitial={animateInitialCards}
+                    uiLang={uiLang}
+                    onOpen={handleOpenPrompt}
+                  />
+                ))
+              ) : (
+                <div className="empty-state">
+                  <p className="empty-state-title">
+                    {uiLang === "en"
+                      ? `No prompts match "${activeFilterSummary}"`
+                      : `未找到匹配「${activeFilterSummary}」的提示词`}
+                  </p>
+                  <p className="empty-state-copy">
+                    {uiLang === "en"
+                      ? "Try a broader moment or domain, or clear the active filters."
+                      : "可尝试放宽场景或领域条件，或清空当前筛选。"}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={handleResetFilters}
+                  >
+                    {uiLang === "en" ? "Clear filters" : "清空筛选"}
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
         </main>
+
+        <footer className="site-footer">
+          <div className="container site-footer-inner">
+            <span className="tabular-nums">
+              {uiLang === "en"
+                ? `${filteredItems.length} / ${dataset.counts.total} curated prompts and guides`
+                : `共 ${filteredItems.length} / ${dataset.counts.total} 篇精选提示词与指南`}
+            </span>
+            <span className="footer-hint-desktop">
+              {uiLang === "en"
+                ? "Press ⌘K to search in English or 中文"
+                : "按 ⌘K 搜索中英文提示词"}
+            </span>
+            <span className="footer-hint-touch">
+              {uiLang === "en"
+                ? "Search in English or 中文"
+                : "支持中英文关键词搜索"}
+            </span>
+          </div>
+        </footer>
       </div>
 
       {triggerTooltip && (
