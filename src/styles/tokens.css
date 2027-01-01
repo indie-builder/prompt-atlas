@@ -37,6 +37,7 @@
   --glass-ground: 0 1px 2px rgba(15, 23, 42, 0.04);
   --success-color: #15803d;
   --cta-success-color: #4ade80;
+  --heat-hot: #d97706;
   --var-empty-bg: rgba(180, 120, 20, 0.1);
   --var-empty-text: #8a5a0a;
   --var-filled-bg: rgba(37, 99, 235, 0.1);
@@ -139,6 +140,7 @@
   --glass-ground: 0 1px 2px rgba(0, 0, 0, 0.24);
   --success-color: #4ade80;
   --cta-success-color: #15803d;
+  --heat-hot: #fbbf24;
   --var-empty-bg: rgba(245, 190, 80, 0.16);
   --var-empty-text: #f5c976;
   --var-filled-bg: rgba(96, 165, 250, 0.18);

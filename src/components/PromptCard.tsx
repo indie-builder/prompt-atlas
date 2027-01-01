@@ -1,11 +1,12 @@
-import { ArrowRight, Bookmark } from "lucide-react";
+import { ArrowRight, Bookmark, Heart } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
 import { formatCopyToastMessage } from "../lib/easterEggs";
 import {
   buildBilingualPairs,
-  formatPopularityMeta,
+  formatCompactCount,
+  formatPopularityTitle,
   formatPublishDate,
   formatPublishDateTitle,
   getItemDescription,
@@ -13,6 +14,7 @@ import {
   getOriginLanguage,
   getPrimaryItemMeta,
   getPrimaryMomentKey,
+  getPrimaryPopularity,
   getProseExcerpt,
   hasBilingualBlocks,
   type SortOrder,
@@ -113,10 +115,10 @@ export const PromptCard = memo(function PromptCard({
   const momentKey = getPrimaryMomentKey(item);
   const publishDate = formatPublishDate(item.publishedAt);
   const publishDateTitle = formatPublishDateTitle(item.publishedAt, effectiveLang);
-  const popularityMeta = useMemo(
-    () => (activeSort === "popular" ? formatPopularityMeta(item, effectiveLang) : null),
-    [activeSort, item, effectiveLang],
-  );
+  const popularity = useMemo(() => getPrimaryPopularity(item), [item]);
+  const popularityTitle = popularity
+    ? formatPopularityTitle(popularity.likes, popularity.bookmarks, effectiveLang)
+    : "";
   const staggerBucket = Math.min(index, 5);
 
   const inlineToggleLabel =
@@ -362,8 +364,31 @@ export const PromptCard = memo(function PromptCard({
                 : `${variableCount} 个变量`}
             </span>
           )}
-          {popularityMeta && (
-            <span className="card-meta-popularity tabular-nums">{popularityMeta}</span>
+          {popularity && (
+            <span
+              className="card-heat-stats tabular-nums"
+              data-hot={popularity.isHot ? "true" : "false"}
+              data-sort-emphasis={
+                activeSort === "likes" || activeSort === "bookmarks" || activeSort === "popular"
+                  ? activeSort
+                  : "none"
+              }
+              title={popularityTitle}
+            >
+              <span className="sr-only">{popularityTitle}</span>
+              {popularity.likes > 0 && (
+                <span className="heat-metric" data-metric="likes" aria-hidden="true">
+                  <Heart size={12} strokeWidth={1.9} className="heat-icon" />
+                  <span>{formatCompactCount(popularity.likes)}</span>
+                </span>
+              )}
+              {popularity.bookmarks > 0 && (
+                <span className="heat-metric" data-metric="bookmarks" aria-hidden="true">
+                  <Bookmark size={12} strokeWidth={1.9} className="heat-icon" />
+                  <span>{formatCompactCount(popularity.bookmarks)}</span>
+                </span>
+              )}
+            </span>
           )}
           {primarySource && <span className="card-meta-mono">@{primarySource.authorHandle}</span>}
         </div>

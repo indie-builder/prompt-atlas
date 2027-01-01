@@ -52,6 +52,14 @@ function publishedTimeValue(iso: string): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+function maxBookmarks(item: PromptItem): number {
+  return item.sources.reduce((best, source) => Math.max(best, source.bookmarkCount), 0);
+}
+
+function maxLikes(item: PromptItem): number {
+  return item.sources.reduce((best, source) => Math.max(best, source.likeCount), 0);
+}
+
 function popularityScore(item: PromptItem): number {
   return item.sources.reduce(
     (best, source) => Math.max(best, source.bookmarkCount + source.likeCount * 0.5),
@@ -71,6 +79,24 @@ export function sortPrompts(
   lang: UiLang = "zh",
 ): PromptItem[] {
   return [...items].sort((a, b) => {
+    if (sort === "bookmarks") {
+      const bmDiff = maxBookmarks(b) - maxBookmarks(a);
+      if (bmDiff !== 0) return bmDiff;
+      const likeDiff = maxLikes(b) - maxLikes(a);
+      if (likeDiff !== 0) return likeDiff;
+      const timeDiff = publishedTimeValue(b.publishedAt) - publishedTimeValue(a.publishedAt);
+      if (timeDiff !== 0) return timeDiff;
+      return compareByTitle(a, b, lang);
+    }
+    if (sort === "likes") {
+      const likeDiff = maxLikes(b) - maxLikes(a);
+      if (likeDiff !== 0) return likeDiff;
+      const bmDiff = maxBookmarks(b) - maxBookmarks(a);
+      if (bmDiff !== 0) return bmDiff;
+      const timeDiff = publishedTimeValue(b.publishedAt) - publishedTimeValue(a.publishedAt);
+      if (timeDiff !== 0) return timeDiff;
+      return compareByTitle(a, b, lang);
+    }
     if (sort === "popular") {
       const popDiff = popularityScore(b) - popularityScore(a);
       if (popDiff !== 0) return popDiff;
