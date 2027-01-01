@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { parsePromptDataset } from "../src/types/prompt";
+import { parsePromptDetailsMap, parsePromptIndexDataset } from "../src/types/prompt";
 
 const ROOT = resolve(import.meta.dir, "..");
 
@@ -85,11 +85,32 @@ function hasValidImageMagic(bytes: Uint8Array): boolean {
 async function main(): Promise<void> {
   const failures: string[] = [];
 
-  const rawJsonText = await Bun.file(resolve(ROOT, "src/data/prompts.json")).text();
-  const parsed = parsePromptDataset(JSON.parse(rawJsonText));
+  const [rawIndexText, rawDetailsText] = await Promise.all([
+    Bun.file(resolve(ROOT, "src/data/prompts-index.json")).text(),
+    Bun.file(resolve(ROOT, "src/data/prompts-details.json")).text(),
+  ]);
+  const parsed = parsePromptIndexDataset(JSON.parse(rawIndexText));
+  const parsedDetails = parsePromptDetailsMap(JSON.parse(rawDetailsText));
   const slugSet = new Set(parsed.items.map((item) => item.slug));
+  const detailSlugs = Object.keys(parsedDetails);
+
+  if (detailSlugs.length !== parsed.items.length) {
+    failures.push(
+      `Slug count mismatch between prompts-index.json (${parsed.items.length}) and prompts-details.json (${detailSlugs.length})`,
+    );
+  }
+  detailSlugs.forEach((slug) => {
+    if (!slugSet.has(slug)) {
+      failures.push(`Extra slug in prompts-details.json not present in index: ${slug}`);
+    }
+  });
 
   parsed.items.forEach((item) => {
+    const detail = parsedDetails[item.slug];
+    if (!detail) {
+      failures.push(`Missing detail entry in prompts-details.json for slug: ${item.slug}`);
+      return;
+    }
     if (!isValidIsoTimestamp(item.publishedAt)) {
       failures.push(`Invalid item publishedAt on ${item.slug}: ${item.publishedAt}`);
     }
@@ -105,18 +126,34 @@ async function main(): Promise<void> {
         failures.push(`Broken relatedSlug on ${item.slug}: ${related}`);
       }
     });
+    if (detail.promptBlocks.length < item.promptBlocks.length) {
+      failures.push(`Detail promptBlocks fewer than index promptBlocks on ${item.slug}`);
+    }
+    if (item.promptBlocks.length === 0) {
+      if (!item.guideExcerpt || item.guideExcerpt.trim().length === 0) {
+        failures.push(`Guide ${item.slug} is missing guideExcerpt in prompts-index.json`);
+      }
+      if (detail.bodyMarkdown.trim().length === 0) {
+        failures.push(`Guide ${item.slug} has empty bodyMarkdown in prompts-details.json`);
+      }
+    }
     if (item.section === "patterns") {
-      const hasEn = item.promptBlocks.some((block) => block.language === "en");
-      const hasZh = item.promptBlocks.some((block) => block.language === "zh");
-      if (!hasEn || !hasZh) {
+      const hasIndexEn = item.promptBlocks.some((block) => block.language === "en");
+      const hasIndexZh = item.promptBlocks.some((block) => block.language === "zh");
+      const hasDetailEn = detail.promptBlocks.some((block) => block.language === "en");
+      const hasDetailZh = detail.promptBlocks.some((block) => block.language === "zh");
+      if (!hasIndexEn || !hasIndexZh || !hasDetailEn || !hasDetailZh) {
         failures.push(`Pattern ${item.slug} is missing bilingual promptBlocks`);
       }
     }
   });
 
   PRIVACY_PATTERNS.forEach(({ label, regex }) => {
-    if (regex.test(rawJsonText)) {
-      failures.push(`Privacy violation (${label}) in src/data/prompts.json`);
+    if (regex.test(rawIndexText)) {
+      failures.push(`Privacy violation (${label}) in src/data/prompts-index.json`);
+    }
+    if (regex.test(rawDetailsText)) {
+      failures.push(`Privacy violation (${label}) in src/data/prompts-details.json`);
     }
   });
 
@@ -277,7 +314,7 @@ async function main(): Promise<void> {
     .map((source) => source.authorHandle);
   if (missingAvatarSources.length > 0) {
     failures.push(
-      `Missing authorAvatar in src/data/prompts.json for: ${Array.from(new Set(missingAvatarSources)).join(", ")}`,
+      `Missing authorAvatar in src/data/prompts-index.json for: ${Array.from(new Set(missingAvatarSources)).join(", ")}`,
     );
   }
 

@@ -8,6 +8,7 @@ import "./styles/shell.css";
 import "./styles/filters.css";
 import "./styles/cards.css";
 import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dataset } from "./lib/dataset";
 import { printConsoleEasterEgg } from "./lib/easterEggs";
 
@@ -17,7 +18,9 @@ const rootEl = document.getElementById("root");
 if (rootEl) {
   createRoot(rootEl).render(
     <StrictMode>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
     </StrictMode>,
   );
 }

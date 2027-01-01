@@ -32,6 +32,8 @@
   background: var(--bg-surface);
   box-shadow: var(--shadow-card);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 325px;
   transition:
     box-shadow 160ms var(--ease-out),
     background-color 220ms ease,
@@ -646,6 +648,8 @@
   min-height: 52px;
   padding: 8px 12px 8px 16px;
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
   box-shadow: inset 0 -1px 0 var(--divider);
   transition:
     background-color 140ms ease,
@@ -823,6 +827,12 @@
   .compact-moment,
   .compact-date {
     display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .prompt-compact-row {
+    contain-intrinsic-size: auto 72px;
   }
 }
 

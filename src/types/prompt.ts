@@ -29,7 +29,7 @@ export interface PromptSource {
   bookmarkCount: number;
 }
 
-export interface PromptItem {
+export interface PromptIndexItem {
   slug: string;
   id: string;
   section: PromptSection;
@@ -46,12 +46,24 @@ export interface PromptItem {
   updated: string;
   staleAfter: string | null;
   triggerScene: string | null;
+  guideExcerpt: string | null;
+  variantPairCount: number;
   promptBlocks: PromptBlock[];
   variables: PromptVariable[];
-  bodyMarkdown: string;
   relatedSlugs: string[];
   sources: PromptSource[];
 }
+
+export interface PromptItem extends PromptIndexItem {
+  bodyMarkdown: string;
+}
+
+export interface PromptDetailEntry {
+  bodyMarkdown: string;
+  promptBlocks: PromptBlock[];
+}
+
+export type PromptDetailsMap = Record<string, PromptDetailEntry>;
 
 export interface PromptCounts {
   patterns: number;
@@ -59,6 +71,15 @@ export interface PromptCounts {
   synthesis: number;
   entities: number;
   total: number;
+}
+
+export interface PromptIndexDataset {
+  generatedAt: string;
+  counts: PromptCounts;
+  triggers: string[];
+  domains: string[];
+  kinds: string[];
+  items: PromptIndexItem[];
 }
 
 export interface PromptDataset {
@@ -166,9 +187,9 @@ function parsePromptSource(raw: unknown): PromptSource {
   };
 }
 
-function parsePromptItem(raw: unknown): PromptItem {
+function parsePromptIndexItem(raw: unknown): PromptIndexItem {
   if (!isObjectRecord(raw)) {
-    throw new Error("Expected PromptItem object");
+    throw new Error("Expected PromptIndexItem object");
   }
   const section = raw["section"];
   if (!isPromptSection(section)) {
@@ -178,7 +199,7 @@ function parsePromptItem(raw: unknown): PromptItem {
   const rawVariables = raw["variables"];
   const rawSources = raw["sources"];
   if (!Array.isArray(rawBlocks) || !Array.isArray(rawVariables) || !Array.isArray(rawSources)) {
-    throw new Error(`Invalid array fields in PromptItem ${expectString(raw, "slug")}`);
+    throw new Error(`Invalid array fields in PromptIndexItem ${expectString(raw, "slug")}`);
   }
   return {
     slug: expectString(raw, "slug"),
@@ -197,22 +218,23 @@ function parsePromptItem(raw: unknown): PromptItem {
     updated: expectString(raw, "updated"),
     staleAfter: expectNullableString(raw, "staleAfter"),
     triggerScene: expectNullableString(raw, "triggerScene"),
+    guideExcerpt: expectNullableString(raw, "guideExcerpt"),
+    variantPairCount: expectNumber(raw, "variantPairCount"),
     promptBlocks: rawBlocks.map(parsePromptBlock),
     variables: rawVariables.map(parsePromptVariable),
-    bodyMarkdown: expectString(raw, "bodyMarkdown"),
     relatedSlugs: expectStringList(raw, "relatedSlugs"),
     sources: rawSources.map(parsePromptSource),
   };
 }
 
-export function parsePromptDataset(raw: unknown): PromptDataset {
+export function parsePromptIndexDataset(raw: unknown): PromptIndexDataset {
   if (!isObjectRecord(raw)) {
-    throw new Error("Expected PromptDataset object");
+    throw new Error("Expected PromptIndexDataset object");
   }
   const rawCounts = raw["counts"];
   const rawItems = raw["items"];
   if (!isObjectRecord(rawCounts) || !Array.isArray(rawItems)) {
-    throw new Error("Invalid PromptDataset counts or items");
+    throw new Error("Invalid PromptIndexDataset counts or items");
   }
   return {
     generatedAt: expectString(raw, "generatedAt"),
@@ -226,6 +248,27 @@ export function parsePromptDataset(raw: unknown): PromptDataset {
     triggers: expectStringList(raw, "triggers"),
     domains: expectStringList(raw, "domains"),
     kinds: expectStringList(raw, "kinds"),
-    items: rawItems.map(parsePromptItem),
+    items: rawItems.map(parsePromptIndexItem),
   };
+}
+
+export function parsePromptDetailsMap(raw: unknown): PromptDetailsMap {
+  if (!isObjectRecord(raw)) {
+    throw new Error("Expected PromptDetailsMap object");
+  }
+  const out: PromptDetailsMap = {};
+  for (const [slug, value] of Object.entries(raw)) {
+    if (!isObjectRecord(value)) {
+      throw new Error(`Expected PromptDetailEntry object for ${slug}`);
+    }
+    const rawBlocks = value["promptBlocks"];
+    if (!Array.isArray(rawBlocks)) {
+      throw new Error(`Expected promptBlocks array in PromptDetailEntry for ${slug}`);
+    }
+    out[slug] = {
+      bodyMarkdown: expectString(value, "bodyMarkdown"),
+      promptBlocks: rawBlocks.map(parsePromptBlock),
+    };
+  }
+  return out;
 }

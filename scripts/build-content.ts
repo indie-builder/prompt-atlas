@@ -1,9 +1,12 @@
 import { mkdir, readdir, unlink } from "node:fs/promises";
 import { posix, resolve } from "node:path";
+import { buildBilingualPairs, getProseExcerpt } from "../src/lib/labels";
 import type {
   PromptBlock,
   PromptCounts,
-  PromptDataset,
+  PromptDetailsMap,
+  PromptIndexDataset,
+  PromptIndexItem,
   PromptItem,
   PromptLanguage,
   PromptSection,
@@ -548,7 +551,24 @@ async function syncCuratedAvatars(
   return new Map(validEntries.map((entry) => [entry.handle, entry.publicUrl]));
 }
 
-function assertPrivacyInvariant(serializedJson: string): void {
+function pickPrimaryBlocks(blocks: readonly PromptBlock[]): PromptBlock[] {
+  let seenEn = false;
+  let seenZh = false;
+  const picked: PromptBlock[] = [];
+  for (const block of blocks) {
+    if (block.language === "en" && !seenEn) {
+      seenEn = true;
+      picked.push(block);
+    } else if (block.language === "zh" && !seenZh) {
+      seenZh = true;
+      picked.push(block);
+    }
+    if (seenEn && seenZh) break;
+  }
+  return picked;
+}
+
+function assertPrivacyInvariant(serializedJson: string, label: string): void {
   const forbiddenPatterns: ReadonlyArray<{ name: string; pattern: RegExp }> = [
     { name: "macOS user home path", pattern: new RegExp("/Users/") },
     { name: "vault raw path", pattern: new RegExp("/raw/") },
@@ -561,7 +581,7 @@ function assertPrivacyInvariant(serializedJson: string): void {
     .map(({ name }) => name);
 
   if (violations.length > 0) {
-    throw new Error(`Privacy invariant violated in public dataset: ${violations.join(", ")}`);
+    throw new Error(`Privacy invariant violated in ${label}: ${violations.join(", ")}`);
   }
 }
 
@@ -570,7 +590,8 @@ async function main(): Promise<void> {
   const vaultDir = Bun.env.PROMPTS_VAULT_DIR
     ? resolve(Bun.env.PROMPTS_VAULT_DIR)
     : resolve(projectRoot, "..", "prompts");
-  const outputPath = resolve(projectRoot, "src", "data", "prompts.json");
+  const indexOutputPath = resolve(projectRoot, "src", "data", "prompts-index.json");
+  const detailsOutputPath = resolve(projectRoot, "src", "data", "prompts-details.json");
 
   const notes = await loadCuratedNotes(vaultDir);
   const relPathToSlug = new Map<string, string>(
@@ -665,6 +686,8 @@ async function main(): Promise<void> {
         updated,
         staleAfter: readString(note.frontmatter, "stale_after"),
         triggerScene,
+        guideExcerpt: promptBlocks.length === 0 ? getProseExcerpt(bodyMarkdown) : null,
+        variantPairCount: buildBilingualPairs(promptBlocks).length,
         promptBlocks,
         variables,
         bodyMarkdown,
@@ -704,7 +727,42 @@ async function main(): Promise<void> {
     total: sortedItems.length,
   };
 
-  const dataset: PromptDataset = {
+  const indexItems: PromptIndexItem[] = sortedItems.map((item) => ({
+    slug: item.slug,
+    id: item.id,
+    section: item.section,
+    title: item.title,
+    titleEn: item.titleEn,
+    description: item.description,
+    descriptionEn: item.descriptionEn,
+    aliases: item.aliases,
+    triggers: item.triggers,
+    domains: item.domains,
+    kinds: item.kinds,
+    publishedAt: item.publishedAt,
+    syncedAt: item.syncedAt,
+    updated: item.updated,
+    staleAfter: item.staleAfter,
+    triggerScene: item.triggerScene,
+    guideExcerpt: item.guideExcerpt,
+    variantPairCount: item.variantPairCount,
+    promptBlocks: pickPrimaryBlocks(item.promptBlocks),
+    variables: item.variables,
+    relatedSlugs: item.relatedSlugs,
+    sources: item.sources,
+  }));
+
+  const detailsMap: PromptDetailsMap = Object.fromEntries(
+    sortedItems.map((item) => [
+      item.slug,
+      {
+        bodyMarkdown: item.bodyMarkdown,
+        promptBlocks: item.promptBlocks,
+      },
+    ]),
+  );
+
+  const indexDataset: PromptIndexDataset = {
     generatedAt: new Date().toISOString(),
     counts,
     triggers: uniqueStrings(sortedItems.flatMap((item) => item.triggers)).sort((a, b) =>
@@ -716,18 +774,23 @@ async function main(): Promise<void> {
     kinds: uniqueStrings(sortedItems.flatMap((item) => item.kinds)).sort((a, b) =>
       a.localeCompare(b),
     ),
-    items: sortedItems,
+    items: indexItems,
   };
 
-  const serialized = `${JSON.stringify(dataset, null, 2)}\n`;
-  assertPrivacyInvariant(serialized);
-  await Bun.write(outputPath, serialized);
+  const serializedIndex = `${JSON.stringify(indexDataset, null, 2)}\n`;
+  const serializedDetails = `${JSON.stringify(detailsMap, null, 2)}\n`;
+  assertPrivacyInvariant(serializedIndex, "src/data/prompts-index.json");
+  assertPrivacyInvariant(serializedDetails, "src/data/prompts-details.json");
+  await Promise.all([
+    Bun.write(indexOutputPath, serializedIndex),
+    Bun.write(detailsOutputPath, serializedDetails),
+  ]);
 
   const sitemapPath = resolve(projectRoot, "public", "sitemap.xml");
   await Bun.write(sitemapPath, buildSitemapXml(sortedItems));
 
   console.log(
-    `Compiled ${counts.total} public prompts (${counts.patterns} patterns, ${counts.concepts} concepts, ${counts.synthesis} synthesis, ${counts.entities} entities) + ${avatarByHandle.size} avatars -> src/data/prompts.json, public/avatars/ & public/sitemap.xml`,
+    `Compiled ${counts.total} public prompts (${counts.patterns} patterns, ${counts.concepts} concepts, ${counts.synthesis} synthesis, ${counts.entities} entities) + ${avatarByHandle.size} avatars -> src/data/prompts-index.json, src/data/prompts-details.json, public/avatars/ & public/sitemap.xml`,
   );
 }
 

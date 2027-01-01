@@ -13,13 +13,13 @@ import {
   getPrimaryPopularity,
   type UiLang,
 } from "../lib/labels";
-import type { PromptItem } from "../types/prompt";
+import type { PromptIndexItem } from "../types/prompt";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { PixelWalkerSprite } from "./PixelWalkerSprite";
 
 interface CommandPaletteProps {
   open: boolean;
-  items: readonly PromptItem[];
+  items: readonly PromptIndexItem[];
   uiLang: UiLang;
   initialQuery: string;
   onClose: () => void;
