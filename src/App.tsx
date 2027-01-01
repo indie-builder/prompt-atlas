@@ -810,6 +810,10 @@ export function App() {
       }
       if (commandId === "lang") {
         handleToggleLang();
+        return;
+      }
+      if (commandId === "shortcuts") {
+        openShortcutHelp(paletteReturnFocusRef.current);
       }
     },
     [
@@ -821,6 +825,7 @@ export function App() {
       setOverdriveWithToast,
       handleToggleTheme,
       handleToggleLang,
+      openShortcutHelp,
     ],
   );
 

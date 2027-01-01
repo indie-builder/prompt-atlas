@@ -292,10 +292,10 @@ function PromptReaderSession({
   const primaryIdleLabel = primaryCopyBlock
     ? primaryCopyBlock.language === "en"
       ? uiLang === "en"
-        ? "Copy English Prompt"
+        ? "Copy English"
         : "复制英文提示词"
       : uiLang === "en"
-        ? "Copy Chinese Prompt"
+        ? "Copy Chinese"
         : "复制中文提示词"
     : uiLang === "en"
       ? "Copy Markdown"

@@ -73,7 +73,7 @@ export function ShortcutHelpDialog({
       closeRef.current?.focus();
     });
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" || (event.key === "?" && !event.repeat)) {
         event.preventDefault();
         onClose();
       }

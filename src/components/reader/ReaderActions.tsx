@@ -75,8 +75,8 @@ export function ReaderActions({
           key={`${slug}-${uiLang}-share`}
           variant="secondary"
           icon="link"
-          idleLabel={uiLang === "en" ? "Share Link" : "分享链接"}
-          copiedLabel={uiLang === "en" ? "Link Copied" : "链接已复制"}
+          idleLabel={uiLang === "en" ? "Share" : "分享链接"}
+          copiedLabel={uiLang === "en" ? "Copied" : "链接已复制"}
           ariaLabel={uiLang === "en" ? "Copy share link" : "复制分享链接"}
           onAction={onCopyShareLink}
         />
@@ -86,7 +86,7 @@ export function ReaderActions({
             key={`${slug}-${uiLang}-param-share`}
             variant="secondary"
             icon="link"
-            idleLabel={uiLang === "en" ? "Share w/ values" : "含参数分享"}
+            idleLabel={uiLang === "en" ? "With values" : "含参数分享"}
             copiedLabel={uiLang === "en" ? "Copied" : "已复制"}
             ariaLabel={
               uiLang === "en" ? "Copy parameterized share link" : "复制含已填参数的分享链接"

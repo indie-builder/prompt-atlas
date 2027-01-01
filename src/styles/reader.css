@@ -1054,11 +1054,17 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .reader-action-bar .btn-secondary {
-  padding: 0 11px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+
+.reader-action-bar .btn-primary {
+  padding: 0 14px;
   gap: 6px;
   font-size: 0.8125rem;
 }
@@ -1170,6 +1176,18 @@
 
 .vaul-content .reader-action-bar {
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-launch-menu {
+    animation-name: fadeOnly;
+    animation-duration: 120ms;
+    animation-timing-function: ease;
+  }
+
+  .ai-launch-chevron {
+    transition: none;
+  }
 }
 
 @media (max-width: 560px) {
