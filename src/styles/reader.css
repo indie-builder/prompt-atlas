@@ -94,7 +94,6 @@
   box-shadow: var(--shadow-modal);
   overflow: hidden;
   transform-origin: center;
-  transition: width 220ms var(--ease-out);
   animation: dialogSurfaceIn 220ms var(--ease-out) both;
 }
 
@@ -109,10 +108,6 @@
     animation-name: fadeOnly;
     animation-duration: 150ms;
     animation-timing-function: ease;
-  }
-
-  .dialog-surface {
-    transition: none;
   }
 
   .dialog-backdrop[data-state="closing"],
@@ -624,7 +619,6 @@
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  will-change: transform;
 }
 
 .variant-tab-bg[data-visible="true"] {
@@ -1175,6 +1169,17 @@
   flex-shrink: 0;
   background: var(--bg-surface);
   box-shadow: inset 0 1px 0 var(--divider);
+}
+
+.reader-action-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 18px;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--bg-surface), transparent);
 }
 
 .reader-action-group {

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   formatVariableLabel,
+  formatVariantTitle,
   type PromptPair,
   splitTemplateSegments,
   type UiLang,
@@ -145,7 +146,7 @@ export function ReaderTemplate({
             />
             {pairs.map((pair, index) => {
               const selected = index === activePairIndex;
-              const label = pair.title ?? (uiLang === "en" ? "Standard" : "标准版");
+              const label = formatVariantTitle(pair.title, uiLang);
               return (
                 <button
                   key={pair.id}

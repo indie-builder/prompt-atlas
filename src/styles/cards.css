@@ -780,7 +780,7 @@
 }
 
 .compact-author-handle {
-  max-width: 96px;
+  max-width: 134px;
 }
 
 .compact-date {
@@ -809,7 +809,7 @@
   }
 
   .compact-author-chip {
-    width: 130px;
+    width: 168px;
   }
 
   .compact-heat-stats {

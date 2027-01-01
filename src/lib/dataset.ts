@@ -270,6 +270,11 @@ export function sortPrompts(
   lang: UiLang = "zh",
 ): PromptIndexItem[] {
   return [...items].sort((a, b) => {
+    if (sort === "bookmarks" || sort === "likes" || sort === "popular") {
+      const aPatternRank = a.section === "patterns" ? 0 : 1;
+      const bPatternRank = b.section === "patterns" ? 0 : 1;
+      if (aPatternRank !== bPatternRank) return aPatternRank - bPatternRank;
+    }
     if (sort === "bookmarks") {
       const bmDiff = maxBookmarks(b) - maxBookmarks(a);
       if (bmDiff !== 0) return bmDiff;

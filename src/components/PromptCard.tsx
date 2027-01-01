@@ -8,6 +8,7 @@ import {
   formatPopularityTitle,
   formatPublishDate,
   formatPublishDateTitle,
+  getGuidePreviewExcerpt,
   getItemDescription,
   getItemTitle,
   getOriginLanguage,
@@ -105,7 +106,6 @@ export const PromptCard = memo(function PromptCard({
     [counterpartBlock],
   );
   const variantPairCount = item.variantPairCount;
-  const proseExcerpt = item.guideExcerpt ?? item.description;
 
   const bilingual = hasBilingualBlocks(item.promptBlocks);
   const variableCount = item.variables.length;
@@ -182,8 +182,8 @@ export const PromptCard = memo(function PromptCard({
     return ok;
   }
 
-  const baseGuideExcerpt = effectiveLang === "en" ? item.descriptionEn : proseExcerpt;
-  const counterpartGuideExcerpt = counterpartLang === "en" ? item.descriptionEn : proseExcerpt;
+  const baseGuideExcerpt = getGuidePreviewExcerpt(item, effectiveLang);
+  const counterpartGuideExcerpt = getGuidePreviewExcerpt(item, counterpartLang);
 
   return (
     <article
