@@ -10,7 +10,7 @@ export const VIEW_MODE_STORAGE_KEY = "prompt-atlas-view-mode";
 
 export const ALL_TRIGGER_OPTIONS: readonly string[] = ["all", ...orderedTriggers, GUIDES_FILTER];
 
-export interface UrlState {
+interface UrlState {
   trigger: string;
   domain: string;
   sort: SortOrder;

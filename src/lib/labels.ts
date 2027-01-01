@@ -6,14 +6,6 @@ export type SortOrder = "popular" | "bookmarks" | "likes" | "newest" | "oldest";
 
 export const DEFAULT_SORT: SortOrder = "popular";
 
-export const SORT_OPTIONS: readonly SortOrder[] = [
-  "popular",
-  "bookmarks",
-  "likes",
-  "newest",
-  "oldest",
-];
-
 export const SEGMENTED_SORT_OPTIONS: readonly SortOrder[] = [
   "popular",
   "bookmarks",
@@ -31,22 +23,6 @@ export function isSortOrder(value: string | null): value is SortOrder {
   );
 }
 
-const SORT_LABELS_ZH: Readonly<Record<SortOrder, string>> = {
-  popular: "综合热度",
-  bookmarks: "收藏最多",
-  likes: "点赞最多",
-  newest: "最新优先",
-  oldest: "最早优先",
-};
-
-const SORT_LABELS_EN: Readonly<Record<SortOrder, string>> = {
-  popular: "Top overall",
-  bookmarks: "Most bookmarked",
-  likes: "Most liked",
-  newest: "Newest first",
-  oldest: "Oldest first",
-};
-
 const SEGMENTED_SORT_LABELS_ZH: Readonly<Record<SortOrder, string>> = {
   popular: "热门",
   bookmarks: "收藏",
@@ -62,10 +38,6 @@ const SEGMENTED_SORT_LABELS_EN: Readonly<Record<SortOrder, string>> = {
   newest: "Newest",
   oldest: "Oldest",
 };
-
-export function formatSortLabel(sort: SortOrder, lang: UiLang = "zh"): string {
-  return lang === "en" ? SORT_LABELS_EN[sort] : SORT_LABELS_ZH[sort];
-}
 
 export function formatSegmentedSortLabel(sort: SortOrder, lang: UiLang = "zh"): string {
   return lang === "en" ? SEGMENTED_SORT_LABELS_EN[sort] : SEGMENTED_SORT_LABELS_ZH[sort];
@@ -638,9 +610,9 @@ export function getPrimaryItemMeta(item: PromptIndexItem, lang: UiLang = "zh"): 
   return formatSectionLabel(item.section, lang);
 }
 
-export type HeatTier = "normal" | "high" | "hot";
+type HeatTier = "normal" | "high" | "hot";
 
-export interface PopularityStats {
+interface PopularityStats {
   likes: number;
   bookmarks: number;
   isHot: boolean;

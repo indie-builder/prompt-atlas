@@ -15,7 +15,7 @@ export function loadSoundEnabled(): boolean {
   }
 }
 
-export function isSoundEnabled(): boolean {
+function isSoundEnabled(): boolean {
   if (soundEnabledCache === null) {
     return loadSoundEnabled();
   }
