@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
 import { formatCopyToastMessage } from "../lib/easterEggs";
 import {
-  buildBilingualPairs,
   formatCompactCount,
   formatPopularityTitle,
   formatPublishDate,
@@ -16,12 +15,12 @@ import {
   type SortOrder,
   type UiLang,
 } from "../lib/labels";
-import type { PromptItem, PromptLanguage } from "../types/prompt";
+import type { PromptIndexItem, PromptLanguage } from "../types/prompt";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { CopyMorphButton } from "./CopyMorphButton";
 
 interface PromptCompactRowProps {
-  item: PromptItem;
+  item: PromptIndexItem;
   uiLang: UiLang;
   activeSort: SortOrder;
   hideMomentMeta: boolean;
@@ -62,10 +61,7 @@ export const PromptCompactRow = memo(function PromptCompactRow({
       item.promptBlocks.find((block) => block.language === uiLang) ?? item.promptBlocks[0] ?? null,
     [item.promptBlocks, uiLang],
   );
-  const variantPairCount = useMemo(
-    () => buildBilingualPairs(item.promptBlocks).length,
-    [item.promptBlocks],
-  );
+  const variantPairCount = item.variantPairCount;
   const bilingual = hasBilingualBlocks(item.promptBlocks);
   const variableCount = item.variables.length;
   const primarySource = item.sources[0];

@@ -1,4 +1,4 @@
-import type { PromptBlock, PromptItem, PromptLanguage } from "../types/prompt";
+import type { PromptBlock, PromptIndexItem, PromptLanguage } from "../types/prompt";
 
 export type UiLang = PromptLanguage;
 
@@ -279,17 +279,17 @@ export function formatVariableLabel(name: string, lang: UiLang = "zh"): string {
     .join(" ");
 }
 
-export function getOriginLanguage(item: PromptItem): PromptLanguage {
+export function getOriginLanguage(item: PromptIndexItem): PromptLanguage {
   const first = item.promptBlocks[0];
   if (first) return first.language;
   return "en";
 }
 
-export function getItemTitle(item: PromptItem, lang: PromptLanguage): string {
+export function getItemTitle(item: PromptIndexItem, lang: PromptLanguage): string {
   return lang === "en" && item.titleEn.length > 0 ? item.titleEn : item.title;
 }
 
-export function getItemDescription(item: PromptItem, lang: PromptLanguage): string {
+export function getItemDescription(item: PromptIndexItem, lang: PromptLanguage): string {
   return lang === "en" && item.descriptionEn.length > 0 ? item.descriptionEn : item.description;
 }
 
@@ -554,7 +554,7 @@ export function extractExtraPatternMarkdown(markdown: string): string {
     .join("\n\n");
 }
 
-export function getPrimaryItemMeta(item: PromptItem, lang: UiLang = "zh"): string {
+export function getPrimaryItemMeta(item: PromptIndexItem, lang: UiLang = "zh"): string {
   const firstTrigger = item.triggers[0];
   if (firstTrigger) return formatTriggerLabel(firstTrigger, lang);
   return formatSectionLabel(item.section, lang);
@@ -584,7 +584,7 @@ export function getHeatTier(likes: number, bookmarks: number): HeatTier {
   return "normal";
 }
 
-export function getPrimaryPopularity(item: PromptItem): PopularityStats | null {
+export function getPrimaryPopularity(item: PromptIndexItem): PopularityStats | null {
   if (item.sources.length === 0) return null;
   const likes = item.sources.reduce((best, source) => Math.max(best, source.likeCount), 0);
   const bookmarks = item.sources.reduce((best, source) => Math.max(best, source.bookmarkCount), 0);

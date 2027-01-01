@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { parsePromptDataset } from "../src/types/prompt";
+import { parsePromptDetailsMap, parsePromptIndexDataset } from "../src/types/prompt";
 
 const PROJECT_ROOT = resolve(import.meta.dir, "..");
 const VAULT_DIR = Bun.env.PROMPTS_VAULT_DIR
@@ -28,16 +28,24 @@ async function runStep(
   return stdout;
 }
 
-async function readSlugMap(jsonPath: string): Promise<Map<string, string>> {
-  const file = Bun.file(jsonPath);
-  if (!(await file.exists())) return new Map();
-  const parsed = parsePromptDataset(JSON.parse(await file.text()));
-  return new Map(parsed.items.map((item) => [item.slug, JSON.stringify(item)]));
+async function readSlugMap(indexPath: string, detailsPath: string): Promise<Map<string, string>> {
+  const indexFile = Bun.file(indexPath);
+  const detailsFile = Bun.file(detailsPath);
+  if (!(await indexFile.exists()) || !(await detailsFile.exists())) return new Map();
+  const parsedIndex = parsePromptIndexDataset(JSON.parse(await indexFile.text()));
+  const parsedDetails = parsePromptDetailsMap(JSON.parse(await detailsFile.text()));
+  return new Map(
+    parsedIndex.items.map((item) => [
+      item.slug,
+      JSON.stringify({ item, detail: parsedDetails[item.slug] ?? null }),
+    ]),
+  );
 }
 
 async function main(): Promise<void> {
-  const dataPath = resolve(PROJECT_ROOT, "src/data/prompts.json");
-  const beforeMap = await readSlugMap(dataPath);
+  const indexPath = resolve(PROJECT_ROOT, "src/data/prompts-index.json");
+  const detailsPath = resolve(PROJECT_ROOT, "src/data/prompts-details.json");
+  const beforeMap = await readSlugMap(indexPath, detailsPath);
 
   const lintOut = await runStep("vault-lint", ["vault-lint", VAULT_DIR, "--strict", "--json"]);
   const lintJson: unknown = JSON.parse(lintOut);
@@ -62,7 +70,7 @@ async function main(): Promise<void> {
   });
   console.log("4/4 isolated production build passed");
 
-  const afterMap = await readSlugMap(dataPath);
+  const afterMap = await readSlugMap(indexPath, detailsPath);
   const added = [...afterMap.keys()].filter((slug) => !beforeMap.has(slug));
   const removed = [...beforeMap.keys()].filter((slug) => !afterMap.has(slug));
   const updated = [...afterMap.entries()]

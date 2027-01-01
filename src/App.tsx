@@ -1,26 +1,25 @@
-import { Bookmark, ChevronDown, LayoutGrid, List, Moon, Search, Sun, X } from "lucide-react";
+import { Moon, Search, Sun } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
-import { AuthorAvatar } from "./components/AuthorAvatar";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
-import { DomainPopover } from "./components/DomainPopover";
+import { FilterBar } from "./components/FilterBar";
 import { PixelWalkerSprite } from "./components/PixelWalkerSprite";
 import { PixelWalkerStage } from "./components/PixelWalkerStage";
 import { PromptCard } from "./components/PromptCard";
 import { PromptCompactRow } from "./components/PromptCompactRow";
 import type { ReaderNavDirection } from "./components/PromptReader";
-import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
 import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
 import {
   authorByHandle,
   dataset,
   filterPrompts,
+  getCachedPromptDetails,
   getOrderedDomains,
+  loadPromptDetails,
+  mergePromptDetail,
   orderedAuthors,
-  orderedDomains,
-  orderedTriggers,
   promptBySlug,
   resolveAuthorHandle,
   searchPrompts,
@@ -30,16 +29,27 @@ import { formatCopyToastMessage, pickLuckySlug, type SlashCommandId } from "./li
 import {
   DEFAULT_SORT,
   formatDomainLabel,
-  formatSegmentedSortLabel,
   formatTriggerLabel,
   GUIDES_FILTER,
   getItemTitle,
-  isSortOrder,
-  SEGMENTED_SORT_OPTIONS,
   type SortOrder,
   type UiLang,
 } from "./lib/labels";
-import { parseAllowlistedUrlVars } from "./lib/variableMemory";
+import {
+  applyLangToDocument,
+  applyThemeToDocument,
+  buildUrl,
+  readInitialLang,
+  readInitialSingleKeyEnabled,
+  readInitialTheme,
+  readStoredViewMode,
+  readUrlState,
+  SINGLE_KEY_STORAGE_KEY,
+  type ThemeMode,
+  VIEW_MODE_STORAGE_KEY,
+  type ViewMode,
+} from "./lib/urlState";
+import type { PromptDetailsMap } from "./types/prompt";
 
 let readerChunkPromise: Promise<{
   default: typeof import("./components/PromptReader").PromptReader;
@@ -86,161 +96,15 @@ const LazyShortcutHelpDialog = lazy(loadShortcutHelp);
 
 function preloadReader() {
   void loadPromptReader();
+  void loadPromptDetails();
 }
 
 function preloadPalette() {
   void loadCommandPalette();
 }
 
-const SINGLE_KEY_STORAGE_KEY = "prompt-atlas-single-key-shortcuts";
-const VIEW_MODE_STORAGE_KEY = "prompt-atlas-view-mode";
 const VALID_SLUG_SET = new Set<string>(dataset.items.map((item) => item.slug));
-
 const TOP_CREATOR_PREVIEW = orderedAuthors.slice(0, 3);
-
-type ThemeMode = "light" | "dark";
-type ViewMode = "grid" | "compact";
-
-interface UrlState {
-  trigger: string;
-  domain: string;
-  sort: SortOrder;
-  author: string;
-  query: string;
-  view: ViewMode | null;
-  slug: string | null;
-  variant: number;
-  urlVars: Record<string, string>;
-}
-
-interface FloatingTooltipState {
-  id: string;
-  text: string;
-  x: number;
-  y: number;
-  instant: boolean;
-}
-
-const ALL_TRIGGER_OPTIONS: readonly string[] = ["all", ...orderedTriggers, GUIDES_FILTER];
-
-function isValidTrigger(value: string | null): value is string {
-  return value !== null && ALL_TRIGGER_OPTIONS.includes(value);
-}
-
-function isValidDomain(value: string | null): value is string {
-  return value !== null && (value === "all" || orderedDomains.includes(value));
-}
-
-function readStoredViewMode(): ViewMode {
-  if (typeof window === "undefined") return "grid";
-  try {
-    return window.localStorage.getItem(VIEW_MODE_STORAGE_KEY) === "compact" ? "compact" : "grid";
-  } catch {
-    return "grid";
-  }
-}
-
-function readUrlState(): UrlState {
-  if (typeof window === "undefined") {
-    return {
-      trigger: "all",
-      domain: "all",
-      sort: DEFAULT_SORT,
-      author: "all",
-      query: "",
-      view: null,
-      slug: null,
-      variant: 0,
-      urlVars: {},
-    };
-  }
-  const params = new URLSearchParams(window.location.search);
-  const rawTrigger = params.get("trigger");
-  const rawDomain = params.get("domain");
-  const rawSort = params.get("sort");
-  const rawQuery = (params.get("q") ?? "").trim();
-  const rawView = params.get("view");
-  const view: ViewMode | null =
-    rawView === "compact" ? "compact" : rawView === "grid" ? "grid" : null;
-  const resolvedAuthor = resolveAuthorHandle(params.get("author"));
-  const queryPrompt = params.get("prompt");
-  const hashPrompt = window.location.hash.startsWith("#")
-    ? new URLSearchParams(window.location.hash.slice(1)).get("prompt")
-    : null;
-  const candidateSlug = queryPrompt ?? hashPrompt;
-  const validItem = candidateSlug ? (promptBySlug.get(candidateSlug) ?? null) : null;
-  const rawVariant = Number.parseInt(params.get("variant") ?? "0", 10);
-  const variant = Number.isFinite(rawVariant) && rawVariant > 0 ? rawVariant : 0;
-  const allowedVarNames = validItem ? validItem.variables.map((variable) => variable.name) : [];
-  const urlVars = validItem ? parseAllowlistedUrlVars(params, allowedVarNames) : {};
-
-  return {
-    trigger: isValidTrigger(rawTrigger) ? rawTrigger : "all",
-    domain: isValidDomain(rawDomain) ? rawDomain : "all",
-    sort: isSortOrder(rawSort) ? rawSort : DEFAULT_SORT,
-    author: resolvedAuthor ?? "all",
-    query: rawQuery,
-    view,
-    slug: validItem ? validItem.slug : null,
-    variant,
-    urlVars,
-  };
-}
-
-function buildUrl(state: {
-  trigger: string;
-  domain: string;
-  sort: SortOrder;
-  author: string;
-  query: string;
-  view: ViewMode;
-  slug: string | null;
-}): string {
-  const params = new URLSearchParams();
-  if (state.trigger !== "all") params.set("trigger", state.trigger);
-  if (state.domain !== "all") params.set("domain", state.domain);
-  if (state.sort !== DEFAULT_SORT) params.set("sort", state.sort);
-  if (state.author !== "all") params.set("author", state.author);
-  if (state.query.length > 0) params.set("q", state.query);
-  if (state.view === "compact") params.set("view", "compact");
-  if (state.slug) params.set("prompt", state.slug);
-  const query = params.toString();
-  return query ? `${window.location.pathname}?${query}` : window.location.pathname;
-}
-
-function readInitialTheme(): ThemeMode {
-  if (typeof document === "undefined") return "light";
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-}
-
-function readInitialLang(): UiLang {
-  if (typeof document === "undefined") return "zh";
-  return document.documentElement.dataset.lang === "en" ? "en" : "zh";
-}
-
-function readInitialSingleKeyEnabled(): boolean {
-  if (typeof window === "undefined") return true;
-  try {
-    return window.localStorage.getItem(SINGLE_KEY_STORAGE_KEY) !== "false";
-  } catch {
-    return true;
-  }
-}
-
-function applyThemeToDocument(theme: ThemeMode): void {
-  document.documentElement.dataset.theme = theme;
-  const color = theme === "dark" ? "#181A1F" : "#F7F9FC";
-  const metas = document.querySelectorAll('meta[name="theme-color"]');
-  metas.forEach((meta) => {
-    meta.setAttribute("content", color);
-  });
-}
-
-function applyLangToDocument(lang: UiLang): void {
-  document.documentElement.dataset.lang = lang;
-  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
-  document.title = lang === "en" ? "Prompt Atlas" : "提示词图谱";
-}
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -264,6 +128,9 @@ export function App() {
     initialUrl.urlVars,
   );
   const [readerActivated, setReaderActivated] = useState<boolean>(initialUrl.slug !== null);
+  const [detailsMap, setDetailsMap] = useState<PromptDetailsMap | null>(() =>
+    getCachedPromptDetails(),
+  );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [singleKeyEnabled, setSingleKeyEnabled] = useState<boolean>(() =>
@@ -279,18 +146,13 @@ export function App() {
   const [overdrive, setOverdrive] = useState(false);
   const [walkerPatrol, setWalkerPatrol] = useState(false);
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
-  const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
 
   const pageShellRef = useRef<HTMLDivElement | null>(null);
   const savedSlugsRef = useRef<Set<string>>(savedSlugs);
   const savedOnlyRef = useRef<boolean>(savedOnly);
-  const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const sortButtonRefs = useRef<Map<SortOrder, HTMLButtonElement>>(new Map());
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
   const shortcutReturnFocusRef = useRef<HTMLElement | null>(null);
-  const tooltipOpenTimerRef = useRef<number | null>(null);
-  const tooltipWarmUntilRef = useRef<number>(0);
   const brandClickTimesRef = useRef<number[]>([]);
   const lastLuckySlugRef = useRef<string | null>(null);
 
@@ -338,7 +200,14 @@ export function App() {
   const sortedDomains = useMemo(() => getOrderedDomains(uiLang), [uiLang]);
   const activeAuthorProfile =
     activeAuthor !== "all" ? (authorByHandle.get(activeAuthor) ?? null) : null;
-  const activeItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
+  const activeIndexItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
+  const activeItem = useMemo(
+    () =>
+      activeIndexItem
+        ? mergePromptDetail(activeIndexItem, detailsMap?.[activeIndexItem.slug] ?? null)
+        : null,
+    [activeIndexItem, detailsMap],
+  );
   const activeItemIndex = useMemo(
     () => (activeSlug ? filteredItems.findIndex((entry) => entry.slug === activeSlug) : -1),
     [filteredItems, activeSlug],
@@ -357,6 +226,19 @@ export function App() {
       preloadReader();
     }
   }, [initialUrl.slug]);
+
+  useEffect(() => {
+    if (!readerActivated || detailsMap !== null) return;
+    let cancelled = false;
+    void loadPromptDetails().then((loaded) => {
+      if (!cancelled) {
+        setDetailsMap(loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [readerActivated, detailsMap]);
 
   useEffect(() => {
     const shell = pageShellRef.current;
@@ -390,14 +272,6 @@ export function App() {
       setAnimateInitialCards(false);
     }, 460);
     return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (tooltipOpenTimerRef.current !== null) {
-        window.clearTimeout(tooltipOpenTimerRef.current);
-      }
-    };
   }, []);
 
   useEffect(() => {
@@ -445,67 +319,11 @@ export function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const hideTriggerTooltip = useCallback(() => {
-    if (tooltipOpenTimerRef.current !== null) {
-      window.clearTimeout(tooltipOpenTimerRef.current);
-      tooltipOpenTimerRef.current = null;
-    }
-    setTriggerTooltip((prev) => {
-      if (prev) {
-        tooltipWarmUntilRef.current = performance.now() + 260;
-      }
-      return null;
-    });
+  const openPalette = useCallback((returnFocusEl: HTMLElement | null) => {
+    preloadPalette();
+    paletteReturnFocusRef.current = returnFocusEl;
+    setPaletteOpen(true);
   }, []);
-
-  const showFloatingTooltip = useCallback(
-    (id: string, text: string, target: HTMLElement, immediate: boolean) => {
-      if (tooltipOpenTimerRef.current !== null) {
-        window.clearTimeout(tooltipOpenTimerRef.current);
-        tooltipOpenTimerRef.current = null;
-      }
-      const rect = target.getBoundingClientRect();
-      const clampedX = Math.max(48, Math.min(window.innerWidth - 48, rect.left + rect.width / 2));
-      const y = rect.bottom + 8;
-      const isWarm =
-        immediate || performance.now() < tooltipWarmUntilRef.current || triggerTooltip !== null;
-
-      if (isWarm) {
-        setTriggerTooltip({ id, text, x: clampedX, y, instant: true });
-        return;
-      }
-      tooltipOpenTimerRef.current = window.setTimeout(() => {
-        setTriggerTooltip({ id, text, x: clampedX, y, instant: false });
-        tooltipOpenTimerRef.current = null;
-      }, 120);
-    },
-    [triggerTooltip],
-  );
-
-  const showTriggerTooltip = useCallback(
-    (trigger: string, target: HTMLElement, immediate: boolean) => {
-      const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-      const text = formatTriggerLabel(trigger, counterpartLang);
-      showFloatingTooltip(trigger, text, target, immediate);
-    },
-    [uiLang, showFloatingTooltip],
-  );
-
-  useEffect(() => {
-    if (!triggerTooltip) return;
-    window.addEventListener("scroll", hideTriggerTooltip, { passive: true });
-    return () => window.removeEventListener("scroll", hideTriggerTooltip);
-  }, [triggerTooltip, hideTriggerTooltip]);
-
-  const openPalette = useCallback(
-    (returnFocusEl: HTMLElement | null) => {
-      hideTriggerTooltip();
-      preloadPalette();
-      paletteReturnFocusRef.current = returnFocusEl;
-      setPaletteOpen(true);
-    },
-    [hideTriggerTooltip],
-  );
 
   const closePalette = useCallback(() => {
     setPaletteOpen(false);
@@ -516,15 +334,11 @@ export function App() {
     }
   }, []);
 
-  const openShortcutHelp = useCallback(
-    (returnFocusEl: HTMLElement | null) => {
-      hideTriggerTooltip();
-      void loadShortcutHelp();
-      shortcutReturnFocusRef.current = returnFocusEl;
-      setShortcutHelpOpen(true);
-    },
-    [hideTriggerTooltip],
-  );
+  const openShortcutHelp = useCallback((returnFocusEl: HTMLElement | null) => {
+    void loadShortcutHelp();
+    shortcutReturnFocusRef.current = returnFocusEl;
+    setShortcutHelpOpen(true);
+  }, []);
 
   const closeShortcutHelp = useCallback(() => {
     setShortcutHelpOpen(false);
@@ -676,12 +490,14 @@ export function App() {
             ? document.activeElement
             : null;
         const currentIdx = activeTriggerBtn ? triggers.indexOf(activeTriggerBtn) : -1;
-        let nextIdx = 0;
-        if (lower === "j") {
-          nextIdx = currentIdx < 0 ? 0 : Math.min(triggers.length - 1, currentIdx + 1);
-        } else {
-          nextIdx = currentIdx < 0 ? triggers.length - 1 : Math.max(0, currentIdx - 1);
-        }
+        const nextIdx =
+          lower === "j"
+            ? currentIdx < 0
+              ? 0
+              : Math.min(triggers.length - 1, currentIdx + 1)
+            : currentIdx < 0
+              ? triggers.length - 1
+              : Math.max(0, currentIdx - 1);
         const targetBtn = triggers[nextIdx];
         if (targetBtn) {
           targetBtn.focus();
@@ -704,18 +520,26 @@ export function App() {
         const slug = focusedCard.dataset.cardSlug;
         const focusedItem = slug ? promptBySlug.get(slug) : undefined;
         if (!focusedItem) return;
-        void copyText(focusedItem.bodyMarkdown).then((ok) => {
-          if (ok) {
-            const baseMsg = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
-            toast.success(formatCopyToastMessage(focusedItem.slug, baseMsg, uiLang), {
-              id: "copy-prompt",
-            });
-          } else {
-            toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
-              id: "copy-error",
-            });
-          }
-        });
+        void loadPromptDetails()
+          .then((loaded) =>
+            copyText(
+              loaded[focusedItem.slug]?.bodyMarkdown ??
+                focusedItem.guideExcerpt ??
+                focusedItem.description,
+            ),
+          )
+          .then((ok) => {
+            if (ok) {
+              const baseMsg = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
+              toast.success(formatCopyToastMessage(focusedItem.slug, baseMsg, uiLang), {
+                id: "copy-prompt",
+              });
+            } else {
+              toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
+                id: "copy-error",
+              });
+            }
+          });
       }
     }
     window.addEventListener("keydown", handleGlobalKeyDown);
@@ -766,11 +590,11 @@ export function App() {
     [activeSort, activeAuthor, activeQuery, viewMode, activeSlug],
   );
 
-  function handleResetFilters() {
+  const handleResetFilters = useCallback(() => {
     setSavedOnly(false);
     setDirectoryOpen(false);
     updateFilters("all", "all", DEFAULT_SORT, "all", "", viewMode);
-  }
+  }, [viewMode, updateFilters]);
 
   const handleChangeViewMode = useCallback(
     (nextView: ViewMode) => {
@@ -864,7 +688,6 @@ export function App() {
   const handleOpenPrompt = useCallback(
     (slug: string, triggerEl: HTMLElement | null) => {
       if (!promptBySlug.has(slug)) return;
-      hideTriggerTooltip();
       preloadReader();
       setReaderActivated(true);
       setReaderNavDirection(null);
@@ -888,15 +711,7 @@ export function App() {
         }),
       );
     },
-    [
-      activeTrigger,
-      activeDomain,
-      activeSort,
-      activeAuthor,
-      activeQuery,
-      viewMode,
-      hideTriggerTooltip,
-    ],
+    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
   );
 
   const handleCloseReader = useCallback(() => {
@@ -1025,7 +840,6 @@ export function App() {
   }, [theme]);
 
   const handleToggleLang = useCallback(() => {
-    hideTriggerTooltip();
     const next: UiLang = uiLang === "zh" ? "en" : "zh";
     setUiLang(next);
     applyLangToDocument(next);
@@ -1034,7 +848,7 @@ export function App() {
     } catch {
       return;
     }
-  }, [uiLang, hideTriggerTooltip]);
+  }, [uiLang]);
 
   const handleSlashCommand = useCallback(
     (commandId: SlashCommandId) => {
@@ -1155,55 +969,6 @@ export function App() {
       openShortcutHelp,
     ],
   );
-
-  function handleSortTabKeyDown(
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    currentIndex: number,
-  ) {
-    let nextIndex = -1;
-    if (event.key === "ArrowRight") {
-      nextIndex = (currentIndex + 1) % SEGMENTED_SORT_OPTIONS.length;
-    } else if (event.key === "ArrowLeft") {
-      nextIndex =
-        (currentIndex - 1 + SEGMENTED_SORT_OPTIONS.length) % SEGMENTED_SORT_OPTIONS.length;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = SEGMENTED_SORT_OPTIONS.length - 1;
-    }
-    if (nextIndex < 0) return;
-    const nextSort = SEGMENTED_SORT_OPTIONS[nextIndex];
-    if (!nextSort) return;
-    event.preventDefault();
-    updateFilters(activeTrigger, activeDomain, nextSort);
-    sortButtonRefs.current.get(nextSort)?.focus();
-  }
-
-  function handleTriggerTabKeyDown(
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    currentIndex: number,
-  ) {
-    let nextIndex = -1;
-    if (event.key === "ArrowRight") {
-      nextIndex = (currentIndex + 1) % ALL_TRIGGER_OPTIONS.length;
-    } else if (event.key === "ArrowLeft") {
-      nextIndex = (currentIndex - 1 + ALL_TRIGGER_OPTIONS.length) % ALL_TRIGGER_OPTIONS.length;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = ALL_TRIGGER_OPTIONS.length - 1;
-    }
-    if (nextIndex < 0) return;
-    const nextTrigger = ALL_TRIGGER_OPTIONS[nextIndex];
-    if (!nextTrigger) return;
-    event.preventDefault();
-    updateFilters(nextTrigger, activeDomain);
-    const nextBtn = tabButtonRefs.current.get(nextTrigger);
-    if (nextBtn) {
-      nextBtn.focus();
-      showTriggerTooltip(nextTrigger, nextBtn, true);
-    }
-  }
 
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
@@ -1329,274 +1094,41 @@ export function App() {
                 </h1>
               </section>
 
-              <section
-                className="filter-bar"
-                aria-label={uiLang === "en" ? "Filter prompts" : "筛选提示词"}
-              >
-                <div className="trigger-strip-wrap">
-                  <div
-                    className="trigger-strip"
-                    role="tablist"
-                    aria-label={uiLang === "en" ? "Engineering moment" : "研发场景"}
-                    onScroll={hideTriggerTooltip}
-                    onPointerLeave={(event) => {
-                      if (event.pointerType === "mouse") hideTriggerTooltip();
-                    }}
-                  >
-                    <SlidingPillIndicator
-                      activeKey={activeTrigger}
-                      measureKey={`${uiLang}:${filteredItems.length}`}
-                      className="trigger-pill-bg"
-                    />
-                    {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
-                      const selected = trigger === activeTrigger;
-                      const label = formatTriggerLabel(trigger, uiLang);
-                      const count = triggerCounts.get(trigger) ?? 0;
-                      const empty = trigger !== "all" && !selected && count === 0;
-                      return (
-                        <button
-                          key={trigger}
-                          ref={(node) => {
-                            if (node) {
-                              tabButtonRefs.current.set(trigger, node);
-                            } else {
-                              tabButtonRefs.current.delete(trigger);
-                            }
-                          }}
-                          type="button"
-                          role="tab"
-                          aria-selected={selected}
-                          tabIndex={selected ? 0 : -1}
-                          className="trigger-pill"
-                          data-empty={empty ? "true" : "false"}
-                          onPointerEnter={(event) => {
-                            if (event.pointerType === "mouse") {
-                              showTriggerTooltip(trigger, event.currentTarget, false);
-                            }
-                          }}
-                          onFocus={(event) => {
-                            if (event.currentTarget.matches(":focus-visible")) {
-                              showTriggerTooltip(trigger, event.currentTarget, true);
-                            }
-                          }}
-                          onBlur={hideTriggerTooltip}
-                          onClick={() => updateFilters(trigger, activeDomain)}
-                          onKeyDown={(event) => handleTriggerTabKeyDown(event, index)}
-                        >
-                          <span className="trigger-pill-label">
-                            {label}
-                            {selected && (
-                              <span className="trigger-pill-count tabular-nums">
-                                {filteredItems.length}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="filter-controls">
-                  <div className="filter-controls-left">
-                    <button
-                      type="button"
-                      className="creators-filter-btn tabular-nums"
-                      aria-expanded={directoryOpen}
-                      aria-controls="author-directory-panel"
-                      data-active={activeAuthorProfile !== null || directoryOpen ? "true" : "false"}
-                      onClick={() => setDirectoryOpen((prev) => !prev)}
-                    >
-                      {activeAuthorProfile ? (
-                        <>
-                          <AuthorAvatar
-                            src={activeAuthorProfile.avatar}
-                            name={activeAuthorProfile.name}
-                            handle={activeAuthorProfile.handle}
-                            size={18}
-                            eager={true}
-                          />
-                          <span className="creators-filter-handle">
-                            @{activeAuthorProfile.handle}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="creators-avatar-stack" aria-hidden="true">
-                            {TOP_CREATOR_PREVIEW.map((creator) => (
-                              <AuthorAvatar
-                                key={creator.handle}
-                                src={creator.avatar}
-                                name={creator.name}
-                                handle={creator.handle}
-                                size={18}
-                                eager={true}
-                                className="creators-stack-item"
-                              />
-                            ))}
-                          </span>
-                          <span>{uiLang === "en" ? "Creators" : "创作者"}</span>
-                          <span className="creators-filter-count">{orderedAuthors.length}</span>
-                        </>
-                      )}
-                      <ChevronDown
-                        size={13}
-                        strokeWidth={1.9}
-                        className="creators-filter-chevron"
-                        data-open={directoryOpen ? "true" : "false"}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    <DomainPopover
-                      domains={sortedDomains}
-                      activeDomain={activeDomain}
-                      counts={domainIntersection.counts}
-                      totalCount={domainIntersection.total}
-                      uiLang={uiLang}
-                      onSelectDomain={(nextDomain) =>
-                        updateFilters(activeTrigger, nextDomain, activeSort)
-                      }
-                    />
-
-                    {activeQuery.length > 0 && (
-                      <div className="active-query-chip">
-                        <button
-                          type="button"
-                          className="active-query-edit"
-                          onClick={(event) => openPalette(event.currentTarget)}
-                        >
-                          <Search size={13} strokeWidth={2} aria-hidden="true" />
-                          <span className="active-query-text">
-                            {uiLang === "en" ? `Search: ${activeQuery}` : `搜索: ${activeQuery}`}
-                          </span>
-                          <span className="active-query-count tabular-nums">
-                            · {filteredItems.length}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          className="active-query-clear"
-                          aria-label={uiLang === "en" ? "Clear search filter" : "清除搜索筛选"}
-                          onClick={() =>
-                            updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, "")
-                          }
-                        >
-                          <X size={13} strokeWidth={2.2} aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
-
-                    {savedSlugs.size > 0 && (
-                      <button
-                        type="button"
-                        className="saved-filter-btn tabular-nums"
-                        aria-pressed={savedOnly}
-                        data-active={savedOnly ? "true" : "false"}
-                        onClick={() => {
-                          setAnimateInitialCards(false);
-                          setSavedOnly((prev) => !prev);
-                        }}
-                      >
-                        <Bookmark
-                          size={13}
-                          strokeWidth={2}
-                          fill={savedOnly ? "currentColor" : "none"}
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {uiLang === "en"
-                            ? `Saved · ${savedSlugs.size}`
-                            : `已收藏 · ${savedSlugs.size}`}
-                        </span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      className={
-                        hasActiveFilters
-                          ? "reset-filter-btn"
-                          : "reset-filter-btn reset-filter-btn-hidden"
-                      }
-                      disabled={!hasActiveFilters}
-                      aria-hidden={!hasActiveFilters}
-                      tabIndex={hasActiveFilters ? 0 : -1}
-                      onClick={handleResetFilters}
-                    >
-                      {uiLang === "en" ? "Reset" : "重置"}
-                    </button>
-                  </div>
-
-                  <div className="filter-controls-right">
-                    <div
-                      id="sort-filter"
-                      className="sort-segmented"
-                      role="tablist"
-                      aria-label={uiLang === "en" ? "Sort prompts" : "排序方式"}
-                    >
-                      <SlidingPillIndicator
-                        activeKey={activeSort}
-                        measureKey={uiLang}
-                        className="sort-pill-bg"
-                      />
-                      {SEGMENTED_SORT_OPTIONS.map((option, index) => {
-                        const selected = activeSort === option;
-                        const isFocusable =
-                          selected || (!SEGMENTED_SORT_OPTIONS.includes(activeSort) && index === 0);
-                        return (
-                          <button
-                            key={option}
-                            ref={(node) => {
-                              if (node) {
-                                sortButtonRefs.current.set(option, node);
-                              } else {
-                                sortButtonRefs.current.delete(option);
-                              }
-                            }}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            tabIndex={isFocusable ? 0 : -1}
-                            className="sort-pill"
-                            onClick={() => updateFilters(activeTrigger, activeDomain, option)}
-                            onKeyDown={(event) => handleSortTabKeyDown(event, index)}
-                          >
-                            <span className="sort-pill-label">
-                              {formatSegmentedSortLabel(option, uiLang)}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="view-mode-toggle">
-                      <button
-                        type="button"
-                        aria-pressed={viewMode === "grid"}
-                        aria-label={uiLang === "en" ? "Card grid view" : "卡片网格视图"}
-                        title={uiLang === "en" ? "Card grid" : "卡片视图"}
-                        className="view-mode-btn"
-                        data-active={viewMode === "grid" ? "true" : "false"}
-                        onClick={() => handleChangeViewMode("grid")}
-                      >
-                        <LayoutGrid size={15} strokeWidth={1.85} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={viewMode === "compact"}
-                        aria-label={uiLang === "en" ? "Compact index view" : "紧凑索引视图"}
-                        title={uiLang === "en" ? "Compact index" : "紧凑索引"}
-                        className="view-mode-btn"
-                        data-active={viewMode === "compact" ? "true" : "false"}
-                        onClick={() => handleChangeViewMode("compact")}
-                      >
-                        <List size={15} strokeWidth={1.85} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </section>
+              <FilterBar
+                uiLang={uiLang}
+                isModalOpen={isModalOpen}
+                activeTrigger={activeTrigger}
+                activeDomain={activeDomain}
+                activeSort={activeSort}
+                activeQuery={activeQuery}
+                viewMode={viewMode}
+                filteredCount={filteredItems.length}
+                triggerCounts={triggerCounts}
+                sortedDomains={sortedDomains}
+                domainCounts={domainIntersection.counts}
+                domainTotalCount={domainIntersection.total}
+                directoryOpen={directoryOpen}
+                activeAuthorProfile={activeAuthorProfile}
+                topCreators={TOP_CREATOR_PREVIEW}
+                totalAuthorsCount={orderedAuthors.length}
+                savedCount={savedSlugs.size}
+                savedOnly={savedOnly}
+                hasActiveFilters={hasActiveFilters}
+                onSelectTrigger={(trigger) => updateFilters(trigger, activeDomain)}
+                onSelectDomain={(domain) => updateFilters(activeTrigger, domain, activeSort)}
+                onSelectSort={(sort) => updateFilters(activeTrigger, activeDomain, sort)}
+                onToggleDirectory={() => setDirectoryOpen((prev) => !prev)}
+                onOpenPalette={openPalette}
+                onClearQuery={() =>
+                  updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, "")
+                }
+                onToggleSavedOnly={() => {
+                  setAnimateInitialCards(false);
+                  setSavedOnly((prev) => !prev);
+                }}
+                onResetFilters={handleResetFilters}
+                onChangeViewMode={handleChangeViewMode}
+              />
 
               <AuthorDirectory
                 open={directoryOpen}
@@ -1687,17 +1219,6 @@ export function App() {
           />
         </div>
       </div>
-
-      {triggerTooltip && (
-        <div
-          role="tooltip"
-          className="floating-counterpart-tooltip"
-          data-instant={triggerTooltip.instant ? "true" : "false"}
-          style={{ left: `${triggerTooltip.x}px`, top: `${triggerTooltip.y}px` }}
-        >
-          {triggerTooltip.text}
-        </div>
-      )}
 
       {readerActivated && (
         <Suspense fallback={null}>

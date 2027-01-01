@@ -16,6 +16,7 @@ import {
   getHeatTier,
   getItemTitle,
   getOriginLanguage,
+  hasBilingualBlocks,
   substituteTemplate,
   type UiLang,
 } from "../lib/labels";
@@ -24,12 +25,12 @@ import {
   resolveInitialVariables,
   writeSessionVariable,
 } from "../lib/variableMemory";
-import type { PromptBlock, PromptItem } from "../types/prompt";
+import type { PromptBlock, PromptIndexItem, PromptItem } from "../types/prompt";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { MarkdownContent } from "./MarkdownContent";
 import { ReaderActions } from "./reader/ReaderActions";
 import { ReaderHeader } from "./reader/ReaderHeader";
-import { ReaderTemplate, type ReaderViewMode } from "./reader/ReaderTemplate";
+import { ReaderTemplate } from "./reader/ReaderTemplate";
 
 export type ReaderNavDirection = "prev" | "next" | null;
 
@@ -87,8 +88,6 @@ interface ReaderSessionProps {
   currentIndex: number;
   totalCount: number;
   navDirection: ReaderNavDirection;
-  viewMode: ReaderViewMode;
-  onViewModeChange: (mode: ReaderViewMode) => void;
   onToggleBookmark: (slug: string) => void;
   onSelectAuthor: (handle: string) => void;
   onStep: (direction: "prev" | "next") => void;
@@ -106,8 +105,6 @@ function PromptReaderSession({
   currentIndex,
   totalCount,
   navDirection,
-  viewMode,
-  onViewModeChange,
   onToggleBookmark,
   onSelectAuthor,
   onStep,
@@ -123,12 +120,18 @@ function PromptReaderSession({
   const [activePairIndex, setActivePairIndex] = useState(() =>
     pairs.length > 0 ? Math.max(0, Math.min(initialVariant, pairs.length - 1)) : 0,
   );
+  const userSelectedPairRef = useRef(false);
   const [variableValues, setVariableValues] = useState<Record<string, string>>(() =>
     resolveInitialVariables(declaredVarNames, initialUrlVars),
   );
   const [exportingPng, setExportingPng] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (userSelectedPairRef.current || initialVariant <= 0 || pairs.length <= 1) return;
+    setActivePairIndex(Math.min(initialVariant, pairs.length - 1));
+  }, [initialVariant, pairs.length]);
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -144,38 +147,18 @@ function PromptReaderSession({
   }, [isDrawer, navDirection]);
 
   const activePair = pairs[activePairIndex] ?? pairs[0] ?? null;
-  const hasBothLanguages = Boolean(activePair?.en && activePair?.zh);
   const originLang = activePair ? activePair.originalLanguage : getOriginLanguage(item);
 
-  const effectiveMode: ReaderViewMode = hasBothLanguages ? viewMode : activePair?.en ? "en" : "zh";
-
-  const activeSingleBlock: PromptBlock | null = activePair
-    ? effectiveMode === "en"
+  const primaryCopyBlock: PromptBlock | null = activePair
+    ? originLang === "en"
       ? (activePair.en ?? activePair.zh)
-      : effectiveMode === "zh"
-        ? (activePair.zh ?? activePair.en)
-        : originLang === "en"
-          ? (activePair.en ?? activePair.zh)
-          : (activePair.zh ?? activePair.en)
+      : (activePair.zh ?? activePair.en)
     : null;
-
-  const counterpartSingleBlock: PromptBlock | null =
-    activePair && effectiveMode !== "bilingual"
-      ? activeSingleBlock?.language === "en"
-        ? activePair.zh
-        : activePair.en
-      : null;
-
-  const primaryCopyBlock: PromptBlock | null = activeSingleBlock;
 
   const activeVariables = useMemo(() => {
     if (!activePair) return [];
-    const combined =
-      effectiveMode === "bilingual"
-        ? [...(activePair.en?.variables ?? []), ...(activePair.zh?.variables ?? [])]
-        : (activeSingleBlock?.variables ?? []);
-    return [...new Set(combined)];
-  }, [activePair, effectiveMode, activeSingleBlock]);
+    return [...new Set([...(activePair.en?.variables ?? []), ...(activePair.zh?.variables ?? [])])];
+  }, [activePair]);
 
   const hasAnyFilledValue = activeVariables.some(
     (name) => (variableValues[name] ?? "").trim().length > 0,
@@ -190,7 +173,9 @@ function PromptReaderSession({
     () =>
       item.relatedSlugs
         .map((slug) => promptBySlug.get(slug))
-        .filter((entry): entry is PromptItem => entry !== undefined && entry.slug !== item.slug),
+        .filter(
+          (entry): entry is PromptIndexItem => entry !== undefined && entry.slug !== item.slug,
+        ),
     [item.relatedSlugs, item.slug],
   );
 
@@ -380,15 +365,13 @@ function PromptReaderSession({
               pairs={pairs}
               activePairIndex={activePairIndex}
               activePair={activePair}
-              hasBothLanguages={hasBothLanguages}
               originLang={originLang}
-              effectiveMode={effectiveMode}
-              activeSingleBlock={activeSingleBlock}
-              counterpartSingleBlock={counterpartSingleBlock}
               activeVariables={activeVariables}
               variableValues={variableValues}
-              onViewModeChange={onViewModeChange}
-              onActivePairChange={setActivePairIndex}
+              onActivePairChange={(nextIndex) => {
+                userSelectedPairRef.current = true;
+                setActivePairIndex(nextIndex);
+              }}
               onVariableChange={handleVariableChange}
               onClearVariables={handleClearVariables}
               onCopyBlock={copyBlockWithToast}
@@ -534,9 +517,6 @@ export function PromptReader({
   onSelectSlug,
 }: PromptReaderProps) {
   const isDesktop = useIsDesktop();
-  const [viewMode, setViewMode] = useState<ReaderViewMode>(() =>
-    item ? getOriginLanguage(item) : "en",
-  );
   const [renderedItem, setRenderedItem] = useState<PromptItem | null>(item);
   const [closing, setClosing] = useState(false);
   const [prevItemSlug, setPrevItemSlug] = useState<string | null>(item?.slug ?? null);
@@ -546,7 +526,6 @@ export function PromptReader({
   if (prevItemSlug !== currentSlug) {
     setPrevItemSlug(currentSlug);
     if (item) {
-      setViewMode(getOriginLanguage(item));
       setRenderedItem(item);
       setClosing(false);
     }
@@ -630,9 +609,8 @@ export function PromptReader({
   }, [item, escapeDisabled, currentIndex, totalCount, onStep]);
 
   const activeDialogItem = item ?? renderedItem;
-  const isWideDialog = Boolean(
-    activeDialogItem && activeDialogItem.promptBlocks.length > 1 && viewMode === "bilingual",
-  );
+  const isWideDialog =
+    activeDialogItem !== null && hasBilingualBlocks(activeDialogItem.promptBlocks);
 
   if (!isDesktop) {
     return (
@@ -660,8 +638,6 @@ export function PromptReader({
                 currentIndex={currentIndex}
                 totalCount={totalCount}
                 navDirection={navDirection}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
                 onToggleBookmark={onToggleBookmark}
                 onSelectAuthor={onSelectAuthor}
                 onStep={onStep}
@@ -714,8 +690,6 @@ export function PromptReader({
             currentIndex={currentIndex}
             totalCount={totalCount}
             navDirection={navDirection}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
             onToggleBookmark={onToggleBookmark}
             onSelectAuthor={onSelectAuthor}
             onStep={onStep}

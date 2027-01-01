@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
 import { formatCopyToastMessage } from "../lib/easterEggs";
 import {
-  buildBilingualPairs,
   formatCompactCount,
   formatPopularityTitle,
   formatPublishDate,
@@ -14,19 +13,18 @@ import {
   getOriginLanguage,
   getPrimaryItemMeta,
   getPrimaryPopularity,
-  getProseExcerpt,
   hasBilingualBlocks,
   type SortOrder,
   splitTemplateSegments,
   type UiLang,
 } from "../lib/labels";
-import type { PromptItem, PromptLanguage } from "../types/prompt";
+import type { PromptIndexItem, PromptLanguage } from "../types/prompt";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { CopyMorphButton } from "./CopyMorphButton";
 import { PromptText } from "./PromptText";
 
 interface PromptCardProps {
-  item: PromptItem;
+  item: PromptIndexItem;
   index: number;
   animateInitial: boolean;
   uiLang: UiLang;
@@ -106,11 +104,8 @@ export const PromptCard = memo(function PromptCard({
       counterpartBlock ? splitTemplateSegments(counterpartBlock.content, EMPTY_VARIABLES) : [],
     [counterpartBlock],
   );
-  const variantPairCount = useMemo(
-    () => buildBilingualPairs(item.promptBlocks).length,
-    [item.promptBlocks],
-  );
-  const proseExcerpt = useMemo(() => getProseExcerpt(item.bodyMarkdown), [item.bodyMarkdown]);
+  const variantPairCount = item.variantPairCount;
+  const proseExcerpt = item.guideExcerpt ?? item.description;
 
   const bilingual = hasBilingualBlocks(item.promptBlocks);
   const variableCount = item.variables.length;

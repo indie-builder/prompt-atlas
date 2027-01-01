@@ -1,5 +1,14 @@
-import rawPrompts from "../data/prompts.json";
-import { type PromptItem, parsePromptDataset } from "../types/prompt";
+import rawPromptsIndex from "../data/prompts-index.json";
+import {
+  isPromptLanguage,
+  isPromptSection,
+  type PromptBlock,
+  type PromptDetailEntry,
+  type PromptDetailsMap,
+  type PromptIndexDataset,
+  type PromptIndexItem,
+  type PromptItem,
+} from "../types/prompt";
 import {
   formatDomainLabel,
   formatKindLabel,
@@ -10,11 +19,77 @@ import {
   type UiLang,
 } from "./labels";
 
-export const dataset = parsePromptDataset(rawPrompts);
+function normalizeBlock(block: {
+  id: string;
+  label: string;
+  language: string;
+  codeLanguage: string;
+  content: string;
+  variables: string[];
+}): PromptBlock {
+  return {
+    ...block,
+    language: isPromptLanguage(block.language) ? block.language : "en",
+  };
+}
 
-export const promptBySlug = new Map<string, PromptItem>(
+export const dataset: PromptIndexDataset = {
+  generatedAt: rawPromptsIndex.generatedAt,
+  counts: rawPromptsIndex.counts,
+  triggers: rawPromptsIndex.triggers,
+  domains: rawPromptsIndex.domains,
+  kinds: rawPromptsIndex.kinds,
+  items: rawPromptsIndex.items.map((item) => ({
+    ...item,
+    section: isPromptSection(item.section) ? item.section : "patterns",
+    promptBlocks: item.promptBlocks.map(normalizeBlock),
+  })),
+};
+
+export const promptBySlug = new Map<string, PromptIndexItem>(
   dataset.items.map((item) => [item.slug, item]),
 );
+
+let detailsPromise: Promise<PromptDetailsMap> | null = null;
+let cachedDetails: PromptDetailsMap | null = null;
+
+export function getCachedPromptDetails(): PromptDetailsMap | null {
+  return cachedDetails;
+}
+
+export function loadPromptDetails(): Promise<PromptDetailsMap> {
+  if (!detailsPromise) {
+    detailsPromise = import("../data/prompts-details.json").then((mod) => {
+      const normalized: PromptDetailsMap = {};
+      for (const [slug, entry] of Object.entries(mod.default)) {
+        normalized[slug] = {
+          bodyMarkdown: entry.bodyMarkdown,
+          promptBlocks: entry.promptBlocks.map(normalizeBlock),
+        };
+      }
+      cachedDetails = normalized;
+      return normalized;
+    });
+  }
+  return detailsPromise;
+}
+
+export function mergePromptDetail(
+  indexItem: PromptIndexItem,
+  detail: PromptDetailEntry | null,
+): PromptItem {
+  if (!detail) {
+    return {
+      ...indexItem,
+      bodyMarkdown: indexItem.guideExcerpt ?? "",
+    };
+  }
+  return {
+    ...indexItem,
+    bodyMarkdown: detail.bodyMarkdown,
+    promptBlocks: detail.promptBlocks,
+  };
+}
 
 export interface AuthorProfile {
   handle: string;
@@ -40,7 +115,7 @@ interface AuthorAccumulator {
   latestTime: number;
 }
 
-function buildAuthorDirectory(items: readonly PromptItem[]): {
+function buildAuthorDirectory(items: readonly PromptIndexItem[]): {
   ordered: AuthorProfile[];
   byHandle: Map<string, AuthorProfile>;
   byLowerHandle: Map<string, AuthorProfile>;
@@ -162,38 +237,38 @@ const QUICK_START_SLUGS: readonly string[] = [
   "ai-coding-prompt-playbook",
 ];
 
-export const quickStartItems: PromptItem[] = QUICK_START_SLUGS.map((slug) =>
+export const quickStartItems: PromptIndexItem[] = QUICK_START_SLUGS.map((slug) =>
   promptBySlug.get(slug),
-).filter((item): item is PromptItem => item !== undefined);
+).filter((item): item is PromptIndexItem => item !== undefined);
 
 function publishedTimeValue(iso: string): number {
   const parsed = Date.parse(iso);
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-function maxBookmarks(item: PromptItem): number {
+function maxBookmarks(item: PromptIndexItem): number {
   return item.sources.reduce((best, source) => Math.max(best, source.bookmarkCount), 0);
 }
 
-function maxLikes(item: PromptItem): number {
+function maxLikes(item: PromptIndexItem): number {
   return item.sources.reduce((best, source) => Math.max(best, source.likeCount), 0);
 }
 
-function popularityScore(item: PromptItem): number {
+function popularityScore(item: PromptIndexItem): number {
   return maxBookmarks(item) + maxLikes(item) * 0.5;
 }
 
-function compareByTitle(a: PromptItem, b: PromptItem, lang: UiLang): number {
+function compareByTitle(a: PromptIndexItem, b: PromptIndexItem, lang: UiLang): number {
   const leftTitle = lang === "en" && a.titleEn.length > 0 ? a.titleEn : a.title;
   const rightTitle = lang === "en" && b.titleEn.length > 0 ? b.titleEn : b.title;
   return leftTitle.localeCompare(rightTitle, lang === "zh" ? "zh-CN" : "en");
 }
 
 export function sortPrompts(
-  items: readonly PromptItem[],
+  items: readonly PromptIndexItem[],
   sort: SortOrder,
   lang: UiLang = "zh",
-): PromptItem[] {
+): PromptIndexItem[] {
   return [...items].sort((a, b) => {
     if (sort === "bookmarks") {
       const bmDiff = maxBookmarks(b) - maxBookmarks(a);
@@ -230,11 +305,11 @@ export function sortPrompts(
 }
 
 export function filterPrompts(
-  items: readonly PromptItem[],
+  items: readonly PromptIndexItem[],
   trigger: string,
   domain: string,
   author = "all",
-): PromptItem[] {
+): PromptIndexItem[] {
   const authorLower = author === "all" ? null : author.toLowerCase();
   return items.filter((item) => {
     const matchesTrigger =
@@ -258,10 +333,10 @@ interface SearchDoc {
   metaLower: string;
   descLower: string;
   blocksLower: string;
-  bodyLower: string;
+  contextLower: string;
 }
 
-function buildSearchDoc(item: PromptItem): SearchDoc {
+function buildSearchDoc(item: PromptIndexItem): SearchDoc {
   return {
     titleLower: `${item.title} ${item.titleEn}`.toLowerCase(),
     aliasLower: item.aliases.join(" ").toLowerCase(),
@@ -284,7 +359,7 @@ function buildSearchDoc(item: PromptItem): SearchDoc {
       .flatMap((block) => [block.label, block.content])
       .join(" ")
       .toLowerCase(),
-    bodyLower: item.bodyMarkdown.toLowerCase(),
+    contextLower: `${item.triggerScene ?? ""} ${item.guideExcerpt ?? ""}`.toLowerCase(),
   };
 }
 
@@ -292,7 +367,7 @@ const searchIndex = new Map<string, SearchDoc>(
   dataset.items.map((item) => [item.slug, buildSearchDoc(item)]),
 );
 
-function scorePromptMatch(item: PromptItem, tokens: readonly string[]): number {
+function scorePromptMatch(item: PromptIndexItem, tokens: readonly string[]): number {
   const doc = searchIndex.get(item.slug) ?? buildSearchDoc(item);
   let score = 0;
   for (const token of tokens) {
@@ -306,7 +381,7 @@ function scorePromptMatch(item: PromptItem, tokens: readonly string[]): number {
       score += 4;
     } else if (doc.blocksLower.includes(token)) {
       score += 2;
-    } else if (doc.bodyLower.includes(token)) {
+    } else if (doc.contextLower.includes(token)) {
       score += 1;
     } else {
       return 0;
@@ -316,10 +391,10 @@ function scorePromptMatch(item: PromptItem, tokens: readonly string[]): number {
 }
 
 export function searchPrompts(
-  items: readonly PromptItem[],
+  items: readonly PromptIndexItem[],
   query: string,
   lang: UiLang = "zh",
-): PromptItem[] {
+): PromptIndexItem[] {
   const tokens = query
     .trim()
     .toLowerCase()
