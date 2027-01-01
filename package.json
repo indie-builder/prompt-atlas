@@ -10,7 +10,7 @@
     "publish:content": "bun scripts/publish-content.ts",
     "dev": "bun scripts/dev.ts",
     "typecheck": "bun check --no-script && bun check --no-script -p tsconfig.scripts.json",
-    "lint": "bun lint --no-script --max-warnings 0 src scripts",
+    "lint": "bun lint --no-script --type-aware --max-warnings 0 src && bun lint --no-script --max-warnings 0 scripts",
     "fmt": "bun fmt --no-script src/App.tsx src/main.tsx src/env.d.ts src/components src/lib src/styles src/types scripts",
     "fmt:check": "bun fmt --no-script --check src/App.tsx src/main.tsx src/env.d.ts src/components src/lib src/styles src/types scripts",
     "check": "bun run typecheck && bun run lint && bun run fmt:check && bun scripts/check.ts",

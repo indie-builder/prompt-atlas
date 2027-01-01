@@ -3,6 +3,74 @@ import { relative, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
 const ENTRY_SCRIPT_TAG = '<script type="module" src="/src/main.tsx"></script>';
+const INLINE_SCRIPT_REGEX = /<script>([\s\S]*?)<\/script>/;
+const CSP_HASH_REGEX = /'sha256-([A-Za-z0-9+/=]+)'/;
+const REQUIRED_STATIC_FILES = [
+  "favicon.svg",
+  "og-image.png",
+  "manifest.webmanifest",
+  "sitemap.xml",
+  "robots.txt",
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function readExpectedCspHash(): Promise<string | null> {
+  const raw: unknown = JSON.parse(await Bun.file(resolve(ROOT, "vercel.json")).text());
+  if (!isRecord(raw) || !Array.isArray(raw.headers)) return null;
+  for (const rule of raw.headers) {
+    if (!isRecord(rule) || !Array.isArray(rule.headers)) continue;
+    for (const header of rule.headers) {
+      if (
+        isRecord(header) &&
+        header.key === "Content-Security-Policy" &&
+        typeof header.value === "string"
+      ) {
+        return header.value.match(CSP_HASH_REGEX)?.[1] ?? null;
+      }
+    }
+  }
+  return null;
+}
+
+async function verifyBuiltOutput(
+  outDir: string,
+  builtHtml: string,
+  assetWebPaths: readonly string[],
+): Promise<void> {
+  if (builtHtml.includes("/src/main.tsx")) {
+    throw new Error("Built index.html still references /src/main.tsx");
+  }
+  const inlineBody = builtHtml.match(INLINE_SCRIPT_REGEX)?.[1];
+  if (!inlineBody) {
+    throw new Error("Built index.html is missing inline boot script");
+  }
+  const actualHash = new Bun.CryptoHasher("sha256").update(inlineBody).digest("base64");
+  const expectedHash = await readExpectedCspHash();
+  if (expectedHash && actualHash !== expectedHash) {
+    throw new Error(
+      `Built index.html CSP hash mismatch: expected ${expectedHash}, got ${actualHash}`,
+    );
+  }
+  await Promise.all(
+    assetWebPaths.map(async (webPath) => {
+      const file = Bun.file(resolve(outDir, webPath.slice(1)));
+      if (!(await file.exists()) || file.size === 0) {
+        throw new Error(`Missing or empty built asset: ${webPath}`);
+      }
+    }),
+  );
+  await Promise.all(
+    REQUIRED_STATIC_FILES.map(async (relPath) => {
+      const file = Bun.file(resolve(outDir, relPath));
+      if (!(await file.exists()) || file.size === 0) {
+        throw new Error(`Missing required static asset in build output: ${relPath}`);
+      }
+    }),
+  );
+}
 
 export interface BuildWebOptions {
   outDir: string;
@@ -86,6 +154,7 @@ export async function buildWeb({ outDir, minify }: BuildWebOptions): Promise<Bui
     .replace(ENTRY_SCRIPT_TAG, `<script type="module" crossorigin src="${entrySrc}"></script>`);
 
   await Bun.write(resolve(outDir, "index.html"), builtHtml);
+  await verifyBuiltOutput(outDir, builtHtml, [entrySrc, ...cssFiles]);
 
   const assets = result.outputs
     .map((output) => ({

@@ -1,7 +1,14 @@
 [lint]
 
 [lint.rules]
+"eqeqeq" = "error"
+"no-var" = "error"
+"react/rules-of-hooks" = "error"
+"react/exhaustive-deps" = "error"
 "@typescript-eslint/no-explicit-any" = "error"
+"@typescript-eslint/no-floating-promises" = "error"
+"@typescript-eslint/no-misused-promises" = "error"
+"@typescript-eslint/no-unused-vars" = "error"
 
 [fmt]
 printWidth = 100
