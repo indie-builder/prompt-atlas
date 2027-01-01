@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
 import {
+  formatPublishDate,
+  formatPublishDateTitle,
   getItemDescription,
   getItemTitle,
   getOriginLanguage,
@@ -70,6 +72,8 @@ export function PromptCard({
   const variableCount = item.variables.length;
   const primarySource = item.sources[0];
   const primaryMeta = getPrimaryItemMeta(item, effectiveLang);
+  const publishDate = formatPublishDate(item.publishedAt);
+  const publishDateTitle = formatPublishDateTitle(item.publishedAt, effectiveLang);
   const staggerBucket = Math.min(index, 5);
 
   const inlineToggleLabel =
@@ -298,6 +302,15 @@ export function PromptCard({
 
       <div className="card-footer">
         <div className="card-footer-meta">
+          {publishDate && (
+            <time
+              className="card-meta-date tabular-nums"
+              dateTime={item.publishedAt}
+              title={publishDateTitle}
+            >
+              {publishDate}
+            </time>
+          )}
           <span className="tabular-nums">{primaryMeta}</span>
           {variableCount > 0 && (
             <span className="tabular-nums">

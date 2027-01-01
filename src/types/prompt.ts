@@ -22,6 +22,8 @@ export interface PromptSource {
   authorHandle: string;
   authorName: string;
   xUrl: string;
+  publishedAt: string;
+  capturedAt: string;
   likeCount: number;
   bookmarkCount: number;
 }
@@ -38,6 +40,8 @@ export interface PromptItem {
   triggers: string[];
   domains: string[];
   kinds: string[];
+  publishedAt: string;
+  syncedAt: string;
   updated: string;
   staleAfter: string | null;
   triggerScene: string | null;
@@ -153,6 +157,8 @@ function parsePromptSource(raw: unknown): PromptSource {
     authorHandle: expectString(raw, "authorHandle"),
     authorName: expectString(raw, "authorName"),
     xUrl: expectString(raw, "xUrl"),
+    publishedAt: expectString(raw, "publishedAt"),
+    capturedAt: expectString(raw, "capturedAt"),
     likeCount: expectNumber(raw, "likeCount"),
     bookmarkCount: expectNumber(raw, "bookmarkCount"),
   };
@@ -184,6 +190,8 @@ function parsePromptItem(raw: unknown): PromptItem {
     triggers: expectStringList(raw, "triggers"),
     domains: expectStringList(raw, "domains"),
     kinds: expectStringList(raw, "kinds"),
+    publishedAt: expectString(raw, "publishedAt"),
+    syncedAt: expectString(raw, "syncedAt"),
     updated: expectString(raw, "updated"),
     staleAfter: expectNullableString(raw, "staleAfter"),
     triggerScene: expectNullableString(raw, "triggerScene"),

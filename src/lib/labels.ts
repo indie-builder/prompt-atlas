@@ -2,6 +2,41 @@ import type { PromptBlock, PromptItem, PromptLanguage } from "../types/prompt";
 
 export type UiLang = PromptLanguage;
 
+export type SortOrder = "newest" | "oldest" | "popular";
+
+export const SORT_OPTIONS: readonly SortOrder[] = ["newest", "oldest", "popular"];
+
+export function isSortOrder(value: string | null): value is SortOrder {
+  return value === "newest" || value === "oldest" || value === "popular";
+}
+
+const SORT_LABELS_ZH: Readonly<Record<SortOrder, string>> = {
+  newest: "最新优先",
+  oldest: "最早优先",
+  popular: "热度优先",
+};
+
+const SORT_LABELS_EN: Readonly<Record<SortOrder, string>> = {
+  newest: "Newest",
+  oldest: "Oldest",
+  popular: "Most saved",
+};
+
+export function formatSortLabel(sort: SortOrder, lang: UiLang = "zh"): string {
+  return lang === "en" ? SORT_LABELS_EN[sort] : SORT_LABELS_ZH[sort];
+}
+
+export function formatPublishDate(iso: string): string {
+  const datePart = iso.slice(0, 10);
+  return datePart.length === 10 ? datePart.replaceAll("-", ".") : "";
+}
+
+export function formatPublishDateTitle(iso: string, lang: UiLang = "zh"): string {
+  const datePart = iso.slice(0, 10);
+  if (datePart.length !== 10) return "";
+  return lang === "en" ? `Published ${datePart}` : `原帖发布于 ${datePart}`;
+}
+
 export const GUIDES_FILTER = "guides";
 
 export const TRIGGER_ORDER: readonly string[] = [

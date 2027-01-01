@@ -9,6 +9,8 @@ import {
   buildBilingualPairs,
   extractExtraPatternMarkdown,
   formatDomainLabel,
+  formatPublishDate,
+  formatPublishDateTitle,
   formatSectionLabel,
   formatTriggerLabel,
   formatVariableLabel,
@@ -236,6 +238,12 @@ function PromptReaderContent({
   const counterpartDomainLabels = item.domains.map((domain) =>
     formatDomainLabel(domain, headerCounterpartLang),
   );
+  const publishDate = formatPublishDate(item.publishedAt);
+  const publishDateTitle = formatPublishDateTitle(item.publishedAt, headerLang);
+  const counterpartPublishDateTitle = formatPublishDateTitle(
+    item.publishedAt,
+    headerCounterpartLang,
+  );
 
   const headerToggleLabel =
     headerLang === "zh"
@@ -433,6 +441,15 @@ function PromptReaderContent({
             <p className="reader-description">{displayDescription}</p>
           )}
           <div className="reader-meta-row">
+            {publishDate && (
+              <time
+                className="reader-meta-date tabular-nums"
+                dateTime={item.publishedAt}
+                title={publishDateTitle}
+              >
+                {publishDate}
+              </time>
+            )}
             {triggerLabels.length > 0 ? (
               triggerLabels.map((label) => <span key={`t-${label}`}>{label}</span>)
             ) : (
@@ -487,6 +504,15 @@ function PromptReaderContent({
                 <div className="reader-popover-title">{counterpartTitle}</div>
                 <p className="reader-popover-desc">{counterpartDescription}</p>
                 <div className="reader-popover-meta">
+                  {publishDate && (
+                    <time
+                      className="reader-meta-date tabular-nums"
+                      dateTime={item.publishedAt}
+                      title={counterpartPublishDateTitle}
+                    >
+                      {publishDate}
+                    </time>
+                  )}
                   {counterpartTriggerLabels.length > 0 ? (
                     counterpartTriggerLabels.map((label) => (
                       <span key={`ct-${label}`}>{label}</span>
@@ -851,19 +877,32 @@ function PromptReaderContent({
                   {uiLang === "en" ? "Source" : "原始出处"}
                 </h3>
                 <div className="sources-list">
-                  {item.sources.map((source) => (
-                    <a
-                      key={source.id}
-                      href={source.xUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="source-link"
-                    >
-                      <span className="source-handle">@{source.authorHandle}</span>
-                      <span>{source.authorName}</span>
-                      <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden="true" />
-                    </a>
-                  ))}
+                  {item.sources.map((source) => {
+                    const sourceDate = formatPublishDate(source.publishedAt);
+                    const sourceDateTitle = formatPublishDateTitle(source.publishedAt, uiLang);
+                    return (
+                      <a
+                        key={source.id}
+                        href={source.xUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="source-link"
+                      >
+                        <span className="source-handle">@{source.authorHandle}</span>
+                        <span className="source-author-name">{source.authorName}</span>
+                        {sourceDate && (
+                          <time
+                            className="source-date tabular-nums"
+                            dateTime={source.publishedAt}
+                            title={sourceDateTitle}
+                          >
+                            {sourceDate}
+                          </time>
+                        )}
+                        <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden="true" />
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             )}

@@ -13,11 +13,16 @@ import {
   orderedDomains,
   orderedTriggers,
   promptBySlug,
+  sortPrompts,
 } from "./lib/dataset";
 import {
   formatDomainLabel,
+  formatSortLabel,
   formatTriggerLabel,
   GUIDES_FILTER,
+  isSortOrder,
+  SORT_OPTIONS,
+  type SortOrder,
   type UiLang,
 } from "./lib/labels";
 
@@ -26,6 +31,7 @@ type ThemeMode = "light" | "dark";
 interface UrlState {
   trigger: string;
   domain: string;
+  sort: SortOrder;
   slug: string | null;
 }
 
@@ -53,11 +59,12 @@ function isValidDomain(value: string | null): value is string {
 
 function readUrlState(): UrlState {
   if (typeof window === "undefined") {
-    return { trigger: "all", domain: "all", slug: null };
+    return { trigger: "all", domain: "all", sort: "newest", slug: null };
   }
   const params = new URLSearchParams(window.location.search);
   const rawTrigger = params.get("trigger");
   const rawDomain = params.get("domain");
+  const rawSort = params.get("sort");
   const queryPrompt = params.get("prompt");
   const hashPrompt = window.location.hash.startsWith("#prompt=")
     ? decodeURIComponent(window.location.hash.slice("#prompt=".length))
@@ -67,6 +74,7 @@ function readUrlState(): UrlState {
   return {
     trigger: isValidTrigger(rawTrigger) ? rawTrigger : "all",
     domain: isValidDomain(rawDomain) ? rawDomain : "all",
+    sort: isSortOrder(rawSort) ? rawSort : "newest",
     slug: candidateSlug && promptBySlug.has(candidateSlug) ? candidateSlug : null,
   };
 }
@@ -75,6 +83,7 @@ function buildUrl(state: UrlState): string {
   const params = new URLSearchParams();
   if (state.trigger !== "all") params.set("trigger", state.trigger);
   if (state.domain !== "all") params.set("domain", state.domain);
+  if (state.sort !== "newest") params.set("sort", state.sort);
   if (state.slug) params.set("prompt", state.slug);
   const query = params.toString();
   return query ? `${window.location.pathname}?${query}` : window.location.pathname;
@@ -120,6 +129,7 @@ export function App() {
   const initialUrl = useMemo(() => readUrlState(), []);
   const [activeTrigger, setActiveTrigger] = useState<string>(initialUrl.trigger);
   const [activeDomain, setActiveDomain] = useState<string>(initialUrl.domain);
+  const [activeSort, setActiveSort] = useState<SortOrder>(initialUrl.sort);
   const [activeSlug, setActiveSlug] = useState<string | null>(initialUrl.slug);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
@@ -134,13 +144,19 @@ export function App() {
   const tooltipWarmUntilRef = useRef<number>(0);
 
   const filteredItems = useMemo(
-    () => filterPrompts(dataset.items, activeTrigger, activeDomain),
-    [activeTrigger, activeDomain],
+    () =>
+      sortPrompts(
+        filterPrompts(dataset.items, activeTrigger, activeDomain),
+        activeSort,
+        uiLang,
+      ),
+    [activeTrigger, activeDomain, activeSort, uiLang],
   );
 
   const sortedDomains = useMemo(() => getOrderedDomains(uiLang), [uiLang]);
   const activeItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
-  const hasActiveFilters = activeTrigger !== "all" || activeDomain !== "all";
+  const hasActiveFilters =
+    activeTrigger !== "all" || activeDomain !== "all" || activeSort !== "newest";
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -162,6 +178,7 @@ export function App() {
       const next = readUrlState();
       setActiveTrigger(next.trigger);
       setActiveDomain(next.domain);
+      setActiveSort(next.sort);
       setActiveSlug(next.slug);
       setAnimateInitialCards(false);
     }
@@ -182,8 +199,8 @@ export function App() {
     });
   }, []);
 
-  const showTriggerTooltip = useCallback(
-    (trigger: string, target: HTMLElement, immediate: boolean) => {
+  const showFloatingTooltip = useCallback(
+    (id: string, text: string, target: HTMLElement, immediate: boolean) => {
       if (tooltipOpenTimerRef.current !== null) {
         window.clearTimeout(tooltipOpenTimerRef.current);
         tooltipOpenTimerRef.current = null;
@@ -191,21 +208,28 @@ export function App() {
       const rect = target.getBoundingClientRect();
       const clampedX = Math.max(48, Math.min(window.innerWidth - 48, rect.left + rect.width / 2));
       const y = rect.bottom + 8;
-      const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-      const text = formatTriggerLabel(trigger, counterpartLang);
       const isWarm =
         immediate || performance.now() < tooltipWarmUntilRef.current || triggerTooltip !== null;
 
       if (isWarm) {
-        setTriggerTooltip({ id: trigger, text, x: clampedX, y, instant: true });
+        setTriggerTooltip({ id, text, x: clampedX, y, instant: true });
         return;
       }
       tooltipOpenTimerRef.current = window.setTimeout(() => {
-        setTriggerTooltip({ id: trigger, text, x: clampedX, y, instant: false });
+        setTriggerTooltip({ id, text, x: clampedX, y, instant: false });
         tooltipOpenTimerRef.current = null;
       }, 120);
     },
-    [uiLang, triggerTooltip],
+    [triggerTooltip],
+  );
+
+  const showTriggerTooltip = useCallback(
+    (trigger: string, target: HTMLElement, immediate: boolean) => {
+      const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+      const text = formatTriggerLabel(trigger, counterpartLang);
+      showFloatingTooltip(trigger, text, target, immediate);
+    },
+    [uiLang, showFloatingTooltip],
   );
 
   useEffect(() => {
@@ -267,19 +291,29 @@ export function App() {
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, [paletteOpen, openPalette, closePalette]);
 
-  function updateFilters(nextTrigger: string, nextDomain: string) {
+  function updateFilters(
+    nextTrigger: string,
+    nextDomain: string,
+    nextSort: SortOrder = activeSort,
+  ) {
     setAnimateInitialCards(false);
     setActiveTrigger(nextTrigger);
     setActiveDomain(nextDomain);
+    setActiveSort(nextSort);
     window.history.replaceState(
       null,
       "",
-      buildUrl({ trigger: nextTrigger, domain: nextDomain, slug: activeSlug }),
+      buildUrl({
+        trigger: nextTrigger,
+        domain: nextDomain,
+        sort: nextSort,
+        slug: activeSlug,
+      }),
     );
   }
 
   function handleResetFilters() {
-    updateFilters("all", "all");
+    updateFilters("all", "all", "newest");
   }
 
   function handleOpenPrompt(slug: string, triggerEl: HTMLElement | null) {
@@ -292,7 +326,12 @@ export function App() {
     window.history.pushState(
       null,
       "",
-      buildUrl({ trigger: activeTrigger, domain: activeDomain, slug }),
+      buildUrl({
+        trigger: activeTrigger,
+        domain: activeDomain,
+        sort: activeSort,
+        slug,
+      }),
     );
   }
 
@@ -301,14 +340,19 @@ export function App() {
     window.history.pushState(
       null,
       "",
-      buildUrl({ trigger: activeTrigger, domain: activeDomain, slug: null }),
+      buildUrl({
+        trigger: activeTrigger,
+        domain: activeDomain,
+        sort: activeSort,
+        slug: null,
+      }),
     );
     const target = readerReturnFocusRef.current;
     readerReturnFocusRef.current = null;
     if (target && target.isConnected) {
       window.requestAnimationFrame(() => target.focus());
     }
-  }, [activeTrigger, activeDomain]);
+  }, [activeTrigger, activeDomain, activeSort]);
 
   const handleSelectFromReader = useCallback(
     (slug: string) => {
@@ -317,10 +361,15 @@ export function App() {
       window.history.pushState(
         null,
         "",
-        buildUrl({ trigger: activeTrigger, domain: activeDomain, slug }),
+        buildUrl({
+          trigger: activeTrigger,
+          domain: activeDomain,
+          sort: activeSort,
+          slug,
+        }),
       );
     },
-    [activeTrigger, activeDomain],
+    [activeTrigger, activeDomain, activeSort],
   );
 
   const handleSelectFromPalette = useCallback(
@@ -333,10 +382,15 @@ export function App() {
       window.history.pushState(
         null,
         "",
-        buildUrl({ trigger: activeTrigger, domain: activeDomain, slug }),
+        buildUrl({
+          trigger: activeTrigger,
+          domain: activeDomain,
+          sort: activeSort,
+          slug,
+        }),
       );
     },
-    [activeTrigger, activeDomain],
+    [activeTrigger, activeDomain, activeSort],
   );
 
   function handleToggleTheme() {
@@ -593,7 +647,7 @@ export function App() {
                     className="domain-select"
                     value={activeDomain}
                     onChange={(event) =>
-                      updateFilters(activeTrigger, event.target.value)
+                      updateFilters(activeTrigger, event.target.value, activeSort)
                     }
                   >
                     <option value="all">
@@ -602,6 +656,62 @@ export function App() {
                     {sortedDomains.map((domain) => (
                       <option key={domain} value={domain}>
                         {formatDomainLabel(domain, uiLang)}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={14}
+                    strokeWidth={1.8}
+                    className="domain-select-chevron"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div className="sort-select-wrap">
+                  <label htmlFor="sort-filter" className="sr-only">
+                    {uiLang === "en" ? "Sort prompts" : "排序方式"}
+                  </label>
+                  <select
+                    id="sort-filter"
+                    className="domain-select sort-select"
+                    value={activeSort}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") {
+                        const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+                        showFloatingTooltip(
+                          `sort-${activeSort}`,
+                          formatSortLabel(activeSort, counterpartLang),
+                          event.currentTarget,
+                          false,
+                        );
+                      }
+                    }}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType === "mouse") hideTriggerTooltip();
+                    }}
+                    onFocus={(event) => {
+                      if (event.currentTarget.matches(":focus-visible")) {
+                        const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+                        showFloatingTooltip(
+                          `sort-${activeSort}`,
+                          formatSortLabel(activeSort, counterpartLang),
+                          event.currentTarget,
+                          true,
+                        );
+                      }
+                    }}
+                    onBlur={hideTriggerTooltip}
+                    onChange={(event) => {
+                      hideTriggerTooltip();
+                      const nextSort = event.target.value;
+                      if (isSortOrder(nextSort)) {
+                        updateFilters(activeTrigger, activeDomain, nextSort);
+                      }
+                    }}
+                  >
+                    {SORT_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {formatSortLabel(option, uiLang)}
                       </option>
                     ))}
                   </select>

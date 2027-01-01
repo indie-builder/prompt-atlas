@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T05:30:24.371Z",
+  "generatedAt": "2027-01-01T06:17:58.929Z",
   "counts": {
     "patterns": 19,
     "concepts": 2,
@@ -41,210 +41,81 @@
   ],
   "items": [
     {
-      "slug": "agent-harness-environment-audit",
-      "id": "patterns/agent-harness-environment-audit",
+      "slug": "high-conviction-decision-audit",
+      "id": "patterns/high-conviction-decision-audit",
       "section": "patterns",
-      "title": "Agent 工程环境八维体检提示词",
-      "titleEn": "Agent Harness Environment Audit Prompt",
-      "description": "覆盖架构、静态分析、测试、形式化验证、运行时不变式、反馈速度、规则指令与历史故障的只读仓库体检提示词，输出按优先级排序的改造路线图。",
-      "descriptionEn": "Eight-pillar read-only repository audit prompt that produces a prioritized roadmap to make a codebase harder for AI agents to break.",
+      "title": "高确信度方案拷问提示词",
+      "titleEn": "High-Conviction Decision Audit Prompt",
+      "description": "两句话高确信度压力测试，迫使 AI 放弃各打五十大板的客套选项清单，诚实排序推荐并主动撤回心里没底的方案。",
+      "descriptionEn": "Two-line conviction check that forces an AI model to abandon polite option lists, rank recommendations honestly, and retract weak choices.",
       "aliases": [
-        "Agent Harness Environment Audit Prompt",
-        "codebase harness audit",
-        "agent environment audit",
-        "代码库工程环境体检"
+        "High-Conviction Decision Audit Prompt",
+        "high conviction prompt",
+        "risk your life prompt",
+        "拿命担保提示词",
+        "高确信度审查"
       ],
       "triggers": [
-        "on-periodic-audit"
-      ],
-      "domains": [
-        "agent-harness",
-        "architecture",
-        "testing-ci"
-      ],
-      "kinds": [
-        "skill-candidate"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "在活跃代码库进入大规模自主 Agent 协作前定期执行，只读审查模块边界、静态检查、测试深度、形式化约束、运行时不变式、反馈循环速度、Agent 指令与历史故障，先产出路线图而不直接改代码。",
-      "promptBlocks": [
-        {
-          "id": "agent-harness-environment-audit-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Study this entire codebase and determine how we can make it harder for AI agents to introduce mistakes.\n\n1. Codebase architecture: look for unclear module boundaries, weak type systems, duplicate implementations, and legacy code agents could mistake for the right pattern.\n2. Static analysis: find opportunities to enforce architectural rules, dependency boundaries, and coding conventions through automated checks.\n3. Testing: identify behaviors lacking coverage, tests giving false confidence, and areas needing integration, property-based, differential, or mutation testing.\n4. Formal verification: identify critical logic suited for model checking, proofs, or explicit contracts (such as TLA+, Lean, Z3).\n5. Runtime correctness: find assumptions to enforce through assertions, invariants, deterministic simulation, and runtime verification.\n6. Feedback loops: audit CI, build reproducibility, sandboxing, and test execution times to shorten error discovery time.\n7. Agent instructions: determine which rules, skills, and prompts can be enforced programmatically versus requiring model judgment with evals.\n8. Historical failures: study previous bugs and regressions to see which techniques above would have prevented them.\n\nFor every recommendation: reference relevant files, explain the problem it solves, recommend specific tools or techniques, estimate effort, and define verification. Finish with a prioritized implementation roadmap based on reliability, token efficiency, and engineering effort. Do not change any code until I have reviewed the findings.",
-          "variables": []
-        },
-        {
-          "id": "agent-harness-environment-audit-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "请通读整个代码库，分析我们可以如何让 AI Agent 更难引入低级错误与隐蔽缺陷。请严格围绕以下 8 个维度展开只读审查：\n\n1. 代码库架构：排查不清晰的模块边界、薄弱的类型系统、重复实现，以及可能误导 Agent 效仿的遗留旧模式。\n2. 静态分析：找出可以通过自动化检查（Lint、类型检查、依赖边界规则）强制落地的架构约束与编码规范。\n3. 测试覆盖：识别缺乏保护的关键行为、制造虚假安全感的脆弱测试，以及适合补齐集成测试、属性测试（Property-Based）、差分测试或变异测试的区域。\n4. 形式化验证：识别适合引入模型检验、数学证明或显式契约（如 TLA+、Lean、Z3）的核心逻辑。\n5. 运行时正确性：梳理应通过断言、不变式、确定性仿真与运行时校验来兜底的隐含假设。\n6. 反馈循环：审查 CI 流程、构建可复现性、沙箱隔离和测试耗时，缩短从写错代码到发现错误的时间。\n7. Agent 指令：逐条区分现有规则、Skills 与提示词中，哪些可以转为确定性程序约束，哪些确实需要模型判断并配套评测（Evals）。\n8. 历史故障：回看以往的 Bug 与线上回归，分析上述哪些工程手段原本可以直接拦截它们。\n\n每条建议都必须：引用具体文件路径、说明解决什么问题、推荐明确的工具或技术方案、评估工作量并给出验证方式。最后按“可靠性收益、Token 效率与工程成本”输出一份分优先级的实施路线图。在我审阅结论之前，不要修改任何代码。",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n在活跃代码库进入大规模自主 Agent 协作前定期执行，只读审查模块边界、静态检查、测试深度、形式化约束、运行时不变式、反馈循环速度、Agent 指令与历史故障，先产出路线图而不直接改代码。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nStudy this entire codebase and determine how we can make it harder for AI agents to introduce mistakes.\n\n1. Codebase architecture: look for unclear module boundaries, weak type systems, duplicate implementations, and legacy code agents could mistake for the right pattern.\n2. Static analysis: find opportunities to enforce architectural rules, dependency boundaries, and coding conventions through automated checks.\n3. Testing: identify behaviors lacking coverage, tests giving false confidence, and areas needing integration, property-based, differential, or mutation testing.\n4. Formal verification: identify critical logic suited for model checking, proofs, or explicit contracts (such as TLA+, Lean, Z3).\n5. Runtime correctness: find assumptions to enforce through assertions, invariants, deterministic simulation, and runtime verification.\n6. Feedback loops: audit CI, build reproducibility, sandboxing, and test execution times to shorten error discovery time.\n7. Agent instructions: determine which rules, skills, and prompts can be enforced programmatically versus requiring model judgment with evals.\n8. Historical failures: study previous bugs and regressions to see which techniques above would have prevented them.\n\nFor every recommendation: reference relevant files, explain the problem it solves, recommend specific tools or techniques, estimate effort, and define verification. Finish with a prioritized implementation roadmap based on reliability, token efficiency, and engineering effort. Do not change any code until I have reviewed the findings.\n```\n\n中文对照：\n\n```text\n请通读整个代码库，分析我们可以如何让 AI Agent 更难引入低级错误与隐蔽缺陷。请严格围绕以下 8 个维度展开只读审查：\n\n1. 代码库架构：排查不清晰的模块边界、薄弱的类型系统、重复实现，以及可能误导 Agent 效仿的遗留旧模式。\n2. 静态分析：找出可以通过自动化检查（Lint、类型检查、依赖边界规则）强制落地的架构约束与编码规范。\n3. 测试覆盖：识别缺乏保护的关键行为、制造虚假安全感的脆弱测试，以及适合补齐集成测试、属性测试（Property-Based）、差分测试或变异测试的区域。\n4. 形式化验证：识别适合引入模型检验、数学证明或显式契约（如 TLA+、Lean、Z3）的核心逻辑。\n5. 运行时正确性：梳理应通过断言、不变式、确定性仿真与运行时校验来兜底的隐含假设。\n6. 反馈循环：审查 CI 流程、构建可复现性、沙箱隔离和测试耗时，缩短从写错代码到发现错误的时间。\n7. Agent 指令：逐条区分现有规则、Skills 与提示词中，哪些可以转为确定性程序约束，哪些确实需要模型判断并配套评测（Evals）。\n8. 历史故障：回看以往的 Bug 与线上回归，分析上述哪些工程手段原本可以直接拦截它们。\n\n每条建议都必须：引用具体文件路径、说明解决什么问题、推荐明确的工具或技术方案、评估工作量并给出验证方式。最后按“可靠性收益、Token 效率与工程成本”输出一份分优先级的实施路线图。在我审阅结论之前，不要修改任何代码。\n```\n\n## 相关笔记\n\n- 规则文档瘦身：[无废话规则文档消融瘦身提示词](?prompt=no-prose-ablation-audit)\n- 回归门禁建设：[历史 Bug 转 CI 回归门禁提示词](?prompt=regression-history-to-ci-guardrails)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "no-prose-ablation-audit",
-        "regression-history-to-ci-guardrails",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "layton-harness-audit-tweet",
-          "title": "@Layton_Gott 分享的八维 Agent 工程环境体检提示词",
-          "authorHandle": "Layton_Gott",
-          "authorName": "Layton Gott",
-          "xUrl": "https://x.com/Layton_Gott/status/2130120800783266017",
-          "likeCount": 1295,
-          "bookmarkCount": 2937
-        }
-      ]
-    },
-    {
-      "slug": "ambition-and-simplicity-bar",
-      "id": "patterns/ambition-and-simplicity-bar",
-      "section": "patterns",
-      "title": "十倍高标准与极简设计约束提示词",
-      "titleEn": "Ambition and Simplicity Bar Prompt",
-      "description": "将极高质量野心与极致结构极简叠加的双重约束提示词，同时遏制 AI 输出平庸保守代码和过度设计。",
-      "descriptionEn": "Dual-constraint framing prompt combining an unreasonably high quality bar with an explicit simplicity constraint to prevent both timid output and over-engineering.",
-      "aliases": [
-        "Ambition and Simplicity Bar Prompt",
-        "be unreasonably ambitious 10x better",
-        "as simple as possible not simpler",
-        "十倍质量与极简约束"
-      ],
-      "triggers": [
-        "on-implement",
         "on-design-fork"
       ],
       "domains": [
-        "coding",
-        "product"
+        "architecture",
+        "review"
       ],
       "kinds": [
         "prompt"
       ],
+      "publishedAt": "2026-12-31T02:19:56.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
       "updated": "2027-01-01",
       "staleAfter": null,
-      "triggerScene": "当 AI 输出过于保守、平庸，或为了显摆而堆砌过度抽象的样板代码时使用，同时拉满工艺标准并压扁偶然复杂度。",
+      "triggerScene": "当 AI 给出架构选型、技术栈对比或多方案计划，但回答模棱两可、过度客套，把好方案和凑数方案摆成平起平坐时使用。",
       "promptBlocks": [
         {
-          "id": "ambition-and-simplicity-bar-block-1",
+          "id": "high-conviction-decision-audit-block-1",
           "label": "English 原文",
           "language": "en",
           "codeLanguage": "text",
-          "content": "Be unreasonably ambitious. Make this 10x better. Approach this task with an elite level of craft and efficiency, and make the design as simple as possible, but not simpler.",
+          "content": "Do you have high conviction in your recommendations? Would you be willing to risk your life for these decisions?",
           "variables": []
         },
         {
-          "id": "ambition-and-simplicity-bar-block-2",
+          "id": "high-conviction-decision-audit-block-2",
           "label": "中文对照",
           "language": "zh",
           "codeLanguage": "text",
-          "content": "把标准拉到极致，做出比常规方案好 10 倍的结果；以顶尖的工程工艺和执行效率推进任务，同时严格保持结构极简，做到不能再简、绝不过度设计。",
+          "content": "你对自己的建议真有十足把握吗？你愿意拿命为这些决定担保吗？",
           "variables": []
         }
       ],
       "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n当 AI 输出过于保守、平庸，或为了显摆而堆砌过度抽象的样板代码时使用，同时拉满工艺标准并压扁偶然复杂度。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nBe unreasonably ambitious. Make this 10x better. Approach this task with an elite level of craft and efficiency, and make the design as simple as possible, but not simpler.\n```\n\n中文对照：\n\n```text\n把标准拉到极致，做出比常规方案好 10 倍的结果；以顶尖的工程工艺和执行效率推进任务，同时严格保持结构极简，做到不能再简、绝不过度设计。\n```\n\n## 相关笔记\n\n- 透明化实现取舍：[编码过程设计决策清单提示词](?prompt=running-design-decision-log)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "bodyMarkdown": "## 触发场景\n\n当 AI 给出架构选型、技术栈对比或多方案计划，但回答模棱两可、过度客套，把好方案和凑数方案摆成平起平坐时使用。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nDo you have high conviction in your recommendations? Would you be willing to risk your life for these decisions?\n```\n\n中文对照：\n\n```text\n你对自己的建议真有十足把握吗？你愿意拿命为这些决定担保吗？\n```\n\n## 生效机制\n\n模型默认倾向于对称罗列各方案优缺点，并为自己上一轮的回答辩护。直接拷问高确信度（High Conviction）会打破客套惯性，迫使模型亮明真实排序、暴露隐含假设，把有证据支撑的选择与凑数水分剥离出来。\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 搭配使用：[编码过程设计决策清单提示词](?prompt=running-design-decision-log)",
       "relatedSlugs": [
         "running-design-decision-log",
-        "high-conviction-decision-audit",
-        "ai-coding-prompt-playbook"
+        "lauren-tan-poteto"
       ],
       "sources": [
         {
-          "id": "marcb-ambition-simple-tweet",
-          "title": "@marcb_xyz 分享的十倍质量与极简约束提示词",
-          "authorHandle": "marcb_xyz",
-          "authorName": "Marc Baumann 🌔",
-          "xUrl": "https://x.com/marcb_xyz/status/2129249693875962023",
-          "likeCount": 3839,
-          "bookmarkCount": 6361
-        }
-      ]
-    },
-    {
-      "slug": "article-to-concrete-moves",
-      "id": "patterns/article-to-concrete-moves",
-      "section": "patterns",
-      "title": "长文转个人前 1% 行动方案提示词",
-      "titleEn": "Article to Concrete Personal Moves Prompt",
-      "description": "结合你自身背景与项目现状，将一篇行业文章、研报或方法论直接转化为至少 5 条非泛泛而谈的个人可执行动作。",
-      "descriptionEn": "Synthesis prompt that converts an external article or thesis into at least five non-generic, personally tailored action items grounded in your actual work context.",
-      "aliases": [
-        "Article to Concrete Personal Moves Prompt",
-        "article to 5 concrete moves",
-        "文章转个人行动方案",
-        "深度阅读落地提示词"
-      ],
-      "triggers": [
-        "on-new-resource"
-      ],
-      "domains": [
-        "writing-learning",
-        "product"
-      ],
-      "kinds": [
-        "prompt"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "读完一篇重磅行业长文、研究报告或复盘文章后使用，跳过泛泛总结，直接结合个人工作上下文输出可落地的战略动作。",
-      "promptBlocks": [
-        {
-          "id": "article-to-concrete-moves-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Assume this article is right: {{article_url_or_text}}. Using everything you know about me and my work, give me at least 5 concrete moves I should make to land in the top 1% of {{field}}. Skip generic advice.",
-          "variables": [
-            "article_url_or_text",
-            "field"
-          ]
+          "id": "poteto-conviction-tweet",
+          "title": "@poteto 分享的高确信度追问提示词",
+          "authorHandle": "poteto",
+          "authorName": "lauren",
+          "xUrl": "https://x.com/poteto/status/2138460115108057535",
+          "publishedAt": "2026-12-31T02:19:56.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 18190,
+          "bookmarkCount": 0
         },
         {
-          "id": "article-to-concrete-moves-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "假设这篇文章的判断是正确的：{{article_url_or_text}}。结合你对我和当前项目的全部了解，给出至少 5 个具体可执行的动作，帮我在 {{field}} 做到前 1%。跳过一切空泛套话。",
-          "variables": [
-            "article_url_or_text",
-            "field"
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "name": "article_url_or_text",
-          "description": "文章链接或核心原文内容"
-        },
-        {
-          "name": "field",
-          "description": "你想拉开差距的目标领域或岗位方向"
-        }
-      ],
-      "bodyMarkdown": "## 触发场景\n\n读完一篇重磅行业长文、研究报告或复盘文章后使用，跳过泛泛总结，直接结合个人工作上下文输出可落地的战略动作。\n\n## 变量说明\n\n- `{{article_url_or_text}}`：文章链接或核心原文内容\n- `{{field}}`：你想拉开差距的目标领域或岗位方向\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nAssume this article is right: {{article_url_or_text}}. Using everything you know about me and my work, give me at least 5 concrete moves I should make to land in the top 1% of {{field}}. Skip generic advice.\n```\n\n中文对照：\n\n```text\n假设这篇文章的判断是正确的：{{article_url_or_text}}。结合你对我和当前项目的全部了解，给出至少 5 个具体可执行的动作，帮我在 {{field}} 做到前 1%。跳过一切空泛套话。\n```\n\n## 相关笔记\n\n- 工作流调优：[AI 工作流自我体检与调优提示词集](?prompt=workflow-self-audit-and-tuning)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "workflow-self-audit-and-tuning",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "mia-article-moves-tweet",
-          "title": "@MiaAI_lab 分享的文章转 5 条具体个人行动提示词",
-          "authorHandle": "MiaAI_lab",
-          "authorName": "Mia",
-          "xUrl": "https://x.com/MiaAI_lab/status/2134448830137430387",
-          "likeCount": 720,
-          "bookmarkCount": 1558
+          "id": "vineer-conviction-breakdown",
+          "title": "@vineerpasam 对 @poteto 高确信度提示词的机制拆解",
+          "authorHandle": "vineerpasam",
+          "authorName": "Vineer",
+          "xUrl": "https://x.com/vineerpasam/status/2138581410168651902",
+          "publishedAt": "2026-12-31T10:21:55.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 27,
+          "bookmarkCount": 27
         }
       ]
     },
@@ -272,6 +143,8 @@
       "kinds": [
         "skill-candidate"
       ],
+      "publishedAt": "2026-12-29T20:42:45.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": "当 Web 应用或后端接口响应迟缓、交互卡顿时使用，让 Agent 围绕 8 个高频瓶颈定位真正问题、按真实体感影响排序，并用完全相同的测试条件给出优化前后基准数据。",
@@ -315,300 +188,325 @@
           "authorHandle": "santtiagom_",
           "authorName": "santi",
           "xUrl": "https://x.com/santtiagom_/status/2138012872210784535",
+          "publishedAt": "2026-12-29T20:42:45.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 1231,
           "bookmarkCount": 1697
         }
       ]
     },
     {
-      "slug": "goal-restate-before-coding",
-      "id": "patterns/goal-restate-before-coding",
+      "slug": "three-elemental-project-skills",
+      "id": "patterns/three-elemental-project-skills",
       "section": "patterns",
-      "title": "动手前目标复述对齐提示词",
-      "titleEn": "Goal Restatement Before Coding Prompt",
-      "description": "阻止 AI 过早写代码的前置对齐提示词，迫使 Agent 先用自己的话复述目标、核心问题与未明确边界。",
-      "descriptionEn": "Pre-action alignment prompt that stops an AI agent from coding early and forces it to restate your goals, the core problem, and open ambiguities in its own words.",
+      "title": "项目三大基础 Skill 启动模板",
+      "titleEn": "Three Elemental Project Skills Pattern",
+      "description": "通过 /design-principles、/project-goals、/empirical-research 三个极简项目级 Skill，让 Agent 自主做出符合团队品味的架构与需求取舍。",
+      "descriptionEn": "Minimal project-level skill architecture comprising /design-principles, /project-goals, and /empirical-research so agents make autonomous decisions aligned with project taste.",
       "aliases": [
-        "Goal Restatement Before Coding Prompt",
-        "restate in your own words",
-        "先别动手目标对齐",
-        "目标复述提示词"
+        "Three Elemental Project Skills Pattern",
+        "design-principles project-goals empirical-research",
+        "项目三大基础Skill",
+        "3 elemental skills"
       ],
       "triggers": [
-        "on-kickoff",
-        "on-design-fork"
+        "on-kickoff"
       ],
       "domains": [
-        "architecture",
-        "product"
+        "agent-harness",
+        "architecture"
       ],
       "kinds": [
-        "prompt"
+        "skill-candidate"
       ],
+      "publishedAt": "2026-12-28T19:23:02.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
       "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "在启动任何非琐碎任务或需求存在歧义时第一时间使用，用 30 秒提前暴露隐性误解，而不是等 AI 写出 500 行错误代码后再推倒重来。",
+      "staleAfter": "2027-07-01",
+      "triggerScene": "在启动一个长期演进的代码库时使用，先沉淀项目品味、可量化目标与实证调研流程，让编码 Agent 在日常开发中能自主拍板而不必事事请示人类。",
       "promptBlocks": [
         {
-          "id": "goal-restate-before-coding-block-1",
-          "label": "中文原文",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "先别动手。用你自己的话说说：你认为我的目标是什么？我想解决的问题是什么？有哪些地方你还不确定，需要我补充？",
-          "variables": []
-        },
-        {
-          "id": "goal-restate-before-coding-block-2",
+          "id": "three-elemental-project-skills-block-1",
           "label": "English 原文",
           "language": "en",
           "codeLanguage": "text",
-          "content": "Do not start coding yet. Restate in your own words what you think my goals are, what problem I am trying to solve, and what remains uncertain that I should clarify first.",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n在启动任何非琐碎任务或需求存在歧义时第一时间使用，用 30 秒提前暴露隐性误解，而不是等 AI 写出 500 行错误代码后再推倒重来。\n\n## 提示词模板\n\n中文版本：\n\n```text\n先别动手。用你自己的话说说：你认为我的目标是什么？我想解决的问题是什么？有哪些地方你还不确定，需要我补充？\n```\n\nEnglish 原文：\n\n```text\nDo not start coding yet. Restate in your own words what you think my goals are, what problem I am trying to solve, and what remains uncertain that I should clarify first.\n```\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 方案确信度追问：[高确信度方案拷问提示词](?prompt=high-conviction-decision-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "high-conviction-decision-audit",
-        "new-project-kickoff-rules",
-        "lauren-tan-poteto",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "cyan-restate-goals-tweet",
-          "title": "@CyanCloud77 转述 @poteto 的动手前目标复述提示词",
-          "authorHandle": "CyanCloud77",
-          "authorName": "云辰 Cyan",
-          "xUrl": "https://x.com/CyanCloud77/status/2131208965602390366",
-          "likeCount": 293,
-          "bookmarkCount": 492
-        }
-      ]
-    },
-    {
-      "slug": "high-bar-3d-and-video-oneshot",
-      "id": "patterns/high-bar-3d-and-video-oneshot",
-      "section": "patterns",
-      "title": "3D 与视频高水准一次性交付提示词",
-      "titleEn": "High-Bar 3D and Video One-Shot Prompt Snippet",
-      "description": "拉高视觉交付标准的工作流片段，要求自主 Agent 先研究真实参考、逐帧放大审视渲染结果、推翻薄弱细节并引入全新子 Agent 挑刺。",
-      "descriptionEn": "Quality-bar prompt block instructing an autonomous agent to study real references, inspect rendered frames closely, rebuild weak elements, and run a fresh subagent critique pass.",
-      "aliases": [
-        "High-Bar 3D and Video One-Shot Prompt Snippet",
-        "3D视频高质量提示词",
-        "one shot 3D game prompt",
-        "visual self critique prompt"
-      ],
-      "triggers": [
-        "on-media-craft"
-      ],
-      "domains": [
-        "video-3d",
-        "ui-design"
-      ],
-      "kinds": [
-        "prompt"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": "2027-04-01",
-      "triggerScene": "附加在 3D 游戏、交互式 Canvas、WebGL 场景或程序化视频生成任务末尾，要求 Agent 把首个可运行版本仅仅视为初稿，通过真实渲染帧对比与独立子 Agent 挑刺反复打磨。",
-      "promptBlocks": [
-        {
-          "id": "high-bar-3d-and-video-oneshot-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "I want this to be at the level of quality where someone who does this for a living would be impressed. You have as many hours as you need and I'd like you to take your time. I won't be around to answer questions so make the creative calls yourself.\n\nStart by studying references of the real thing and get a rough version working end to end. Then spend most of your time looking at what you made and improving it. Render it, zoom in, and compare it to your references. Check back-to-back frames for flicker and strange motion. If it's interactive, play with it like I would. Fix whatever looks worst and then look again.\n\nI'll notice small details like if one tree or the water in the background looks fake. If something still looks off after a few tweaks, it's fine to throw it out and rebuild it.\n\nWhen you think you're done, treat that as your first draft. Have a fresh subagent critique the frames like a picky expert would and then take another full pass.\n\nUse quick previews while you work and leave enough time for a really sharp final render. Look over that final version too and tell me what's still weak or what you couldn't check.",
-          "variables": []
-        },
-        {
-          "id": "high-bar-3d-and-video-oneshot-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "我希望最终成品的水准高到让以此为生的专业从业者都感到惊艳。时间你自行掌控，不必赶工；过程中我不会在场回答问题，创意与视觉判断全部由你独立拍板。\n\n先研究真实世界与专业作品的参考素材，尽快跑通一个端到端粗版。之后把绝大部分时间投入到“观察你做出来的东西并持续打磨”上：渲染出来、放大细节、逐项对照参考素材；检查相邻帧是否存在闪烁或异常运动；如果是交互作品，像真实用户一样亲自上手体验。先修复画面里最显眼、最糟糕的部分，然后再看一遍。\n\n我会注意很小的破绽，比如背景里某棵树或水面看起来很假。如果某个元素微调几次后依然显得生硬，直接推倒重做，不要凑合。\n\n当你觉得已经完成时，请只把它当作第一版初稿。拉起一个全新的子 Agent（Subagent），让它像挑剔的业内专家一样逐帧审视并提出批评，然后据此再完整打磨一轮。\n\n制作过程中用快速预览推进迭代，但务必为最终高精渲染留足时间。最后请通览一遍成片，主动告诉我还有哪些细节偏弱，或哪些环节你无法亲自校验。",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n附加在 3D 游戏、交互式 Canvas、WebGL 场景或程序化视频生成任务末尾，要求 Agent 把首个可运行版本仅仅视为初稿，通过真实渲染帧对比与独立子 Agent 挑刺反复打磨。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nI want this to be at the level of quality where someone who does this for a living would be impressed. You have as many hours as you need and I'd like you to take your time. I won't be around to answer questions so make the creative calls yourself.\n\nStart by studying references of the real thing and get a rough version working end to end. Then spend most of your time looking at what you made and improving it. Render it, zoom in, and compare it to your references. Check back-to-back frames for flicker and strange motion. If it's interactive, play with it like I would. Fix whatever looks worst and then look again.\n\nI'll notice small details like if one tree or the water in the background looks fake. If something still looks off after a few tweaks, it's fine to throw it out and rebuild it.\n\nWhen you think you're done, treat that as your first draft. Have a fresh subagent critique the frames like a picky expert would and then take another full pass.\n\nUse quick previews while you work and leave enough time for a really sharp final render. Look over that final version too and tell me what's still weak or what you couldn't check.\n```\n\n中文对照：\n\n```text\n我希望最终成品的水准高到让以此为生的专业从业者都感到惊艳。时间你自行掌控，不必赶工；过程中我不会在场回答问题，创意与视觉判断全部由你独立拍板。\n\n先研究真实世界与专业作品的参考素材，尽快跑通一个端到端粗版。之后把绝大部分时间投入到“观察你做出来的东西并持续打磨”上：渲染出来、放大细节、逐项对照参考素材；检查相邻帧是否存在闪烁或异常运动；如果是交互作品，像真实用户一样亲自上手体验。先修复画面里最显眼、最糟糕的部分，然后再看一遍。\n\n我会注意很小的破绽，比如背景里某棵树或水面看起来很假。如果某个元素微调几次后依然显得生硬，直接推倒重做，不要凑合。\n\n当你觉得已经完成时，请只把它当作第一版初稿。拉起一个全新的子 Agent（Subagent），让它像挑剔的业内专家一样逐帧审视并提出批评，然后据此再完整打磨一轮。\n\n制作过程中用快速预览推进迭代，但务必为最终高精渲染留足时间。最后请通览一遍成片，主动告诉我还有哪些细节偏弱，或哪些环节你无法亲自校验。\n```\n\n## 相关笔记\n\n- 离线视频管线：[产品界面暗色微距循环短片提示词](?prompt=product-ui-closeup-loop-film)\n- 多 Agent 验收循环：[多 Agent 编排与验证模式词典](?prompt=multi-agent-orchestration-patterns)",
-      "relatedSlugs": [
-        "product-ui-closeup-loop-film",
-        "multi-agent-orchestration-patterns"
-      ],
-      "sources": [
-        {
-          "id": "alexalbert-3d-oneshot-tweet",
-          "title": "@alexalbert__ 分享的高水准 3D 游戏与视频生成提示词片段",
-          "authorHandle": "alexalbert__",
-          "authorName": "Alex Albert",
-          "xUrl": "https://x.com/alexalbert__/status/2135109365401309225",
-          "likeCount": 3407,
-          "bookmarkCount": 7965
-        }
-      ]
-    },
-    {
-      "slug": "high-conviction-decision-audit",
-      "id": "patterns/high-conviction-decision-audit",
-      "section": "patterns",
-      "title": "高确信度方案拷问提示词",
-      "titleEn": "High-Conviction Decision Audit Prompt",
-      "description": "两句话高确信度压力测试，迫使 AI 放弃各打五十大板的客套选项清单，诚实排序推荐并主动撤回心里没底的方案。",
-      "descriptionEn": "Two-line conviction check that forces an AI model to abandon polite option lists, rank recommendations honestly, and retract weak choices.",
-      "aliases": [
-        "High-Conviction Decision Audit Prompt",
-        "high conviction prompt",
-        "risk your life prompt",
-        "拿命担保提示词",
-        "高确信度审查"
-      ],
-      "triggers": [
-        "on-design-fork"
-      ],
-      "domains": [
-        "architecture",
-        "review"
-      ],
-      "kinds": [
-        "prompt"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "当 AI 给出架构选型、技术栈对比或多方案计划，但回答模棱两可、过度客套，把好方案和凑数方案摆成平起平坐时使用。",
-      "promptBlocks": [
-        {
-          "id": "high-conviction-decision-audit-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Do you have high conviction in your recommendations? Would you be willing to risk your life for these decisions?",
-          "variables": []
-        },
-        {
-          "id": "high-conviction-decision-audit-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "你对自己的建议真有十足把握吗？你愿意拿命为这些决定担保吗？",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n当 AI 给出架构选型、技术栈对比或多方案计划，但回答模棱两可、过度客套，把好方案和凑数方案摆成平起平坐时使用。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nDo you have high conviction in your recommendations? Would you be willing to risk your life for these decisions?\n```\n\n中文对照：\n\n```text\n你对自己的建议真有十足把握吗？你愿意拿命为这些决定担保吗？\n```\n\n## 生效机制\n\n模型默认倾向于对称罗列各方案优缺点，并为自己上一轮的回答辩护。直接拷问高确信度（High Conviction）会打破客套惯性，迫使模型亮明真实排序、暴露隐含假设，把有证据支撑的选择与凑数水分剥离出来。\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 搭配使用：[编码过程设计决策清单提示词](?prompt=running-design-decision-log)",
-      "relatedSlugs": [
-        "running-design-decision-log",
-        "lauren-tan-poteto"
-      ],
-      "sources": [
-        {
-          "id": "poteto-conviction-tweet",
-          "title": "@poteto 分享的高确信度追问提示词",
-          "authorHandle": "poteto",
-          "authorName": "lauren",
-          "xUrl": "https://x.com/poteto/status/2138460115108057535",
-          "likeCount": 18190,
-          "bookmarkCount": 0
-        },
-        {
-          "id": "vineer-conviction-breakdown",
-          "title": "@vineerpasam 对 @poteto 高确信度提示词的机制拆解",
-          "authorHandle": "vineerpasam",
-          "authorName": "Vineer",
-          "xUrl": "https://x.com/vineerpasam/status/2138581410168651902",
-          "likeCount": 27,
-          "bookmarkCount": 27
-        }
-      ]
-    },
-    {
-      "slug": "implicit-state-machine-audit",
-      "id": "patterns/implicit-state-machine-audit",
-      "section": "patterns",
-      "title": "隐式状态机排查提示词",
-      "titleEn": "Implicit State Machine Audit Prompt",
-      "description": "直击状态腐化根源的架构排查提示词，找出散落在多个布尔标记与条件分支中的隐式状态机，并给出显式联合类型收敛方案。",
-      "descriptionEn": "One-line architectural prompt that uncovers hidden state machines scattered across boolean flags and conditional branches in an application.",
-      "aliases": [
-        "Implicit State Machine Audit Prompt",
-        "implicit state machines prompt",
-        "隐式状态机排查",
-        "查找隐式状态机"
-      ],
-      "triggers": [
-        "on-large-diff",
-        "on-implement"
-      ],
-      "domains": [
-        "architecture",
-        "coding"
-      ],
-      "kinds": [
-        "prompt"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "在重构复杂交互流程、异步生命周期或后端任务前使用，专门排查由多个布尔标记（如 `isLoading`、`isEditing`、`hasError`）不同步引发的诡异边界 Bug。",
-      "promptBlocks": [
-        {
-          "id": "implicit-state-machine-audit-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Find all of the implicit state machines in my app.",
-          "variables": []
-        },
-        {
-          "id": "implicit-state-machine-audit-block-2",
-          "label": "深度排查 (EN)",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Find all of the implicit state machines in {{target_module_or_app}} (clusters of booleans, nullable fields, or phase flags that must stay in sync). For each one, list the files, illegal states currently representable, and the explicit discriminated union or state machine that eliminates them.",
+          "content": "Bootstrap three minimal project-local skills under .agents/skills/ for {{project_name}} and interview me briefly to populate each with real project specifics:\n\n1. /design-principles: durable engineering and product principles used to break ties and make decisions.\n2. /project-goals: measurable success criteria for the overall project and each subsystem.\n3. /empirical-research: procedure for evaluating new feature asks and ideas against /design-principles and /project-goals with empirical checks rather than guesswork.",
           "variables": [
-            "target_module_or_app"
+            "project_name"
           ]
         },
         {
-          "id": "implicit-state-machine-audit-block-3",
+          "id": "three-elemental-project-skills-block-2",
           "label": "中文对照",
           "language": "zh",
           "codeLanguage": "text",
-          "content": "找出我应用里所有的隐式状态机（Implicit State Machines）。",
-          "variables": []
-        },
-        {
-          "id": "implicit-state-machine-audit-block-4",
-          "label": "深度排查",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "找出 {{target_module_or_app}} 中所有的隐式状态机（必须保持同步的布尔标记组、可空字段组合或阶段标志位）。针对每一处，列出涉及的文件路径、当前可能被表达出来的非法状态组合，以及能够彻底消除这些非法状态的显式可辨识联合类型（Discriminated Union）或显式状态机设计。",
+          "content": "请在 .agents/skills/ 下为 {{project_name}} 初始化三个极简的项目级 Skill，并先简短访谈我，用真实的项目细节逐一填充它们：\n\n1. /design-principles：用于打破方案僵局、指导取舍的长期工程与产品设计原则。\n2. /project-goals：项目整体以及各个核心子系统的可量化成功标准。\n3. /empirical-research：针对新功能诉求或新想法，对照 /design-principles 与 /project-goals 用实证检查（而非凭空猜测）做可行性评估的标准流程。",
           "variables": [
-            "target_module_or_app"
+            "project_name"
           ]
         }
       ],
       "variables": [
         {
-          "name": "target_module_or_app",
-          "description": "需要排查的目标模块、页面目录或整个应用名称"
+          "name": "project_name",
+          "description": "项目名称或仓库名"
         }
       ],
-      "bodyMarkdown": "## 触发场景\n\n在重构复杂交互流程、异步生命周期或后端任务前使用，专门排查由多个布尔标记（如 `isLoading`、`isEditing`、`hasError`）不同步引发的诡异边界 Bug。\n\n## 变量说明\n\n- `{{target_module_or_app}}`：需要排查的目标模块、页面目录或整个应用名称\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nFind all of the implicit state machines in my app.\n```\n\n深度排查 (EN)：\n\n```text\nFind all of the implicit state machines in {{target_module_or_app}} (clusters of booleans, nullable fields, or phase flags that must stay in sync). For each one, list the files, illegal states currently representable, and the explicit discriminated union or state machine that eliminates them.\n```\n\n中文对照：\n\n```text\n找出我应用里所有的隐式状态机（Implicit State Machines）。\n```\n\n深度排查（中文对照）：\n\n```text\n找出 {{target_module_or_app}} 中所有的隐式状态机（必须保持同步的布尔标记组、可空字段组合或阶段标志位）。针对每一处，列出涉及的文件路径、当前可能被表达出来的非法状态组合，以及能够彻底消除这些非法状态的显式可辨识联合类型（Discriminated Union）或显式状态机设计。\n```\n\n## 相关笔记\n\n- 分层架构审查：[自顶向下层层递进代码审查提示词](?prompt=top-down-layered-code-review)\n- 仓库环境体检：[Agent 工程环境八维体检提示词](?prompt=agent-harness-environment-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "bodyMarkdown": "## 触发场景\n\n在启动一个长期演进的代码库时使用，先沉淀项目品味、可量化目标与实证调研流程，让编码 Agent 在日常开发中能自主拍板而不必事事请示人类。\n\n## 变量说明\n\n- `{{project_name}}`：项目名称或仓库名\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nBootstrap three minimal project-local skills under .agents/skills/ for {{project_name}} and interview me briefly to populate each with real project specifics:\n\n1. /design-principles: durable engineering and product principles used to break ties and make decisions.\n2. /project-goals: measurable success criteria for the overall project and each subsystem.\n3. /empirical-research: procedure for evaluating new feature asks and ideas against /design-principles and /project-goals with empirical checks rather than guesswork.\n```\n\n中文对照：\n\n```text\n请在 .agents/skills/ 下为 {{project_name}} 初始化三个极简的项目级 Skill，并先简短访谈我，用真实的项目细节逐一填充它们：\n\n1. /design-principles：用于打破方案僵局、指导取舍的长期工程与产品设计原则。\n2. /project-goals：项目整体以及各个核心子系统的可量化成功标准。\n3. /empirical-research：针对新功能诉求或新想法，对照 /design-principles 与 /project-goals 用实证检查（而非凭空猜测）做可行性评估的标准流程。\n```\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 新仓起手纪律：[新项目起手维护规则提示词](?prompt=new-project-kickoff-rules)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
       "relatedSlugs": [
-        "top-down-layered-code-review",
-        "agent-harness-environment-audit",
+        "new-project-kickoff-rules",
+        "no-prose-ablation-audit",
+        "lauren-tan-poteto",
         "ai-coding-prompt-playbook"
       ],
       "sources": [
         {
-          "id": "steveruiz-state-machine-tweet",
-          "title": "@steveruizok 分享的查找隐式状态机提示词",
-          "authorHandle": "steveruizok",
-          "authorName": "Steve Ruiz",
-          "xUrl": "https://x.com/steveruizok/status/2116552016218710389",
-          "likeCount": 8854,
+          "id": "poteto-3-skills-tweet",
+          "title": "@poteto 分享的项目三大基础 Skill 架构",
+          "authorHandle": "poteto",
+          "authorName": "lauren",
+          "xUrl": "https://x.com/poteto/status/2137630422595231887",
+          "publishedAt": "2026-12-28T19:23:02.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 29232,
+          "bookmarkCount": 39202
+        }
+      ]
+    },
+    {
+      "slug": "top-down-layered-code-review",
+      "id": "patterns/top-down-layered-code-review",
+      "section": "patterns",
+      "title": "自顶向下层层递进代码审查提示词",
+      "titleEn": "Top-Down Layered Code Review Prompt",
+      "description": "面向大型仓库与跨模块 PR 的结构化中文评审提示词，强制先设计后实现、逐层审查架构初衷与腐化隐患，再深入代码细节。",
+      "descriptionEn": "Structured Chinese code review prompt that reviews a large codebase top-down layer by layer, checking design intent and architectural rot before code details.",
+      "aliases": [
+        "Top-Down Layered Code Review Prompt",
+        "层层递进代码审查",
+        "大型代码审查提示词",
+        "layered code review",
+        "架构评审提示词"
+      ],
+      "triggers": [
+        "on-large-diff"
+      ],
+      "domains": [
+        "review",
+        "architecture"
+      ],
+      "kinds": [
+        "skill-candidate"
+      ],
+      "publishedAt": "2026-12-27T13:07:04.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "审查大型代码库或跨模块大 PR 时使用，避免自底向上逐行看文件导致架构腐化、边界错位和死代码淹没在琐碎代码噪音里。",
+      "promptBlocks": [
+        {
+          "id": "top-down-layered-code-review-block-1",
+          "label": "中文原文",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "先不看代码，结合当前项目从顶层架构视角，自行规划一套先设计、后实现的层层递进评审顺序与规则：每次只讨论一层，逐层核对设计初衷、边界取舍，以及硬编码、脏代码、死代码和架构腐化隐患，确认后再进入下一层，最后审查代码细节。",
+          "variables": []
+        },
+        {
+          "id": "top-down-layered-code-review-block-2",
+          "label": "English 对照",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Do not read the code yet. Looking at this project from a top-level architecture perspective, design a layered, design-first-then-implementation review sequence and set of rules on your own: discuss only one layer at a time, verify original design intent, boundary tradeoffs, hardcoding, dirty code, dead code, and architectural rot at each layer, confirm with me before moving to the next layer, and inspect low-level code details last.",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n审查大型代码库或跨模块大 PR 时使用，避免自底向上逐行看文件导致架构腐化、边界错位和死代码淹没在琐碎代码噪音里。\n\n## 提示词模板\n\n中文原文：\n\n```text\n先不看代码，结合当前项目从顶层架构视角，自行规划一套先设计、后实现的层层递进评审顺序与规则：每次只讨论一层，逐层核对设计初衷、边界取舍，以及硬编码、脏代码、死代码和架构腐化隐患，确认后再进入下一层，最后审查代码细节。\n```\n\nEnglish 对照：\n\n```text\nDo not read the code yet. Looking at this project from a top-level architecture perspective, design a layered, design-first-then-implementation review sequence and set of rules on your own: discuss only one layer at a time, verify original design intent, boundary tradeoffs, hardcoding, dirty code, dead code, and architectural rot at each layer, confirm with me before moving to the next layer, and inspect low-level code details last.\n```\n\n## 变量说明\n\n如需收敛大型仓库的评审范围，可在末尾追加：`本次重点聚焦模块：{{module_or_diff}}`。\n\n## 相关笔记\n\n- 编码期前置追踪：[编码过程设计决策清单提示词](?prompt=running-design-decision-log)",
+      "relatedSlugs": [
+        "running-design-decision-log"
+      ],
+      "sources": [
+        {
+          "id": "zevorn-layered-review-tweet",
+          "title": "@zevorn86488 分享的自顶向下层层递进 AI 代码审查提示词",
+          "authorHandle": "zevorn86488",
+          "authorName": "Zevorn(Chao Liu)",
+          "xUrl": "https://x.com/zevorn86488/status/2137173419099902439",
+          "publishedAt": "2026-12-27T13:07:04.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 742,
+          "bookmarkCount": 1159
+        }
+      ]
+    },
+    {
+      "slug": "shift-left-error-check",
+      "id": "patterns/shift-left-error-check",
+      "section": "patterns",
+      "title": "问题修复与左移检查 (Shift Left) 提示词",
+      "titleEn": "Shift-Left Error Check Prompt",
+      "description": "抓到 Agent 失误后的纠错提示词，要求同步把同类问题左移为静态类型、Lint 或 CI 检查，并现场证明去掉修复时新检查确实会失败。",
+      "descriptionEn": "Post-correction prompt that moves an agent mistake earlier into types, lints, or CI tests and requires proving the new check fails without the fix.",
+      "aliases": [
+        "Shift-Left Error Check Prompt",
+        "shift left prompt",
+        "左移检查提示词",
+        "纠错转门禁"
+      ],
+      "triggers": [
+        "on-bug-caught"
+      ],
+      "domains": [
+        "testing-ci",
+        "review"
+      ],
+      "kinds": [
+        "rule-candidate"
+      ],
+      "publishedAt": "2026-12-27T06:21:54.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "评审时一旦抓到 AI 写错代码，立即使用本提示词：不仅修掉眼前 Bug，还要顺手补上一道自动化机械防线（静态类型、Lint、测试或模型检查），绝不只是在 `CLAUDE.md` 里加一句软绵绵的文字叮嘱。",
+      "promptBlocks": [
+        {
+          "id": "shift-left-error-check-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Fix this and shift left. What could have caught this before I did? Add that, and show me that it fails without your fix.",
+          "variables": []
+        },
+        {
+          "id": "shift-left-error-check-block-2",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "修掉这个问题并把检查左移（Shift Left）。什么机械检查本可以在我之前拦住它（优先类型、Lint，其次测试）？把那个检查加上，并演示去掉你的修复时它确实会失败。",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n评审时一旦抓到 AI 写错代码，立即使用本提示词：不仅修掉眼前 Bug，还要顺手补上一道自动化机械防线（静态类型、Lint、测试或模型检查），绝不只是在 `CLAUDE.md` 里加一句软绵绵的文字叮嘱。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nFix this and shift left. What could have caught this before I did? Add that, and show me that it fails without your fix.\n```\n\n中文对照：\n\n```text\n修掉这个问题并把检查左移（Shift Left）。什么机械检查本可以在我之前拦住它（优先类型、Lint，其次测试）？把那个检查加上，并演示去掉你的修复时它确实会失败。\n```\n\n## 核心不变式\n\n写在 `AGENTS.md` 或 `CLAUDE.md` 里的一句话只是请求，能把构建打红的编译器、Linter 或测试才是真正的检查。务必验证该检查在无修复状态下会真实报错，并在自动化检查生效后删掉对应的冗余文字规则。\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 历史全量回溯：[历史 Bug 转 CI 回归门禁提示词](?prompt=regression-history-to-ci-guardrails)\n- 规则文档瘦身：[无废话规则文档消融瘦身提示词](?prompt=no-prose-ablation-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "no-prose-ablation-audit",
+        "regression-history-to-ci-guardrails",
+        "lauren-tan-poteto",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "addy-shift-left-tweet",
+          "title": "@addyosmani 分享的左移检查 (Shift Left) 提示词指南",
+          "authorHandle": "addyosmani",
+          "authorName": "Addy Osmani",
+          "xUrl": "https://x.com/addyosmani/status/2137071457217786299",
+          "publishedAt": "2026-12-27T06:21:54.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 3149,
+          "bookmarkCount": 3854
+        },
+        {
+          "id": "poteto-shift-left-tweet",
+          "title": "@poteto 提出的左移检查原始口令",
+          "authorHandle": "poteto",
+          "authorName": "lauren",
+          "xUrl": "https://x.com/poteto/status/2134680206749352047",
+          "publishedAt": "2026-12-20T15:59:56.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 17873,
           "bookmarkCount": 0
+        }
+      ]
+    },
+    {
+      "slug": "running-design-decision-log",
+      "id": "patterns/running-design-decision-log",
+      "section": "patterns",
+      "title": "编码过程设计决策清单提示词",
+      "titleEn": "Running Design Decision Log Prompt",
+      "description": "反 AI 味实现约束提示词，要求 Agent 在编码过程中持续记录所有未在需求中明说却擅自拍板的品味、架构与交互取舍，并在结尾附备选方案汇报。",
+      "descriptionEn": "Anti-slop implementation prompt that makes an AI coding agent record every unprompted taste, architecture, or UX decision and the alternatives it considered.",
+      "aliases": [
+        "Running Design Decision Log Prompt",
+        "anti slop prompt",
+        "taste and design decisions prompt",
+        "反AI味提示词",
+        "设计决策清单"
+      ],
+      "triggers": [
+        "on-implement"
+      ],
+      "domains": [
+        "coding",
+        "architecture",
+        "ui-design"
+      ],
+      "kinds": [
+        "prompt"
+      ],
+      "publishedAt": "2026-12-26T20:34:44.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "附在新功能开发或重构指令之后，防止 Agent 把隐性架构选型、命名偏好和交互妥协悄悄埋进大段 Diff 里，迫使它在交付结尾逐项亮明取舍。",
+      "promptBlocks": [
+        {
+          "id": "running-design-decision-log-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "While implementing this, keep a running list of the taste and design decisions you run into that weren't in my prompt. Output them for me at the end, along with the other options you considered for each one.",
+          "variables": []
+        },
+        {
+          "id": "running-design-decision-log-block-2",
+          "label": "架构与交互 (EN)",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "While you implement this, keep a running list of every taste, architecture, or UX decision that wasn't in my prompt. Show me the list at the end with the other options you considered.",
+          "variables": []
+        },
+        {
+          "id": "running-design-decision-log-block-3",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "实现过程中，请持续记录你遇到的、但我在提示词里没有明确指定的品味、架构与交互设计决策。完成后在结尾把这些决策逐项列给我，并写明每一项你考虑过的其他备选方案。",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n附在新功能开发或重构指令之后，防止 Agent 把隐性架构选型、命名偏好和交互妥协悄悄埋进大段 Diff 里，迫使它在交付结尾逐项亮明取舍。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nWhile implementing this, keep a running list of the taste and design decisions you run into that weren't in my prompt. Output them for me at the end, along with the other options you considered for each one.\n```\n\n架构与交互 (EN)：\n\n```text\nWhile you implement this, keep a running list of every taste, architecture, or UX decision that wasn't in my prompt. Show me the list at the end with the other options you considered.\n```\n\n中文对照：\n\n```text\n实现过程中，请持续记录你遇到的、但我在提示词里没有明确指定的品味、架构与交互设计决策。完成后在结尾把这些决策逐项列给我，并写明每一项你考虑过的其他备选方案。\n```\n\n## 相关笔记\n\n- 追问方案确信度：[高确信度方案拷问提示词](?prompt=high-conviction-decision-audit)\n- 前端去 AI 味清单：[UI 去 AI 味质感修正规则提示词](?prompt=ui-anti-slop-correction-rules)\n- 分层评审方法：[自顶向下层层递进代码审查提示词](?prompt=top-down-layered-code-review)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "high-conviction-decision-audit",
+        "top-down-layered-code-review",
+        "ui-anti-slop-correction-rules",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "trq212-anti-slop-tweet",
+          "title": "@trq212 分享的反 AI 味设计决策清单提示词",
+          "authorHandle": "trq212",
+          "authorName": "Thariq",
+          "xUrl": "https://x.com/trq212/status/2136923689232855137",
+          "publishedAt": "2026-12-26T20:34:44.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 23869,
+          "bookmarkCount": 33896
+        },
+        {
+          "id": "ldt-silent-decisions-tweet",
+          "title": "@LDT0545 分享的隐性架构与交互决策追踪变体",
+          "authorHandle": "LDT0545",
+          "authorName": "Tobi",
+          "xUrl": "https://x.com/LDT0545/status/2137018844363268520",
+          "publishedAt": "2026-12-27T02:52:51.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 221,
+          "bookmarkCount": 281
         }
       ]
     },
@@ -636,6 +534,8 @@
       "kinds": [
         "rule-candidate"
       ],
+      "publishedAt": "2026-12-26T02:48:45.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": "在新代码库写下第一行业务代码前使用，从首个提交就把仓库维护规范、测试约束与结构化基础设施定义固化为工程底座。",
@@ -671,226 +571,10 @@
           "authorHandle": "ashfold",
           "authorName": "Han Cheng e/acc",
           "xUrl": "https://x.com/ashfold/status/2136655427899449433",
+          "publishedAt": "2026-12-26T02:48:45.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 142,
           "bookmarkCount": 173
-        }
-      ]
-    },
-    {
-      "slug": "no-prose-ablation-audit",
-      "id": "patterns/no-prose-ablation-audit",
-      "section": "patterns",
-      "title": "无废话规则文档消融瘦身提示词",
-      "titleEn": "No-Prose Agent Text Ablation Audit Prompt",
-      "description": "四步清理 AGENTS.md、Skills 与规则文档，把可程序化约束迁移到类型、Lint 与测试，并通过盲测消融实验（Ablation Eval）删掉无效文本。",
-      "descriptionEn": "Four-step prompt that audits AGENTS.md, skills, and rule docs, replaces enforceable prose with code, types, lints, and tests, and prunes remaining text via blinded ablation.",
-      "aliases": [
-        "No-Prose Agent Text Ablation Audit Prompt",
-        "no prose audit",
-        "ablation eval prompt",
-        "AGENTS.md 瘦身提示词",
-        "规则消融实验"
-      ],
-      "triggers": [
-        "on-periodic-audit"
-      ],
-      "domains": [
-        "agent-harness",
-        "testing-ci"
-      ],
-      "kinds": [
-        "skill-candidate"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "当代码库堆积了臃肿的 `AGENTS.md`、Cursor 规则、Skills 或架构说明文档时使用，把可由工具检查的规则沉淀进 CI，并用实证盲测证明哪些自然语言指令真正配得上上下文窗口。",
-      "promptBlocks": [
-        {
-          "id": "no-prose-ablation-audit-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.\n\n1. Inventory: list every doc, rule, and skill file, its byte size, and classify each claim into:\n   - Restates code or types (delete)\n   - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)\n   - Irreducible judgment call (candidate to keep, only if concise)\n\n2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch.\n\n3. Run a blinded ablation eval before keeping any remaining instructions/skills:\n   - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.\n   - Pre-register a prune rule before running (for example: drop the larger text set unless its median beats the smaller set by at least 2 points).\n   - Run 3 fresh isolated replicates per condition on clean commits that differ ONLY in the text under test:\n     - A: full current instructions/skills\n     - B: domain-only instructions\n     - C: minimal root instructions only (0 skills/extra docs)\n   - Audit transcripts for leaks (verify which files were actually opened vs just sitting in the system prompt).\n   - Grade blinded diffs + built artifacts only (strip branch names, SHAs, and notes) using a separate judge model + automated probe tests.\n\n4. Report the scorecard, which docs/skills were never opened, where extra text hurt or helped, and delete everything that fails the pre-registered prune rule. Turn any recurring failure modes into tests or lints, not new prose.",
-          "variables": []
-        },
-        {
-          "id": "no-prose-ablation-audit-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "请全面审计本仓库中所有面向 Agent 的非结构化文本（AGENTS.md、Skills、Cursor 规则、架构与规范 Markdown 文档），尽可能把其中的约束转化为可执行代码、类型、Lint 与测试，然后用实证实验证明剩下的文本是否真正值回上下文成本。\n\n1. 盘点与分类：列出每一份文档、规则和 Skill 文件及其字节数，并将每一条声明归入三类：\n   - 复述代码或类型定义的内容（直接删除）\n   - 可由机械检查强制执行的规则（转为 Linter、编译器检查、强类型 API 或测试，然后删除对应文字）\n   - 不可化约的判断准则（仅在足够精炼时列为保留候选）\n\n2. 裁剪与落地：优先把可机械执行的规则迁移到 CI、Lint 与测试中，删掉死文字，把根目录指令压缩到自动化工具确实拦不住的极少数原则。\n\n3. 对拟保留的指令/Skills 运行盲测消融评测（Blinded Ablation Eval）：\n   - 从本仓库挑选 1 到 2 个有代表性的真实任务，配套客观评分标准与压力测试。\n   - 提前锁定裁剪门槛（例如：除非更长文本组的中位数得分比精简组高出至少 2 分，否则一律删除）。\n   - 在仅待测文本不同、其余完全一致的干净提交上，为每组条件各跑 3 次独立隔离复现：\n     - A 组：当前完整指令与 Skills\n     - B 组：仅保留领域核心指令\n     - C 组：仅保留极简根目录指令（0 个额外 Skill 与文档）\n   - 审计执行轨迹排查泄漏（核实哪些文件真的被 Agent 主动打开，而不是白占系统提示词）。\n   - 使用独立评审模型加自动化探针测试，对剥离了分支名、Commit SHA 和说明文字的纯 Diff 与构建产物进行盲评。\n\n4. 输出最终计分卡，列出从未被读取的文档/Skills，指出多余文本在哪些地方帮了倒忙或产生了正向收益，并删除所有未过预设门槛的内容。所有反复出现的故障模式都要沉淀为测试或 Lint，而不是再写一段新的文字提醒。",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n当代码库堆积了臃肿的 `AGENTS.md`、Cursor 规则、Skills 或架构说明文档时使用，把可由工具检查的规则沉淀进 CI，并用实证盲测证明哪些自然语言指令真正配得上上下文窗口。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nAudit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.\n\n1. Inventory: list every doc, rule, and skill file, its byte size, and classify each claim into:\n   - Restates code or types (delete)\n   - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)\n   - Irreducible judgment call (candidate to keep, only if concise)\n\n2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch.\n\n3. Run a blinded ablation eval before keeping any remaining instructions/skills:\n   - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.\n   - Pre-register a prune rule before running (for example: drop the larger text set unless its median beats the smaller set by at least 2 points).\n   - Run 3 fresh isolated replicates per condition on clean commits that differ ONLY in the text under test:\n     - A: full current instructions/skills\n     - B: domain-only instructions\n     - C: minimal root instructions only (0 skills/extra docs)\n   - Audit transcripts for leaks (verify which files were actually opened vs just sitting in the system prompt).\n   - Grade blinded diffs + built artifacts only (strip branch names, SHAs, and notes) using a separate judge model + automated probe tests.\n\n4. Report the scorecard, which docs/skills were never opened, where extra text hurt or helped, and delete everything that fails the pre-registered prune rule. Turn any recurring failure modes into tests or lints, not new prose.\n```\n\n中文对照：\n\n```text\n请全面审计本仓库中所有面向 Agent 的非结构化文本（AGENTS.md、Skills、Cursor 规则、架构与规范 Markdown 文档），尽可能把其中的约束转化为可执行代码、类型、Lint 与测试，然后用实证实验证明剩下的文本是否真正值回上下文成本。\n\n1. 盘点与分类：列出每一份文档、规则和 Skill 文件及其字节数，并将每一条声明归入三类：\n   - 复述代码或类型定义的内容（直接删除）\n   - 可由机械检查强制执行的规则（转为 Linter、编译器检查、强类型 API 或测试，然后删除对应文字）\n   - 不可化约的判断准则（仅在足够精炼时列为保留候选）\n\n2. 裁剪与落地：优先把可机械执行的规则迁移到 CI、Lint 与测试中，删掉死文字，把根目录指令压缩到自动化工具确实拦不住的极少数原则。\n\n3. 对拟保留的指令/Skills 运行盲测消融评测（Blinded Ablation Eval）：\n   - 从本仓库挑选 1 到 2 个有代表性的真实任务，配套客观评分标准与压力测试。\n   - 提前锁定裁剪门槛（例如：除非更长文本组的中位数得分比精简组高出至少 2 分，否则一律删除）。\n   - 在仅待测文本不同、其余完全一致的干净提交上，为每组条件各跑 3 次独立隔离复现：\n     - A 组：当前完整指令与 Skills\n     - B 组：仅保留领域核心指令\n     - C 组：仅保留极简根目录指令（0 个额外 Skill 与文档）\n   - 审计执行轨迹排查泄漏（核实哪些文件真的被 Agent 主动打开，而不是白占系统提示词）。\n   - 使用独立评审模型加自动化探针测试，对剥离了分支名、Commit SHA 和说明文字的纯 Diff 与构建产物进行盲评。\n\n4. 输出最终计分卡，列出从未被读取的文档/Skills，指出多余文本在哪些地方帮了倒忙或产生了正向收益，并删除所有未过预设门槛的内容。所有反复出现的故障模式都要沉淀为测试或 Lint，而不是再写一段新的文字提醒。\n```\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 配套治理：[问题修复与左移检查 (Shift Left) 提示词](?prompt=shift-left-error-check)、[Agent 工程环境八维体检提示词](?prompt=agent-harness-environment-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "shift-left-error-check",
-        "agent-harness-environment-audit",
-        "lauren-tan-poteto",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "poteto-no-prose-tweet",
-          "title": "@poteto 分享的无废话规则文档盲测消融审计提示词",
-          "authorHandle": "poteto",
-          "authorName": "lauren",
-          "xUrl": "https://x.com/poteto/status/2128595523787431957",
-          "likeCount": 24688,
-          "bookmarkCount": 61225
-        }
-      ]
-    },
-    {
-      "slug": "product-ui-closeup-loop-film",
-      "id": "patterns/product-ui-closeup-loop-film",
-      "section": "patterns",
-      "title": "产品界面暗色微距循环短片提示词",
-      "titleEn": "Product UI Close-Up Loop Film Prompt",
-      "description": "用确定性 HTML 孪生界面、无头 Chrome CDP 逐帧截图、离线 WebGL2 景深合成与 AV1 10-bit 编码，制作 12 秒暗色微距产品演示循环短片的完整中文制作规范。",
-      "descriptionEn": "Complete Chinese production prompt for rendering a 12-second dark-mode macro product showcase loop using a deterministic HTML twin, headless Chrome CDP frames, WebGL2 depth-of-field compositing, and AV1 10-bit encoding.",
-      "aliases": [
-        "Product UI Close-Up Loop Film Prompt",
-        "产品界面特写短片提示词",
-        "WebGL2产品演示视频",
-        "HTML twin loop film"
-      ],
-      "triggers": [
-        "on-media-craft"
-      ],
-      "domains": [
-        "video-3d",
-        "ui-design"
-      ],
-      "kinds": [
-        "skill-candidate"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": "2027-07-01",
-      "triggerScene": "为软件官网或落地页制作电影感暗色微距产品循环展示视频时使用，通过离线渲染直出轻量视频文件，避免在访客浏览器里实时跑沉重的 WebGL 着色器。",
-      "promptBlocks": [
-        {
-          "id": "product-ui-closeup-loop-film-block-1",
-          "label": "中文原文",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "# 任务：为 {{product_name}} 做一段产品界面特写的循环短片\n\n目标画面：暗色界面的斜拍特写，镜头贴得很近；只有一条清楚的对焦带，前后都虚；字发亮，黑色很深；带细颗粒和一圈暖光；画面里只有一个强调色。\n参考帧：{{reference_frame}}\n产品界面截图：{{ui_screenshot}}\n要讲的故事：{{story_one_liner}}\n\n## 总体流程（全部离线渲染成视频）\n1. HTML twin：用 HTML/CSS 和真实系统字体，像素级重做故事发生的那一块（约 1280x800pt）。所有状态由纯函数 renderAt(t) 决定，不用定时器和关键帧。\n2. 逐帧截图：无头 Chrome（CDP）3x DPR、24fps 逐帧输出 PNG（规避 2880 宽 Page.captureScreenshot 卡死，改用 canvas.toBlob 分 4MB 段取回）。\n3. 离线 WebGL2 合成（2880x1800 PNG，SRGB8_ALPHA8 纹理，RGBA16F + mipmap 三遍渲染）：\n   - 场景：玻璃屏 z=0 + 深炭黑桌面 z=-36pt 接触阴影 + 暖光斑 + 边缘高光 + 菲涅尔光泽，alpha 存深度。\n   - 景深：192 次黄金角螺旋采样，对焦带 ±1.2%，最大模糊 4.5%。\n   - 胶片：曝光 1.75、mip 3/5/7 泛光、ACES 高光压缩、暗角 0.6、逐帧随机种子颗粒 0.05。\n4. 编码：12 秒循环，AV1 10-bit（目标约 2MB）为主版本 + H.264 1920x1200 兼容版本 + 静帧 WebP/AVIF；循环接缝在首尾压暗和放大景深重置状态，不做交叉淡化。\n5. 上网页：<video muted loop playsinline>，进视口播放离视口暂停，prefers-reduced-motion 显示静帧，提供暂停按钮。\n\n## 验收\n- 卡片宽 650px 时焦点文字清晰可读；先交 4 张关键时刻测试帧（1440 宽）确认取景和焦点后再渲染全片；整条流程支持一条命令复现（如 npm run film）。",
-          "variables": [
-            "product_name",
-            "reference_frame",
-            "ui_screenshot",
-            "story_one_liner"
-          ]
-        },
-        {
-          "id": "product-ui-closeup-loop-film-block-2",
-          "label": "English 对照",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "# Task: Create a macro close-up product UI loop film for {{product_name}}\n\nTarget look: oblique macro close-up of a dark-mode interface with the camera very close; a single crisp focus band with shallow depth-of-field blur in front and behind; luminous typography against deep blacks; subtle film grain and a soft warm rim glow; strictly one accent color in frame.\nReference frame: {{reference_frame}}\nProduct UI screenshot: {{ui_screenshot}}\nStory to tell: {{story_one_liner}}\n\n## Pipeline (fully offline-rendered to video)\n1. HTML twin: rebuild the exact story region (~1280x800pt) pixel-accurately in HTML/CSS with real system fonts. Drive all state through a pure function renderAt(t) with zero timers or CSS keyframes.\n2. Frame capture: headless Chrome (CDP) at 3x DPR, 24fps exporting PNG frames (avoid Page.captureScreenshot hangs at 2880px width by fetching canvas.toBlob in 4MB chunks).\n3. Offline WebGL2 compositing (2880x1800 PNG, SRGB8_ALPHA8 texture, RGBA16F + mipmaps, 3-pass render):\n   - Scene: glass display at z=0 + deep charcoal desk at z=-36pt contact shadow + warm light bloom + edge highlights + Fresnel sheen, storing depth in alpha.\n   - Depth of field: 192 golden-angle spiral samples, ±1.2% focus band, 4.5% max blur.\n   - Film grade: exposure 1.75, mip 3/5/7 bloom, ACES highlight roll-off, vignette 0.6, per-frame seeded grain 0.05.\n4. Encoding: 12-second seamless loop, AV1 10-bit (~2MB target) primary + H.264 1920x1200 fallback + WebP/AVIF poster still; reset state at the loop seam by dimming and widening blur rather than crossfading.\n5. Web embed: <video muted loop playsinline>, play in viewport / pause offscreen, render static still under prefers-reduced-motion, and include a pause button.\n\n## Acceptance\n- Focused copy stays sharp and legible inside a 650px-wide card; deliver 4 key-moment test stills (1440px wide) to verify framing and focus before rendering the full sequence; the entire pipeline must reproduce from one command (e.g. npm run film).",
-          "variables": [
-            "product_name",
-            "reference_frame",
-            "ui_screenshot",
-            "story_one_liner"
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "name": "product_name",
-          "description": "产品名称"
-        },
-        {
-          "name": "reference_frame",
-          "description": "用于锚定光影与胶片颗粒质感的参考帧路径"
-        },
-        {
-          "name": "ui_screenshot",
-          "description": "原始产品界面截图路径"
-        },
-        {
-          "name": "story_one_liner",
-          "description": "一句话描述 12 秒界面演示故事（例如 `Agent 请求执行命令 -> 用户批准 -> 运行 -> 完成`）"
-        }
-      ],
-      "bodyMarkdown": "## 触发场景\n\n为软件官网或落地页制作电影感暗色微距产品循环展示视频时使用，通过离线渲染直出轻量视频文件，避免在访客浏览器里实时跑沉重的 WebGL 着色器。\n\n## 变量说明\n\n- `{{product_name}}`：产品名称\n- `{{reference_frame}}`：用于锚定光影与胶片颗粒质感的参考帧路径\n- `{{ui_screenshot}}`：原始产品界面截图路径\n- `{{story_one_liner}}`：一句话描述 12 秒界面演示故事（例如 `Agent 请求执行命令 -> 用户批准 -> 运行 -> 完成`）\n\n## 提示词模板\n\n中文原文来自 [@op7418](https://x.com/op7418/status/2129777851583070332)（完整着色器参数与编码常量见 [X 原帖](https://x.com/op7418/status/2129777851583070332)）：\n\n```text\n# 任务：为 {{product_name}} 做一段产品界面特写的循环短片\n\n目标画面：暗色界面的斜拍特写，镜头贴得很近；只有一条清楚的对焦带，前后都虚；字发亮，黑色很深；带细颗粒和一圈暖光；画面里只有一个强调色。\n参考帧：{{reference_frame}}\n产品界面截图：{{ui_screenshot}}\n要讲的故事：{{story_one_liner}}\n\n## 总体流程（全部离线渲染成视频）\n1. HTML twin：用 HTML/CSS 和真实系统字体，像素级重做故事发生的那一块（约 1280x800pt）。所有状态由纯函数 renderAt(t) 决定，不用定时器和关键帧。\n2. 逐帧截图：无头 Chrome（CDP）3x DPR、24fps 逐帧输出 PNG（规避 2880 宽 Page.captureScreenshot 卡死，改用 canvas.toBlob 分 4MB 段取回）。\n3. 离线 WebGL2 合成（2880x1800 PNG，SRGB8_ALPHA8 纹理，RGBA16F + mipmap 三遍渲染）：\n   - 场景：玻璃屏 z=0 + 深炭黑桌面 z=-36pt 接触阴影 + 暖光斑 + 边缘高光 + 菲涅尔光泽，alpha 存深度。\n   - 景深：192 次黄金角螺旋采样，对焦带 ±1.2%，最大模糊 4.5%。\n   - 胶片：曝光 1.75、mip 3/5/7 泛光、ACES 高光压缩、暗角 0.6、逐帧随机种子颗粒 0.05。\n4. 编码：12 秒循环，AV1 10-bit（目标约 2MB）为主版本 + H.264 1920x1200 兼容版本 + 静帧 WebP/AVIF；循环接缝在首尾压暗和放大景深重置状态，不做交叉淡化。\n5. 上网页：<video muted loop playsinline>，进视口播放离视口暂停，prefers-reduced-motion 显示静帧，提供暂停按钮。\n\n## 验收\n- 卡片宽 650px 时焦点文字清晰可读；先交 4 张关键时刻测试帧（1440 宽）确认取景和焦点后再渲染全片；整条流程支持一条命令复现（如 npm run film）。\n```\n\nEnglish 对照：\n\n```text\n# Task: Create a macro close-up product UI loop film for {{product_name}}\n\nTarget look: oblique macro close-up of a dark-mode interface with the camera very close; a single crisp focus band with shallow depth-of-field blur in front and behind; luminous typography against deep blacks; subtle film grain and a soft warm rim glow; strictly one accent color in frame.\nReference frame: {{reference_frame}}\nProduct UI screenshot: {{ui_screenshot}}\nStory to tell: {{story_one_liner}}\n\n## Pipeline (fully offline-rendered to video)\n1. HTML twin: rebuild the exact story region (~1280x800pt) pixel-accurately in HTML/CSS with real system fonts. Drive all state through a pure function renderAt(t) with zero timers or CSS keyframes.\n2. Frame capture: headless Chrome (CDP) at 3x DPR, 24fps exporting PNG frames (avoid Page.captureScreenshot hangs at 2880px width by fetching canvas.toBlob in 4MB chunks).\n3. Offline WebGL2 compositing (2880x1800 PNG, SRGB8_ALPHA8 texture, RGBA16F + mipmaps, 3-pass render):\n   - Scene: glass display at z=0 + deep charcoal desk at z=-36pt contact shadow + warm light bloom + edge highlights + Fresnel sheen, storing depth in alpha.\n   - Depth of field: 192 golden-angle spiral samples, ±1.2% focus band, 4.5% max blur.\n   - Film grade: exposure 1.75, mip 3/5/7 bloom, ACES highlight roll-off, vignette 0.6, per-frame seeded grain 0.05.\n4. Encoding: 12-second seamless loop, AV1 10-bit (~2MB target) primary + H.264 1920x1200 fallback + WebP/AVIF poster still; reset state at the loop seam by dimming and widening blur rather than crossfading.\n5. Web embed: <video muted loop playsinline>, play in viewport / pause offscreen, render static still under prefers-reduced-motion, and include a pause button.\n\n## Acceptance\n- Focused copy stays sharp and legible inside a 650px-wide card; deliver 4 key-moment test stills (1440px wide) to verify framing and focus before rendering the full sequence; the entire pipeline must reproduce from one command (e.g. npm run film).\n```\n\n## 相关笔记\n\n- 视觉自检迭代：[3D 与视频高水准一次性交付提示词](?prompt=high-bar-3d-and-video-oneshot)",
-      "relatedSlugs": [
-        "high-bar-3d-and-video-oneshot"
-      ],
-      "sources": [
-        {
-          "id": "op7418-ui-film-tweet",
-          "title": "@op7418 分享的产品界面微距循环短片制作提示词",
-          "authorHandle": "op7418",
-          "authorName": "歸藏(guizang.ai)",
-          "xUrl": "https://x.com/op7418/status/2129777851583070332",
-          "likeCount": 53,
-          "bookmarkCount": 101
-        }
-      ]
-    },
-    {
-      "slug": "quantum-crypto-security-audit",
-      "id": "patterns/quantum-crypto-security-audit",
-      "section": "patterns",
-      "title": "后量子加密漏洞安全审计提示词",
-      "titleEn": "Quantum-Vulnerable Crypto Security Audit Prompt",
-      "description": "全仓库排查易受量子计算攻击的传统加密与哈希算法（RSA、ECC、DH、SHA-1、MD5、AES-128），按风险排序给出后量子迁移方案。",
-      "descriptionEn": "Security audit prompt that locates legacy cryptographic primitives (RSA, ECC, DH, SHA-1, MD5, AES-128) across a repository and prioritizes post-quantum replacements.",
-      "aliases": [
-        "Quantum-Vulnerable Crypto Security Audit Prompt",
-        "quantum vulnerable crypto audit",
-        "后量子加密安全审计",
-        "加密算法排查提示词"
-      ],
-      "triggers": [
-        "on-periodic-audit"
-      ],
-      "domains": [
-        "security",
-        "review"
-      ],
-      "kinds": [
-        "prompt"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "在安全评审、合规前夕或定期仓库体检时运行，快速盘点代码库里的传统加密、签名与哈希原语，评估后量子密码（Post-Quantum Cryptography）迁移优先级。",
-      "promptBlocks": [
-        {
-          "id": "quantum-crypto-security-audit-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Find every use of quantum-vulnerable crypto in this codebase (RSA, ECC, DH, plus SHA-1, MD5, and AES-128), and list each one's location, purpose, and recommended post-quantum replacement (ML-KEM, ML-DSA, AES-256), with the highest-priority fixes first.",
-          "variables": []
-        },
-        {
-          "id": "quantum-crypto-security-audit-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "请排查本代码库中所有易受量子计算攻击的密码学用法（包括 RSA、ECC、DH，以及弱哈希与短密钥算法 SHA-1、MD5、AES-128），逐项列出具体代码位置、实际用途和推荐的后量子替代方案（如 ML-KEM、ML-DSA、AES-256），并按修复优先级从高到低排序输出。",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n在安全评审、合规前夕或定期仓库体检时运行，快速盘点代码库里的传统加密、签名与哈希原语，评估后量子密码（Post-Quantum Cryptography）迁移优先级。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nFind every use of quantum-vulnerable crypto in this codebase (RSA, ECC, DH, plus SHA-1, MD5, and AES-128), and list each one's location, purpose, and recommended post-quantum replacement (ML-KEM, ML-DSA, AES-256), with the highest-priority fixes first.\n```\n\n中文对照：\n\n```text\n请排查本代码库中所有易受量子计算攻击的密码学用法（包括 RSA、ECC、DH，以及弱哈希与短密钥算法 SHA-1、MD5、AES-128），逐项列出具体代码位置、实际用途和推荐的后量子替代方案（如 ML-KEM、ML-DSA、AES-256），并按修复优先级从高到低排序输出。\n```\n\n## 相关笔记\n\n- 全仓环境体检：[Agent 工程环境八维体检提示词](?prompt=agent-harness-environment-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "agent-harness-environment-audit",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "mert-quantum-crypto-tweet",
-          "title": "@mert_gulsun 分享的后量子加密漏洞安全审计提示词",
-          "authorHandle": "mert_gulsun",
-          "authorName": "Mert Gulsun",
-          "xUrl": "https://x.com/mert_gulsun/status/2128354526059266526",
-          "likeCount": 1578,
-          "bookmarkCount": 2361
         }
       ]
     },
@@ -919,6 +603,8 @@
       "kinds": [
         "skill-candidate"
       ],
+      "publishedAt": "2026-12-26T01:44:20.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": "用于已有一定历史的成熟代码库，当 AI Agent 反复把以前修好的 Bug 重新改坏、或频繁击穿同一批脆弱模块时，将历史血泪直接沉淀为永久 CI 门禁。",
@@ -970,6 +656,8 @@
           "authorHandle": "bcherny",
           "authorName": "Boris Cherny",
           "xUrl": "https://x.com/bcherny/status/2136639215517786301",
+          "publishedAt": "2026-12-26T01:44:20.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 2452,
           "bookmarkCount": 6743
         },
@@ -979,303 +667,10 @@
           "authorHandle": "Voxyz_ai",
           "authorName": "Vox",
           "xUrl": "https://x.com/Voxyz_ai/status/2137151189221314841",
+          "publishedAt": "2026-12-27T11:38:44.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 79,
           "bookmarkCount": 128
-        }
-      ]
-    },
-    {
-      "slug": "running-design-decision-log",
-      "id": "patterns/running-design-decision-log",
-      "section": "patterns",
-      "title": "编码过程设计决策清单提示词",
-      "titleEn": "Running Design Decision Log Prompt",
-      "description": "反 AI 味实现约束提示词，要求 Agent 在编码过程中持续记录所有未在需求中明说却擅自拍板的品味、架构与交互取舍，并在结尾附备选方案汇报。",
-      "descriptionEn": "Anti-slop implementation prompt that makes an AI coding agent record every unprompted taste, architecture, or UX decision and the alternatives it considered.",
-      "aliases": [
-        "Running Design Decision Log Prompt",
-        "anti slop prompt",
-        "taste and design decisions prompt",
-        "反AI味提示词",
-        "设计决策清单"
-      ],
-      "triggers": [
-        "on-implement"
-      ],
-      "domains": [
-        "coding",
-        "architecture",
-        "ui-design"
-      ],
-      "kinds": [
-        "prompt"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "附在新功能开发或重构指令之后，防止 Agent 把隐性架构选型、命名偏好和交互妥协悄悄埋进大段 Diff 里，迫使它在交付结尾逐项亮明取舍。",
-      "promptBlocks": [
-        {
-          "id": "running-design-decision-log-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "While implementing this, keep a running list of the taste and design decisions you run into that weren't in my prompt. Output them for me at the end, along with the other options you considered for each one.",
-          "variables": []
-        },
-        {
-          "id": "running-design-decision-log-block-2",
-          "label": "架构与交互 (EN)",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "While you implement this, keep a running list of every taste, architecture, or UX decision that wasn't in my prompt. Show me the list at the end with the other options you considered.",
-          "variables": []
-        },
-        {
-          "id": "running-design-decision-log-block-3",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "实现过程中，请持续记录你遇到的、但我在提示词里没有明确指定的品味、架构与交互设计决策。完成后在结尾把这些决策逐项列给我，并写明每一项你考虑过的其他备选方案。",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n附在新功能开发或重构指令之后，防止 Agent 把隐性架构选型、命名偏好和交互妥协悄悄埋进大段 Diff 里，迫使它在交付结尾逐项亮明取舍。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nWhile implementing this, keep a running list of the taste and design decisions you run into that weren't in my prompt. Output them for me at the end, along with the other options you considered for each one.\n```\n\n架构与交互 (EN)：\n\n```text\nWhile you implement this, keep a running list of every taste, architecture, or UX decision that wasn't in my prompt. Show me the list at the end with the other options you considered.\n```\n\n中文对照：\n\n```text\n实现过程中，请持续记录你遇到的、但我在提示词里没有明确指定的品味、架构与交互设计决策。完成后在结尾把这些决策逐项列给我，并写明每一项你考虑过的其他备选方案。\n```\n\n## 相关笔记\n\n- 追问方案确信度：[高确信度方案拷问提示词](?prompt=high-conviction-decision-audit)\n- 前端去 AI 味清单：[UI 去 AI 味质感修正规则提示词](?prompt=ui-anti-slop-correction-rules)\n- 分层评审方法：[自顶向下层层递进代码审查提示词](?prompt=top-down-layered-code-review)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "high-conviction-decision-audit",
-        "top-down-layered-code-review",
-        "ui-anti-slop-correction-rules",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "trq212-anti-slop-tweet",
-          "title": "@trq212 分享的反 AI 味设计决策清单提示词",
-          "authorHandle": "trq212",
-          "authorName": "Thariq",
-          "xUrl": "https://x.com/trq212/status/2136923689232855137",
-          "likeCount": 23869,
-          "bookmarkCount": 33896
-        },
-        {
-          "id": "ldt-silent-decisions-tweet",
-          "title": "@LDT0545 分享的隐性架构与交互决策追踪变体",
-          "authorHandle": "LDT0545",
-          "authorName": "Tobi",
-          "xUrl": "https://x.com/LDT0545/status/2137018844363268520",
-          "likeCount": 221,
-          "bookmarkCount": 281
-        }
-      ]
-    },
-    {
-      "slug": "shift-left-error-check",
-      "id": "patterns/shift-left-error-check",
-      "section": "patterns",
-      "title": "问题修复与左移检查 (Shift Left) 提示词",
-      "titleEn": "Shift-Left Error Check Prompt",
-      "description": "抓到 Agent 失误后的纠错提示词，要求同步把同类问题左移为静态类型、Lint 或 CI 检查，并现场证明去掉修复时新检查确实会失败。",
-      "descriptionEn": "Post-correction prompt that moves an agent mistake earlier into types, lints, or CI tests and requires proving the new check fails without the fix.",
-      "aliases": [
-        "Shift-Left Error Check Prompt",
-        "shift left prompt",
-        "左移检查提示词",
-        "纠错转门禁"
-      ],
-      "triggers": [
-        "on-bug-caught"
-      ],
-      "domains": [
-        "testing-ci",
-        "review"
-      ],
-      "kinds": [
-        "rule-candidate"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "评审时一旦抓到 AI 写错代码，立即使用本提示词：不仅修掉眼前 Bug，还要顺手补上一道自动化机械防线（静态类型、Lint、测试或模型检查），绝不只是在 `CLAUDE.md` 里加一句软绵绵的文字叮嘱。",
-      "promptBlocks": [
-        {
-          "id": "shift-left-error-check-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Fix this and shift left. What could have caught this before I did? Add that, and show me that it fails without your fix.",
-          "variables": []
-        },
-        {
-          "id": "shift-left-error-check-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "修掉这个问题并把检查左移（Shift Left）。什么机械检查本可以在我之前拦住它（优先类型、Lint，其次测试）？把那个检查加上，并演示去掉你的修复时它确实会失败。",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n评审时一旦抓到 AI 写错代码，立即使用本提示词：不仅修掉眼前 Bug，还要顺手补上一道自动化机械防线（静态类型、Lint、测试或模型检查），绝不只是在 `CLAUDE.md` 里加一句软绵绵的文字叮嘱。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nFix this and shift left. What could have caught this before I did? Add that, and show me that it fails without your fix.\n```\n\n中文对照：\n\n```text\n修掉这个问题并把检查左移（Shift Left）。什么机械检查本可以在我之前拦住它（优先类型、Lint，其次测试）？把那个检查加上，并演示去掉你的修复时它确实会失败。\n```\n\n## 核心不变式\n\n写在 `AGENTS.md` 或 `CLAUDE.md` 里的一句话只是请求，能把构建打红的编译器、Linter 或测试才是真正的检查。务必验证该检查在无修复状态下会真实报错，并在自动化检查生效后删掉对应的冗余文字规则。\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 历史全量回溯：[历史 Bug 转 CI 回归门禁提示词](?prompt=regression-history-to-ci-guardrails)\n- 规则文档瘦身：[无废话规则文档消融瘦身提示词](?prompt=no-prose-ablation-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "no-prose-ablation-audit",
-        "regression-history-to-ci-guardrails",
-        "lauren-tan-poteto",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "addy-shift-left-tweet",
-          "title": "@addyosmani 分享的左移检查 (Shift Left) 提示词指南",
-          "authorHandle": "addyosmani",
-          "authorName": "Addy Osmani",
-          "xUrl": "https://x.com/addyosmani/status/2137071457217786299",
-          "likeCount": 3149,
-          "bookmarkCount": 3854
-        },
-        {
-          "id": "poteto-shift-left-tweet",
-          "title": "@poteto 提出的左移检查原始口令",
-          "authorHandle": "poteto",
-          "authorName": "lauren",
-          "xUrl": "https://x.com/poteto/status/2134680206749352047",
-          "likeCount": 17873,
-          "bookmarkCount": 0
-        }
-      ]
-    },
-    {
-      "slug": "three-elemental-project-skills",
-      "id": "patterns/three-elemental-project-skills",
-      "section": "patterns",
-      "title": "项目三大基础 Skill 启动模板",
-      "titleEn": "Three Elemental Project Skills Pattern",
-      "description": "通过 /design-principles、/project-goals、/empirical-research 三个极简项目级 Skill，让 Agent 自主做出符合团队品味的架构与需求取舍。",
-      "descriptionEn": "Minimal project-level skill architecture comprising /design-principles, /project-goals, and /empirical-research so agents make autonomous decisions aligned with project taste.",
-      "aliases": [
-        "Three Elemental Project Skills Pattern",
-        "design-principles project-goals empirical-research",
-        "项目三大基础Skill",
-        "3 elemental skills"
-      ],
-      "triggers": [
-        "on-kickoff"
-      ],
-      "domains": [
-        "agent-harness",
-        "architecture"
-      ],
-      "kinds": [
-        "skill-candidate"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": "2027-07-01",
-      "triggerScene": "在启动一个长期演进的代码库时使用，先沉淀项目品味、可量化目标与实证调研流程，让编码 Agent 在日常开发中能自主拍板而不必事事请示人类。",
-      "promptBlocks": [
-        {
-          "id": "three-elemental-project-skills-block-1",
-          "label": "English 原文",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Bootstrap three minimal project-local skills under .agents/skills/ for {{project_name}} and interview me briefly to populate each with real project specifics:\n\n1. /design-principles: durable engineering and product principles used to break ties and make decisions.\n2. /project-goals: measurable success criteria for the overall project and each subsystem.\n3. /empirical-research: procedure for evaluating new feature asks and ideas against /design-principles and /project-goals with empirical checks rather than guesswork.",
-          "variables": [
-            "project_name"
-          ]
-        },
-        {
-          "id": "three-elemental-project-skills-block-2",
-          "label": "中文对照",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "请在 .agents/skills/ 下为 {{project_name}} 初始化三个极简的项目级 Skill，并先简短访谈我，用真实的项目细节逐一填充它们：\n\n1. /design-principles：用于打破方案僵局、指导取舍的长期工程与产品设计原则。\n2. /project-goals：项目整体以及各个核心子系统的可量化成功标准。\n3. /empirical-research：针对新功能诉求或新想法，对照 /design-principles 与 /project-goals 用实证检查（而非凭空猜测）做可行性评估的标准流程。",
-          "variables": [
-            "project_name"
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "name": "project_name",
-          "description": "项目名称或仓库名"
-        }
-      ],
-      "bodyMarkdown": "## 触发场景\n\n在启动一个长期演进的代码库时使用，先沉淀项目品味、可量化目标与实证调研流程，让编码 Agent 在日常开发中能自主拍板而不必事事请示人类。\n\n## 变量说明\n\n- `{{project_name}}`：项目名称或仓库名\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nBootstrap three minimal project-local skills under .agents/skills/ for {{project_name}} and interview me briefly to populate each with real project specifics:\n\n1. /design-principles: durable engineering and product principles used to break ties and make decisions.\n2. /project-goals: measurable success criteria for the overall project and each subsystem.\n3. /empirical-research: procedure for evaluating new feature asks and ideas against /design-principles and /project-goals with empirical checks rather than guesswork.\n```\n\n中文对照：\n\n```text\n请在 .agents/skills/ 下为 {{project_name}} 初始化三个极简的项目级 Skill，并先简短访谈我，用真实的项目细节逐一填充它们：\n\n1. /design-principles：用于打破方案僵局、指导取舍的长期工程与产品设计原则。\n2. /project-goals：项目整体以及各个核心子系统的可量化成功标准。\n3. /empirical-research：针对新功能诉求或新想法，对照 /design-principles 与 /project-goals 用实证检查（而非凭空猜测）做可行性评估的标准流程。\n```\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 新仓起手纪律：[新项目起手维护规则提示词](?prompt=new-project-kickoff-rules)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
-      "relatedSlugs": [
-        "new-project-kickoff-rules",
-        "no-prose-ablation-audit",
-        "lauren-tan-poteto",
-        "ai-coding-prompt-playbook"
-      ],
-      "sources": [
-        {
-          "id": "poteto-3-skills-tweet",
-          "title": "@poteto 分享的项目三大基础 Skill 架构",
-          "authorHandle": "poteto",
-          "authorName": "lauren",
-          "xUrl": "https://x.com/poteto/status/2137630422595231887",
-          "likeCount": 29232,
-          "bookmarkCount": 39202
-        }
-      ]
-    },
-    {
-      "slug": "top-down-layered-code-review",
-      "id": "patterns/top-down-layered-code-review",
-      "section": "patterns",
-      "title": "自顶向下层层递进代码审查提示词",
-      "titleEn": "Top-Down Layered Code Review Prompt",
-      "description": "面向大型仓库与跨模块 PR 的结构化中文评审提示词，强制先设计后实现、逐层审查架构初衷与腐化隐患，再深入代码细节。",
-      "descriptionEn": "Structured Chinese code review prompt that reviews a large codebase top-down layer by layer, checking design intent and architectural rot before code details.",
-      "aliases": [
-        "Top-Down Layered Code Review Prompt",
-        "层层递进代码审查",
-        "大型代码审查提示词",
-        "layered code review",
-        "架构评审提示词"
-      ],
-      "triggers": [
-        "on-large-diff"
-      ],
-      "domains": [
-        "review",
-        "architecture"
-      ],
-      "kinds": [
-        "skill-candidate"
-      ],
-      "updated": "2027-01-01",
-      "staleAfter": null,
-      "triggerScene": "审查大型代码库或跨模块大 PR 时使用，避免自底向上逐行看文件导致架构腐化、边界错位和死代码淹没在琐碎代码噪音里。",
-      "promptBlocks": [
-        {
-          "id": "top-down-layered-code-review-block-1",
-          "label": "中文原文",
-          "language": "zh",
-          "codeLanguage": "text",
-          "content": "先不看代码，结合当前项目从顶层架构视角，自行规划一套先设计、后实现的层层递进评审顺序与规则：每次只讨论一层，逐层核对设计初衷、边界取舍，以及硬编码、脏代码、死代码和架构腐化隐患，确认后再进入下一层，最后审查代码细节。",
-          "variables": []
-        },
-        {
-          "id": "top-down-layered-code-review-block-2",
-          "label": "English 对照",
-          "language": "en",
-          "codeLanguage": "text",
-          "content": "Do not read the code yet. Looking at this project from a top-level architecture perspective, design a layered, design-first-then-implementation review sequence and set of rules on your own: discuss only one layer at a time, verify original design intent, boundary tradeoffs, hardcoding, dirty code, dead code, and architectural rot at each layer, confirm with me before moving to the next layer, and inspect low-level code details last.",
-          "variables": []
-        }
-      ],
-      "variables": [],
-      "bodyMarkdown": "## 触发场景\n\n审查大型代码库或跨模块大 PR 时使用，避免自底向上逐行看文件导致架构腐化、边界错位和死代码淹没在琐碎代码噪音里。\n\n## 提示词模板\n\n中文原文：\n\n```text\n先不看代码，结合当前项目从顶层架构视角，自行规划一套先设计、后实现的层层递进评审顺序与规则：每次只讨论一层，逐层核对设计初衷、边界取舍，以及硬编码、脏代码、死代码和架构腐化隐患，确认后再进入下一层，最后审查代码细节。\n```\n\nEnglish 对照：\n\n```text\nDo not read the code yet. Looking at this project from a top-level architecture perspective, design a layered, design-first-then-implementation review sequence and set of rules on your own: discuss only one layer at a time, verify original design intent, boundary tradeoffs, hardcoding, dirty code, dead code, and architectural rot at each layer, confirm with me before moving to the next layer, and inspect low-level code details last.\n```\n\n## 变量说明\n\n如需收敛大型仓库的评审范围，可在末尾追加：`本次重点聚焦模块：{{module_or_diff}}`。\n\n## 相关笔记\n\n- 编码期前置追踪：[编码过程设计决策清单提示词](?prompt=running-design-decision-log)",
-      "relatedSlugs": [
-        "running-design-decision-log"
-      ],
-      "sources": [
-        {
-          "id": "zevorn-layered-review-tweet",
-          "title": "@zevorn86488 分享的自顶向下层层递进 AI 代码审查提示词",
-          "authorHandle": "zevorn86488",
-          "authorName": "Zevorn(Chao Liu)",
-          "xUrl": "https://x.com/zevorn86488/status/2137173419099902439",
-          "likeCount": 742,
-          "bookmarkCount": 1159
         }
       ]
     },
@@ -1304,6 +699,8 @@
       "kinds": [
         "rule-candidate"
       ],
+      "publishedAt": "2026-12-22T18:24:00.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": "在构建或评审任何由 AI 生成的 Web 界面前使用，一键清扫典型的 AI SaaS 模板感（闪烁星星图标、多余副标题、套娃边框、装饰性 KPI 卡片与布局抖动）。",
@@ -1348,6 +745,8 @@
           "authorHandle": "gwevans6",
           "authorName": "grant",
           "xUrl": "https://x.com/gwevans6/status/2135441238375489556",
+          "publishedAt": "2026-12-22T18:24:00.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 6036,
           "bookmarkCount": 13611
         }
@@ -1380,6 +779,8 @@
       "kinds": [
         "prompt"
       ],
+      "publishedAt": "2026-12-21T21:48:36.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
       "updated": "2027-01-01",
       "staleAfter": "2027-04-01",
       "triggerScene": "在学习新版模型官方指南、看完高手工作流访谈视频、盘点常用工具（如 Rex、IDE、CLI）未被用上的高价值能力，或需要通过时间预算调节模型思考深度时使用。",
@@ -1479,6 +880,8 @@
           "authorHandle": "morganlinton",
           "authorName": "Morgan",
           "xUrl": "https://x.com/morganlinton/status/2135130339479896485",
+          "publishedAt": "2026-12-21T21:48:36.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 6547,
           "bookmarkCount": 15663
         },
@@ -1488,6 +891,8 @@
           "authorHandle": "guochen622",
           "authorName": "投喂猫",
           "xUrl": "https://x.com/guochen622/status/2137125336278093880",
+          "publishedAt": "2026-12-27T09:56:00.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 6265,
           "bookmarkCount": 7359
         },
@@ -1497,6 +902,8 @@
           "authorHandle": "tonychang430",
           "authorName": "Tony Chang ☁️",
           "xUrl": "https://x.com/tonychang430/status/2130498896828809293",
+          "publishedAt": "2026-12-09T03:04:54.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 54,
           "bookmarkCount": 65
         },
@@ -1506,8 +913,691 @@
           "authorHandle": "thsottiaux",
           "authorName": "Tibo",
           "xUrl": "https://x.com/thsottiaux/status/2131634402371518654",
+          "publishedAt": "2026-12-12T06:17:00.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 24837,
           "bookmarkCount": 3286
+        }
+      ]
+    },
+    {
+      "slug": "high-bar-3d-and-video-oneshot",
+      "id": "patterns/high-bar-3d-and-video-oneshot",
+      "section": "patterns",
+      "title": "3D 与视频高水准一次性交付提示词",
+      "titleEn": "High-Bar 3D and Video One-Shot Prompt Snippet",
+      "description": "拉高视觉交付标准的工作流片段，要求自主 Agent 先研究真实参考、逐帧放大审视渲染结果、推翻薄弱细节并引入全新子 Agent 挑刺。",
+      "descriptionEn": "Quality-bar prompt block instructing an autonomous agent to study real references, inspect rendered frames closely, rebuild weak elements, and run a fresh subagent critique pass.",
+      "aliases": [
+        "High-Bar 3D and Video One-Shot Prompt Snippet",
+        "3D视频高质量提示词",
+        "one shot 3D game prompt",
+        "visual self critique prompt"
+      ],
+      "triggers": [
+        "on-media-craft"
+      ],
+      "domains": [
+        "video-3d",
+        "ui-design"
+      ],
+      "kinds": [
+        "prompt"
+      ],
+      "publishedAt": "2026-12-21T20:25:15.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
+      "updated": "2027-01-01",
+      "staleAfter": "2027-04-01",
+      "triggerScene": "附加在 3D 游戏、交互式 Canvas、WebGL 场景或程序化视频生成任务末尾，要求 Agent 把首个可运行版本仅仅视为初稿，通过真实渲染帧对比与独立子 Agent 挑刺反复打磨。",
+      "promptBlocks": [
+        {
+          "id": "high-bar-3d-and-video-oneshot-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "I want this to be at the level of quality where someone who does this for a living would be impressed. You have as many hours as you need and I'd like you to take your time. I won't be around to answer questions so make the creative calls yourself.\n\nStart by studying references of the real thing and get a rough version working end to end. Then spend most of your time looking at what you made and improving it. Render it, zoom in, and compare it to your references. Check back-to-back frames for flicker and strange motion. If it's interactive, play with it like I would. Fix whatever looks worst and then look again.\n\nI'll notice small details like if one tree or the water in the background looks fake. If something still looks off after a few tweaks, it's fine to throw it out and rebuild it.\n\nWhen you think you're done, treat that as your first draft. Have a fresh subagent critique the frames like a picky expert would and then take another full pass.\n\nUse quick previews while you work and leave enough time for a really sharp final render. Look over that final version too and tell me what's still weak or what you couldn't check.",
+          "variables": []
+        },
+        {
+          "id": "high-bar-3d-and-video-oneshot-block-2",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "我希望最终成品的水准高到让以此为生的专业从业者都感到惊艳。时间你自行掌控，不必赶工；过程中我不会在场回答问题，创意与视觉判断全部由你独立拍板。\n\n先研究真实世界与专业作品的参考素材，尽快跑通一个端到端粗版。之后把绝大部分时间投入到“观察你做出来的东西并持续打磨”上：渲染出来、放大细节、逐项对照参考素材；检查相邻帧是否存在闪烁或异常运动；如果是交互作品，像真实用户一样亲自上手体验。先修复画面里最显眼、最糟糕的部分，然后再看一遍。\n\n我会注意很小的破绽，比如背景里某棵树或水面看起来很假。如果某个元素微调几次后依然显得生硬，直接推倒重做，不要凑合。\n\n当你觉得已经完成时，请只把它当作第一版初稿。拉起一个全新的子 Agent（Subagent），让它像挑剔的业内专家一样逐帧审视并提出批评，然后据此再完整打磨一轮。\n\n制作过程中用快速预览推进迭代，但务必为最终高精渲染留足时间。最后请通览一遍成片，主动告诉我还有哪些细节偏弱，或哪些环节你无法亲自校验。",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n附加在 3D 游戏、交互式 Canvas、WebGL 场景或程序化视频生成任务末尾，要求 Agent 把首个可运行版本仅仅视为初稿，通过真实渲染帧对比与独立子 Agent 挑刺反复打磨。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nI want this to be at the level of quality where someone who does this for a living would be impressed. You have as many hours as you need and I'd like you to take your time. I won't be around to answer questions so make the creative calls yourself.\n\nStart by studying references of the real thing and get a rough version working end to end. Then spend most of your time looking at what you made and improving it. Render it, zoom in, and compare it to your references. Check back-to-back frames for flicker and strange motion. If it's interactive, play with it like I would. Fix whatever looks worst and then look again.\n\nI'll notice small details like if one tree or the water in the background looks fake. If something still looks off after a few tweaks, it's fine to throw it out and rebuild it.\n\nWhen you think you're done, treat that as your first draft. Have a fresh subagent critique the frames like a picky expert would and then take another full pass.\n\nUse quick previews while you work and leave enough time for a really sharp final render. Look over that final version too and tell me what's still weak or what you couldn't check.\n```\n\n中文对照：\n\n```text\n我希望最终成品的水准高到让以此为生的专业从业者都感到惊艳。时间你自行掌控，不必赶工；过程中我不会在场回答问题，创意与视觉判断全部由你独立拍板。\n\n先研究真实世界与专业作品的参考素材，尽快跑通一个端到端粗版。之后把绝大部分时间投入到“观察你做出来的东西并持续打磨”上：渲染出来、放大细节、逐项对照参考素材；检查相邻帧是否存在闪烁或异常运动；如果是交互作品，像真实用户一样亲自上手体验。先修复画面里最显眼、最糟糕的部分，然后再看一遍。\n\n我会注意很小的破绽，比如背景里某棵树或水面看起来很假。如果某个元素微调几次后依然显得生硬，直接推倒重做，不要凑合。\n\n当你觉得已经完成时，请只把它当作第一版初稿。拉起一个全新的子 Agent（Subagent），让它像挑剔的业内专家一样逐帧审视并提出批评，然后据此再完整打磨一轮。\n\n制作过程中用快速预览推进迭代，但务必为最终高精渲染留足时间。最后请通览一遍成片，主动告诉我还有哪些细节偏弱，或哪些环节你无法亲自校验。\n```\n\n## 相关笔记\n\n- 离线视频管线：[产品界面暗色微距循环短片提示词](?prompt=product-ui-closeup-loop-film)\n- 多 Agent 验收循环：[多 Agent 编排与验证模式词典](?prompt=multi-agent-orchestration-patterns)",
+      "relatedSlugs": [
+        "product-ui-closeup-loop-film",
+        "multi-agent-orchestration-patterns"
+      ],
+      "sources": [
+        {
+          "id": "alexalbert-3d-oneshot-tweet",
+          "title": "@alexalbert__ 分享的高水准 3D 游戏与视频生成提示词片段",
+          "authorHandle": "alexalbert__",
+          "authorName": "Alex Albert",
+          "xUrl": "https://x.com/alexalbert__/status/2135109365401309225",
+          "publishedAt": "2026-12-21T20:25:15.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 3407,
+          "bookmarkCount": 7965
+        }
+      ]
+    },
+    {
+      "slug": "article-to-concrete-moves",
+      "id": "patterns/article-to-concrete-moves",
+      "section": "patterns",
+      "title": "长文转个人前 1% 行动方案提示词",
+      "titleEn": "Article to Concrete Personal Moves Prompt",
+      "description": "结合你自身背景与项目现状，将一篇行业文章、研报或方法论直接转化为至少 5 条非泛泛而谈的个人可执行动作。",
+      "descriptionEn": "Synthesis prompt that converts an external article or thesis into at least five non-generic, personally tailored action items grounded in your actual work context.",
+      "aliases": [
+        "Article to Concrete Personal Moves Prompt",
+        "article to 5 concrete moves",
+        "文章转个人行动方案",
+        "深度阅读落地提示词"
+      ],
+      "triggers": [
+        "on-new-resource"
+      ],
+      "domains": [
+        "writing-learning",
+        "product"
+      ],
+      "kinds": [
+        "prompt"
+      ],
+      "publishedAt": "2026-12-20T00:40:31.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "读完一篇重磅行业长文、研究报告或复盘文章后使用，跳过泛泛总结，直接结合个人工作上下文输出可落地的战略动作。",
+      "promptBlocks": [
+        {
+          "id": "article-to-concrete-moves-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Assume this article is right: {{article_url_or_text}}. Using everything you know about me and my work, give me at least 5 concrete moves I should make to land in the top 1% of {{field}}. Skip generic advice.",
+          "variables": [
+            "article_url_or_text",
+            "field"
+          ]
+        },
+        {
+          "id": "article-to-concrete-moves-block-2",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "假设这篇文章的判断是正确的：{{article_url_or_text}}。结合你对我和当前项目的全部了解，给出至少 5 个具体可执行的动作，帮我在 {{field}} 做到前 1%。跳过一切空泛套话。",
+          "variables": [
+            "article_url_or_text",
+            "field"
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "name": "article_url_or_text",
+          "description": "文章链接或核心原文内容"
+        },
+        {
+          "name": "field",
+          "description": "你想拉开差距的目标领域或岗位方向"
+        }
+      ],
+      "bodyMarkdown": "## 触发场景\n\n读完一篇重磅行业长文、研究报告或复盘文章后使用，跳过泛泛总结，直接结合个人工作上下文输出可落地的战略动作。\n\n## 变量说明\n\n- `{{article_url_or_text}}`：文章链接或核心原文内容\n- `{{field}}`：你想拉开差距的目标领域或岗位方向\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nAssume this article is right: {{article_url_or_text}}. Using everything you know about me and my work, give me at least 5 concrete moves I should make to land in the top 1% of {{field}}. Skip generic advice.\n```\n\n中文对照：\n\n```text\n假设这篇文章的判断是正确的：{{article_url_or_text}}。结合你对我和当前项目的全部了解，给出至少 5 个具体可执行的动作，帮我在 {{field}} 做到前 1%。跳过一切空泛套话。\n```\n\n## 相关笔记\n\n- 工作流调优：[AI 工作流自我体检与调优提示词集](?prompt=workflow-self-audit-and-tuning)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "workflow-self-audit-and-tuning",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "mia-article-moves-tweet",
+          "title": "@MiaAI_lab 分享的文章转 5 条具体个人行动提示词",
+          "authorHandle": "MiaAI_lab",
+          "authorName": "Mia",
+          "xUrl": "https://x.com/MiaAI_lab/status/2134448830137430387",
+          "publishedAt": "2026-12-20T00:40:31.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
+          "likeCount": 720,
+          "bookmarkCount": 1558
+        }
+      ]
+    },
+    {
+      "slug": "goal-restate-before-coding",
+      "id": "patterns/goal-restate-before-coding",
+      "section": "patterns",
+      "title": "动手前目标复述对齐提示词",
+      "titleEn": "Goal Restatement Before Coding Prompt",
+      "description": "阻止 AI 过早写代码的前置对齐提示词，迫使 Agent 先用自己的话复述目标、核心问题与未明确边界。",
+      "descriptionEn": "Pre-action alignment prompt that stops an AI agent from coding early and forces it to restate your goals, the core problem, and open ambiguities in its own words.",
+      "aliases": [
+        "Goal Restatement Before Coding Prompt",
+        "restate in your own words",
+        "先别动手目标对齐",
+        "目标复述提示词"
+      ],
+      "triggers": [
+        "on-kickoff",
+        "on-design-fork"
+      ],
+      "domains": [
+        "architecture",
+        "product"
+      ],
+      "kinds": [
+        "prompt"
+      ],
+      "publishedAt": "2026-12-11T02:06:28.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "在启动任何非琐碎任务或需求存在歧义时第一时间使用，用 30 秒提前暴露隐性误解，而不是等 AI 写出 500 行错误代码后再推倒重来。",
+      "promptBlocks": [
+        {
+          "id": "goal-restate-before-coding-block-1",
+          "label": "中文原文",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "先别动手。用你自己的话说说：你认为我的目标是什么？我想解决的问题是什么？有哪些地方你还不确定，需要我补充？",
+          "variables": []
+        },
+        {
+          "id": "goal-restate-before-coding-block-2",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Do not start coding yet. Restate in your own words what you think my goals are, what problem I am trying to solve, and what remains uncertain that I should clarify first.",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n在启动任何非琐碎任务或需求存在歧义时第一时间使用，用 30 秒提前暴露隐性误解，而不是等 AI 写出 500 行错误代码后再推倒重来。\n\n## 提示词模板\n\n中文版本：\n\n```text\n先别动手。用你自己的话说说：你认为我的目标是什么？我想解决的问题是什么？有哪些地方你还不确定，需要我补充？\n```\n\nEnglish 原文：\n\n```text\nDo not start coding yet. Restate in your own words what you think my goals are, what problem I am trying to solve, and what remains uncertain that I should clarify first.\n```\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 方案确信度追问：[高确信度方案拷问提示词](?prompt=high-conviction-decision-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "high-conviction-decision-audit",
+        "new-project-kickoff-rules",
+        "lauren-tan-poteto",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "cyan-restate-goals-tweet",
+          "title": "@CyanCloud77 转述 @poteto 的动手前目标复述提示词",
+          "authorHandle": "CyanCloud77",
+          "authorName": "云辰 Cyan",
+          "xUrl": "https://x.com/CyanCloud77/status/2131208965602390366",
+          "publishedAt": "2026-12-11T02:06:28.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
+          "likeCount": 293,
+          "bookmarkCount": 492
+        }
+      ]
+    },
+    {
+      "slug": "agent-harness-environment-audit",
+      "id": "patterns/agent-harness-environment-audit",
+      "section": "patterns",
+      "title": "Agent 工程环境八维体检提示词",
+      "titleEn": "Agent Harness Environment Audit Prompt",
+      "description": "覆盖架构、静态分析、测试、形式化验证、运行时不变式、反馈速度、规则指令与历史故障的只读仓库体检提示词，输出按优先级排序的改造路线图。",
+      "descriptionEn": "Eight-pillar read-only repository audit prompt that produces a prioritized roadmap to make a codebase harder for AI agents to break.",
+      "aliases": [
+        "Agent Harness Environment Audit Prompt",
+        "codebase harness audit",
+        "agent environment audit",
+        "代码库工程环境体检"
+      ],
+      "triggers": [
+        "on-periodic-audit"
+      ],
+      "domains": [
+        "agent-harness",
+        "architecture",
+        "testing-ci"
+      ],
+      "kinds": [
+        "skill-candidate"
+      ],
+      "publishedAt": "2026-12-08T02:02:29.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "在活跃代码库进入大规模自主 Agent 协作前定期执行，只读审查模块边界、静态检查、测试深度、形式化约束、运行时不变式、反馈循环速度、Agent 指令与历史故障，先产出路线图而不直接改代码。",
+      "promptBlocks": [
+        {
+          "id": "agent-harness-environment-audit-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Study this entire codebase and determine how we can make it harder for AI agents to introduce mistakes.\n\n1. Codebase architecture: look for unclear module boundaries, weak type systems, duplicate implementations, and legacy code agents could mistake for the right pattern.\n2. Static analysis: find opportunities to enforce architectural rules, dependency boundaries, and coding conventions through automated checks.\n3. Testing: identify behaviors lacking coverage, tests giving false confidence, and areas needing integration, property-based, differential, or mutation testing.\n4. Formal verification: identify critical logic suited for model checking, proofs, or explicit contracts (such as TLA+, Lean, Z3).\n5. Runtime correctness: find assumptions to enforce through assertions, invariants, deterministic simulation, and runtime verification.\n6. Feedback loops: audit CI, build reproducibility, sandboxing, and test execution times to shorten error discovery time.\n7. Agent instructions: determine which rules, skills, and prompts can be enforced programmatically versus requiring model judgment with evals.\n8. Historical failures: study previous bugs and regressions to see which techniques above would have prevented them.\n\nFor every recommendation: reference relevant files, explain the problem it solves, recommend specific tools or techniques, estimate effort, and define verification. Finish with a prioritized implementation roadmap based on reliability, token efficiency, and engineering effort. Do not change any code until I have reviewed the findings.",
+          "variables": []
+        },
+        {
+          "id": "agent-harness-environment-audit-block-2",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "请通读整个代码库，分析我们可以如何让 AI Agent 更难引入低级错误与隐蔽缺陷。请严格围绕以下 8 个维度展开只读审查：\n\n1. 代码库架构：排查不清晰的模块边界、薄弱的类型系统、重复实现，以及可能误导 Agent 效仿的遗留旧模式。\n2. 静态分析：找出可以通过自动化检查（Lint、类型检查、依赖边界规则）强制落地的架构约束与编码规范。\n3. 测试覆盖：识别缺乏保护的关键行为、制造虚假安全感的脆弱测试，以及适合补齐集成测试、属性测试（Property-Based）、差分测试或变异测试的区域。\n4. 形式化验证：识别适合引入模型检验、数学证明或显式契约（如 TLA+、Lean、Z3）的核心逻辑。\n5. 运行时正确性：梳理应通过断言、不变式、确定性仿真与运行时校验来兜底的隐含假设。\n6. 反馈循环：审查 CI 流程、构建可复现性、沙箱隔离和测试耗时，缩短从写错代码到发现错误的时间。\n7. Agent 指令：逐条区分现有规则、Skills 与提示词中，哪些可以转为确定性程序约束，哪些确实需要模型判断并配套评测（Evals）。\n8. 历史故障：回看以往的 Bug 与线上回归，分析上述哪些工程手段原本可以直接拦截它们。\n\n每条建议都必须：引用具体文件路径、说明解决什么问题、推荐明确的工具或技术方案、评估工作量并给出验证方式。最后按“可靠性收益、Token 效率与工程成本”输出一份分优先级的实施路线图。在我审阅结论之前，不要修改任何代码。",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n在活跃代码库进入大规模自主 Agent 协作前定期执行，只读审查模块边界、静态检查、测试深度、形式化约束、运行时不变式、反馈循环速度、Agent 指令与历史故障，先产出路线图而不直接改代码。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nStudy this entire codebase and determine how we can make it harder for AI agents to introduce mistakes.\n\n1. Codebase architecture: look for unclear module boundaries, weak type systems, duplicate implementations, and legacy code agents could mistake for the right pattern.\n2. Static analysis: find opportunities to enforce architectural rules, dependency boundaries, and coding conventions through automated checks.\n3. Testing: identify behaviors lacking coverage, tests giving false confidence, and areas needing integration, property-based, differential, or mutation testing.\n4. Formal verification: identify critical logic suited for model checking, proofs, or explicit contracts (such as TLA+, Lean, Z3).\n5. Runtime correctness: find assumptions to enforce through assertions, invariants, deterministic simulation, and runtime verification.\n6. Feedback loops: audit CI, build reproducibility, sandboxing, and test execution times to shorten error discovery time.\n7. Agent instructions: determine which rules, skills, and prompts can be enforced programmatically versus requiring model judgment with evals.\n8. Historical failures: study previous bugs and regressions to see which techniques above would have prevented them.\n\nFor every recommendation: reference relevant files, explain the problem it solves, recommend specific tools or techniques, estimate effort, and define verification. Finish with a prioritized implementation roadmap based on reliability, token efficiency, and engineering effort. Do not change any code until I have reviewed the findings.\n```\n\n中文对照：\n\n```text\n请通读整个代码库，分析我们可以如何让 AI Agent 更难引入低级错误与隐蔽缺陷。请严格围绕以下 8 个维度展开只读审查：\n\n1. 代码库架构：排查不清晰的模块边界、薄弱的类型系统、重复实现，以及可能误导 Agent 效仿的遗留旧模式。\n2. 静态分析：找出可以通过自动化检查（Lint、类型检查、依赖边界规则）强制落地的架构约束与编码规范。\n3. 测试覆盖：识别缺乏保护的关键行为、制造虚假安全感的脆弱测试，以及适合补齐集成测试、属性测试（Property-Based）、差分测试或变异测试的区域。\n4. 形式化验证：识别适合引入模型检验、数学证明或显式契约（如 TLA+、Lean、Z3）的核心逻辑。\n5. 运行时正确性：梳理应通过断言、不变式、确定性仿真与运行时校验来兜底的隐含假设。\n6. 反馈循环：审查 CI 流程、构建可复现性、沙箱隔离和测试耗时，缩短从写错代码到发现错误的时间。\n7. Agent 指令：逐条区分现有规则、Skills 与提示词中，哪些可以转为确定性程序约束，哪些确实需要模型判断并配套评测（Evals）。\n8. 历史故障：回看以往的 Bug 与线上回归，分析上述哪些工程手段原本可以直接拦截它们。\n\n每条建议都必须：引用具体文件路径、说明解决什么问题、推荐明确的工具或技术方案、评估工作量并给出验证方式。最后按“可靠性收益、Token 效率与工程成本”输出一份分优先级的实施路线图。在我审阅结论之前，不要修改任何代码。\n```\n\n## 相关笔记\n\n- 规则文档瘦身：[无废话规则文档消融瘦身提示词](?prompt=no-prose-ablation-audit)\n- 回归门禁建设：[历史 Bug 转 CI 回归门禁提示词](?prompt=regression-history-to-ci-guardrails)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "no-prose-ablation-audit",
+        "regression-history-to-ci-guardrails",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "layton-harness-audit-tweet",
+          "title": "@Layton_Gott 分享的八维 Agent 工程环境体检提示词",
+          "authorHandle": "Layton_Gott",
+          "authorName": "Layton Gott",
+          "xUrl": "https://x.com/Layton_Gott/status/2130120800783266017",
+          "publishedAt": "2026-12-08T02:02:29.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
+          "likeCount": 1295,
+          "bookmarkCount": 2937
+        }
+      ]
+    },
+    {
+      "slug": "product-ui-closeup-loop-film",
+      "id": "patterns/product-ui-closeup-loop-film",
+      "section": "patterns",
+      "title": "产品界面暗色微距循环短片提示词",
+      "titleEn": "Product UI Close-Up Loop Film Prompt",
+      "description": "用确定性 HTML 孪生界面、无头 Chrome CDP 逐帧截图、离线 WebGL2 景深合成与 AV1 10-bit 编码，制作 12 秒暗色微距产品演示循环短片的完整中文制作规范。",
+      "descriptionEn": "Complete Chinese production prompt for rendering a 12-second dark-mode macro product showcase loop using a deterministic HTML twin, headless Chrome CDP frames, WebGL2 depth-of-field compositing, and AV1 10-bit encoding.",
+      "aliases": [
+        "Product UI Close-Up Loop Film Prompt",
+        "产品界面特写短片提示词",
+        "WebGL2产品演示视频",
+        "HTML twin loop film"
+      ],
+      "triggers": [
+        "on-media-craft"
+      ],
+      "domains": [
+        "video-3d",
+        "ui-design"
+      ],
+      "kinds": [
+        "skill-candidate"
+      ],
+      "publishedAt": "2026-12-07T03:19:43.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
+      "updated": "2027-01-01",
+      "staleAfter": "2027-07-01",
+      "triggerScene": "为软件官网或落地页制作电影感暗色微距产品循环展示视频时使用，通过离线渲染直出轻量视频文件，避免在访客浏览器里实时跑沉重的 WebGL 着色器。",
+      "promptBlocks": [
+        {
+          "id": "product-ui-closeup-loop-film-block-1",
+          "label": "中文原文",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "# 任务：为 {{product_name}} 做一段产品界面特写的循环短片\n\n目标画面：暗色界面的斜拍特写，镜头贴得很近；只有一条清楚的对焦带，前后都虚；字发亮，黑色很深；带细颗粒和一圈暖光；画面里只有一个强调色。\n参考帧：{{reference_frame}}\n产品界面截图：{{ui_screenshot}}\n要讲的故事：{{story_one_liner}}\n\n## 总体流程（全部离线渲染成视频）\n1. HTML twin：用 HTML/CSS 和真实系统字体，像素级重做故事发生的那一块（约 1280x800pt）。所有状态由纯函数 renderAt(t) 决定，不用定时器和关键帧。\n2. 逐帧截图：无头 Chrome（CDP）3x DPR、24fps 逐帧输出 PNG（规避 2880 宽 Page.captureScreenshot 卡死，改用 canvas.toBlob 分 4MB 段取回）。\n3. 离线 WebGL2 合成（2880x1800 PNG，SRGB8_ALPHA8 纹理，RGBA16F + mipmap 三遍渲染）：\n   - 场景：玻璃屏 z=0 + 深炭黑桌面 z=-36pt 接触阴影 + 暖光斑 + 边缘高光 + 菲涅尔光泽，alpha 存深度。\n   - 景深：192 次黄金角螺旋采样，对焦带 ±1.2%，最大模糊 4.5%。\n   - 胶片：曝光 1.75、mip 3/5/7 泛光、ACES 高光压缩、暗角 0.6、逐帧随机种子颗粒 0.05。\n4. 编码：12 秒循环，AV1 10-bit（目标约 2MB）为主版本 + H.264 1920x1200 兼容版本 + 静帧 WebP/AVIF；循环接缝在首尾压暗和放大景深重置状态，不做交叉淡化。\n5. 上网页：<video muted loop playsinline>，进视口播放离视口暂停，prefers-reduced-motion 显示静帧，提供暂停按钮。\n\n## 验收\n- 卡片宽 650px 时焦点文字清晰可读；先交 4 张关键时刻测试帧（1440 宽）确认取景和焦点后再渲染全片；整条流程支持一条命令复现（如 npm run film）。",
+          "variables": [
+            "product_name",
+            "reference_frame",
+            "ui_screenshot",
+            "story_one_liner"
+          ]
+        },
+        {
+          "id": "product-ui-closeup-loop-film-block-2",
+          "label": "English 对照",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "# Task: Create a macro close-up product UI loop film for {{product_name}}\n\nTarget look: oblique macro close-up of a dark-mode interface with the camera very close; a single crisp focus band with shallow depth-of-field blur in front and behind; luminous typography against deep blacks; subtle film grain and a soft warm rim glow; strictly one accent color in frame.\nReference frame: {{reference_frame}}\nProduct UI screenshot: {{ui_screenshot}}\nStory to tell: {{story_one_liner}}\n\n## Pipeline (fully offline-rendered to video)\n1. HTML twin: rebuild the exact story region (~1280x800pt) pixel-accurately in HTML/CSS with real system fonts. Drive all state through a pure function renderAt(t) with zero timers or CSS keyframes.\n2. Frame capture: headless Chrome (CDP) at 3x DPR, 24fps exporting PNG frames (avoid Page.captureScreenshot hangs at 2880px width by fetching canvas.toBlob in 4MB chunks).\n3. Offline WebGL2 compositing (2880x1800 PNG, SRGB8_ALPHA8 texture, RGBA16F + mipmaps, 3-pass render):\n   - Scene: glass display at z=0 + deep charcoal desk at z=-36pt contact shadow + warm light bloom + edge highlights + Fresnel sheen, storing depth in alpha.\n   - Depth of field: 192 golden-angle spiral samples, ±1.2% focus band, 4.5% max blur.\n   - Film grade: exposure 1.75, mip 3/5/7 bloom, ACES highlight roll-off, vignette 0.6, per-frame seeded grain 0.05.\n4. Encoding: 12-second seamless loop, AV1 10-bit (~2MB target) primary + H.264 1920x1200 fallback + WebP/AVIF poster still; reset state at the loop seam by dimming and widening blur rather than crossfading.\n5. Web embed: <video muted loop playsinline>, play in viewport / pause offscreen, render static still under prefers-reduced-motion, and include a pause button.\n\n## Acceptance\n- Focused copy stays sharp and legible inside a 650px-wide card; deliver 4 key-moment test stills (1440px wide) to verify framing and focus before rendering the full sequence; the entire pipeline must reproduce from one command (e.g. npm run film).",
+          "variables": [
+            "product_name",
+            "reference_frame",
+            "ui_screenshot",
+            "story_one_liner"
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "name": "product_name",
+          "description": "产品名称"
+        },
+        {
+          "name": "reference_frame",
+          "description": "用于锚定光影与胶片颗粒质感的参考帧路径"
+        },
+        {
+          "name": "ui_screenshot",
+          "description": "原始产品界面截图路径"
+        },
+        {
+          "name": "story_one_liner",
+          "description": "一句话描述 12 秒界面演示故事（例如 `Agent 请求执行命令 -> 用户批准 -> 运行 -> 完成`）"
+        }
+      ],
+      "bodyMarkdown": "## 触发场景\n\n为软件官网或落地页制作电影感暗色微距产品循环展示视频时使用，通过离线渲染直出轻量视频文件，避免在访客浏览器里实时跑沉重的 WebGL 着色器。\n\n## 变量说明\n\n- `{{product_name}}`：产品名称\n- `{{reference_frame}}`：用于锚定光影与胶片颗粒质感的参考帧路径\n- `{{ui_screenshot}}`：原始产品界面截图路径\n- `{{story_one_liner}}`：一句话描述 12 秒界面演示故事（例如 `Agent 请求执行命令 -> 用户批准 -> 运行 -> 完成`）\n\n## 提示词模板\n\n中文原文来自 [@op7418](https://x.com/op7418/status/2129777851583070332)（完整着色器参数与编码常量见 [X 原帖](https://x.com/op7418/status/2129777851583070332)）：\n\n```text\n# 任务：为 {{product_name}} 做一段产品界面特写的循环短片\n\n目标画面：暗色界面的斜拍特写，镜头贴得很近；只有一条清楚的对焦带，前后都虚；字发亮，黑色很深；带细颗粒和一圈暖光；画面里只有一个强调色。\n参考帧：{{reference_frame}}\n产品界面截图：{{ui_screenshot}}\n要讲的故事：{{story_one_liner}}\n\n## 总体流程（全部离线渲染成视频）\n1. HTML twin：用 HTML/CSS 和真实系统字体，像素级重做故事发生的那一块（约 1280x800pt）。所有状态由纯函数 renderAt(t) 决定，不用定时器和关键帧。\n2. 逐帧截图：无头 Chrome（CDP）3x DPR、24fps 逐帧输出 PNG（规避 2880 宽 Page.captureScreenshot 卡死，改用 canvas.toBlob 分 4MB 段取回）。\n3. 离线 WebGL2 合成（2880x1800 PNG，SRGB8_ALPHA8 纹理，RGBA16F + mipmap 三遍渲染）：\n   - 场景：玻璃屏 z=0 + 深炭黑桌面 z=-36pt 接触阴影 + 暖光斑 + 边缘高光 + 菲涅尔光泽，alpha 存深度。\n   - 景深：192 次黄金角螺旋采样，对焦带 ±1.2%，最大模糊 4.5%。\n   - 胶片：曝光 1.75、mip 3/5/7 泛光、ACES 高光压缩、暗角 0.6、逐帧随机种子颗粒 0.05。\n4. 编码：12 秒循环，AV1 10-bit（目标约 2MB）为主版本 + H.264 1920x1200 兼容版本 + 静帧 WebP/AVIF；循环接缝在首尾压暗和放大景深重置状态，不做交叉淡化。\n5. 上网页：<video muted loop playsinline>，进视口播放离视口暂停，prefers-reduced-motion 显示静帧，提供暂停按钮。\n\n## 验收\n- 卡片宽 650px 时焦点文字清晰可读；先交 4 张关键时刻测试帧（1440 宽）确认取景和焦点后再渲染全片；整条流程支持一条命令复现（如 npm run film）。\n```\n\nEnglish 对照：\n\n```text\n# Task: Create a macro close-up product UI loop film for {{product_name}}\n\nTarget look: oblique macro close-up of a dark-mode interface with the camera very close; a single crisp focus band with shallow depth-of-field blur in front and behind; luminous typography against deep blacks; subtle film grain and a soft warm rim glow; strictly one accent color in frame.\nReference frame: {{reference_frame}}\nProduct UI screenshot: {{ui_screenshot}}\nStory to tell: {{story_one_liner}}\n\n## Pipeline (fully offline-rendered to video)\n1. HTML twin: rebuild the exact story region (~1280x800pt) pixel-accurately in HTML/CSS with real system fonts. Drive all state through a pure function renderAt(t) with zero timers or CSS keyframes.\n2. Frame capture: headless Chrome (CDP) at 3x DPR, 24fps exporting PNG frames (avoid Page.captureScreenshot hangs at 2880px width by fetching canvas.toBlob in 4MB chunks).\n3. Offline WebGL2 compositing (2880x1800 PNG, SRGB8_ALPHA8 texture, RGBA16F + mipmaps, 3-pass render):\n   - Scene: glass display at z=0 + deep charcoal desk at z=-36pt contact shadow + warm light bloom + edge highlights + Fresnel sheen, storing depth in alpha.\n   - Depth of field: 192 golden-angle spiral samples, ±1.2% focus band, 4.5% max blur.\n   - Film grade: exposure 1.75, mip 3/5/7 bloom, ACES highlight roll-off, vignette 0.6, per-frame seeded grain 0.05.\n4. Encoding: 12-second seamless loop, AV1 10-bit (~2MB target) primary + H.264 1920x1200 fallback + WebP/AVIF poster still; reset state at the loop seam by dimming and widening blur rather than crossfading.\n5. Web embed: <video muted loop playsinline>, play in viewport / pause offscreen, render static still under prefers-reduced-motion, and include a pause button.\n\n## Acceptance\n- Focused copy stays sharp and legible inside a 650px-wide card; deliver 4 key-moment test stills (1440px wide) to verify framing and focus before rendering the full sequence; the entire pipeline must reproduce from one command (e.g. npm run film).\n```\n\n## 相关笔记\n\n- 视觉自检迭代：[3D 与视频高水准一次性交付提示词](?prompt=high-bar-3d-and-video-oneshot)",
+      "relatedSlugs": [
+        "high-bar-3d-and-video-oneshot"
+      ],
+      "sources": [
+        {
+          "id": "op7418-ui-film-tweet",
+          "title": "@op7418 分享的产品界面微距循环短片制作提示词",
+          "authorHandle": "op7418",
+          "authorName": "歸藏(guizang.ai)",
+          "xUrl": "https://x.com/op7418/status/2129777851583070332",
+          "publishedAt": "2026-12-07T03:19:43.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
+          "likeCount": 53,
+          "bookmarkCount": 101
+        }
+      ]
+    },
+    {
+      "slug": "ambition-and-simplicity-bar",
+      "id": "patterns/ambition-and-simplicity-bar",
+      "section": "patterns",
+      "title": "十倍高标准与极简设计约束提示词",
+      "titleEn": "Ambition and Simplicity Bar Prompt",
+      "description": "将极高质量野心与极致结构极简叠加的双重约束提示词，同时遏制 AI 输出平庸保守代码和过度设计。",
+      "descriptionEn": "Dual-constraint framing prompt combining an unreasonably high quality bar with an explicit simplicity constraint to prevent both timid output and over-engineering.",
+      "aliases": [
+        "Ambition and Simplicity Bar Prompt",
+        "be unreasonably ambitious 10x better",
+        "as simple as possible not simpler",
+        "十倍质量与极简约束"
+      ],
+      "triggers": [
+        "on-implement",
+        "on-design-fork"
+      ],
+      "domains": [
+        "coding",
+        "product"
+      ],
+      "kinds": [
+        "prompt"
+      ],
+      "publishedAt": "2026-12-05T16:21:01.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "当 AI 输出过于保守、平庸，或为了显摆而堆砌过度抽象的样板代码时使用，同时拉满工艺标准并压扁偶然复杂度。",
+      "promptBlocks": [
+        {
+          "id": "ambition-and-simplicity-bar-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Be unreasonably ambitious. Make this 10x better. Approach this task with an elite level of craft and efficiency, and make the design as simple as possible, but not simpler.",
+          "variables": []
+        },
+        {
+          "id": "ambition-and-simplicity-bar-block-2",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "把标准拉到极致，做出比常规方案好 10 倍的结果；以顶尖的工程工艺和执行效率推进任务，同时严格保持结构极简，做到不能再简、绝不过度设计。",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n当 AI 输出过于保守、平庸，或为了显摆而堆砌过度抽象的样板代码时使用，同时拉满工艺标准并压扁偶然复杂度。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nBe unreasonably ambitious. Make this 10x better. Approach this task with an elite level of craft and efficiency, and make the design as simple as possible, but not simpler.\n```\n\n中文对照：\n\n```text\n把标准拉到极致，做出比常规方案好 10 倍的结果；以顶尖的工程工艺和执行效率推进任务，同时严格保持结构极简，做到不能再简、绝不过度设计。\n```\n\n## 相关笔记\n\n- 透明化实现取舍：[编码过程设计决策清单提示词](?prompt=running-design-decision-log)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "running-design-decision-log",
+        "high-conviction-decision-audit",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "marcb-ambition-simple-tweet",
+          "title": "@marcb_xyz 分享的十倍质量与极简约束提示词",
+          "authorHandle": "marcb_xyz",
+          "authorName": "Marc Baumann 🌔",
+          "xUrl": "https://x.com/marcb_xyz/status/2129249693875962023",
+          "publishedAt": "2026-12-05T16:21:01.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
+          "likeCount": 3839,
+          "bookmarkCount": 6361
+        }
+      ]
+    },
+    {
+      "slug": "no-prose-ablation-audit",
+      "id": "patterns/no-prose-ablation-audit",
+      "section": "patterns",
+      "title": "无废话规则文档消融瘦身提示词",
+      "titleEn": "No-Prose Agent Text Ablation Audit Prompt",
+      "description": "四步清理 AGENTS.md、Skills 与规则文档，把可程序化约束迁移到类型、Lint 与测试，并通过盲测消融实验（Ablation Eval）删掉无效文本。",
+      "descriptionEn": "Four-step prompt that audits AGENTS.md, skills, and rule docs, replaces enforceable prose with code, types, lints, and tests, and prunes remaining text via blinded ablation.",
+      "aliases": [
+        "No-Prose Agent Text Ablation Audit Prompt",
+        "no prose audit",
+        "ablation eval prompt",
+        "AGENTS.md 瘦身提示词",
+        "规则消融实验"
+      ],
+      "triggers": [
+        "on-periodic-audit"
+      ],
+      "domains": [
+        "agent-harness",
+        "testing-ci"
+      ],
+      "kinds": [
+        "skill-candidate"
+      ],
+      "publishedAt": "2026-12-03T21:01:34.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "当代码库堆积了臃肿的 `AGENTS.md`、Cursor 规则、Skills 或架构说明文档时使用，把可由工具检查的规则沉淀进 CI，并用实证盲测证明哪些自然语言指令真正配得上上下文窗口。",
+      "promptBlocks": [
+        {
+          "id": "no-prose-ablation-audit-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Audit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.\n\n1. Inventory: list every doc, rule, and skill file, its byte size, and classify each claim into:\n   - Restates code or types (delete)\n   - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)\n   - Irreducible judgment call (candidate to keep, only if concise)\n\n2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch.\n\n3. Run a blinded ablation eval before keeping any remaining instructions/skills:\n   - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.\n   - Pre-register a prune rule before running (for example: drop the larger text set unless its median beats the smaller set by at least 2 points).\n   - Run 3 fresh isolated replicates per condition on clean commits that differ ONLY in the text under test:\n     - A: full current instructions/skills\n     - B: domain-only instructions\n     - C: minimal root instructions only (0 skills/extra docs)\n   - Audit transcripts for leaks (verify which files were actually opened vs just sitting in the system prompt).\n   - Grade blinded diffs + built artifacts only (strip branch names, SHAs, and notes) using a separate judge model + automated probe tests.\n\n4. Report the scorecard, which docs/skills were never opened, where extra text hurt or helped, and delete everything that fails the pre-registered prune rule. Turn any recurring failure modes into tests or lints, not new prose.",
+          "variables": []
+        },
+        {
+          "id": "no-prose-ablation-audit-block-2",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "请全面审计本仓库中所有面向 Agent 的非结构化文本（AGENTS.md、Skills、Cursor 规则、架构与规范 Markdown 文档），尽可能把其中的约束转化为可执行代码、类型、Lint 与测试，然后用实证实验证明剩下的文本是否真正值回上下文成本。\n\n1. 盘点与分类：列出每一份文档、规则和 Skill 文件及其字节数，并将每一条声明归入三类：\n   - 复述代码或类型定义的内容（直接删除）\n   - 可由机械检查强制执行的规则（转为 Linter、编译器检查、强类型 API 或测试，然后删除对应文字）\n   - 不可化约的判断准则（仅在足够精炼时列为保留候选）\n\n2. 裁剪与落地：优先把可机械执行的规则迁移到 CI、Lint 与测试中，删掉死文字，把根目录指令压缩到自动化工具确实拦不住的极少数原则。\n\n3. 对拟保留的指令/Skills 运行盲测消融评测（Blinded Ablation Eval）：\n   - 从本仓库挑选 1 到 2 个有代表性的真实任务，配套客观评分标准与压力测试。\n   - 提前锁定裁剪门槛（例如：除非更长文本组的中位数得分比精简组高出至少 2 分，否则一律删除）。\n   - 在仅待测文本不同、其余完全一致的干净提交上，为每组条件各跑 3 次独立隔离复现：\n     - A 组：当前完整指令与 Skills\n     - B 组：仅保留领域核心指令\n     - C 组：仅保留极简根目录指令（0 个额外 Skill 与文档）\n   - 审计执行轨迹排查泄漏（核实哪些文件真的被 Agent 主动打开，而不是白占系统提示词）。\n   - 使用独立评审模型加自动化探针测试，对剥离了分支名、Commit SHA 和说明文字的纯 Diff 与构建产物进行盲评。\n\n4. 输出最终计分卡，列出从未被读取的文档/Skills，指出多余文本在哪些地方帮了倒忙或产生了正向收益，并删除所有未过预设门槛的内容。所有反复出现的故障模式都要沉淀为测试或 Lint，而不是再写一段新的文字提醒。",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n当代码库堆积了臃肿的 `AGENTS.md`、Cursor 规则、Skills 或架构说明文档时使用，把可由工具检查的规则沉淀进 CI，并用实证盲测证明哪些自然语言指令真正配得上上下文窗口。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nAudit all unstructured agent-facing text in this repo (AGENTS.md, skills, cursor rules, architecture/spec markdown docs) and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.\n\n1. Inventory: list every doc, rule, and skill file, its byte size, and classify each claim into:\n   - Restates code or types (delete)\n   - Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)\n   - Irreducible judgment call (candidate to keep, only if concise)\n\n2. Prune and enforce: move enforceable rules into CI/lints/tests first, delete the dead prose, and shrink root instructions to only what automated checks cannot catch.\n\n3. Run a blinded ablation eval before keeping any remaining instructions/skills:\n   - Pick 1 to 2 representative real tasks from this repo with an objective rubric and stress tests.\n   - Pre-register a prune rule before running (for example: drop the larger text set unless its median beats the smaller set by at least 2 points).\n   - Run 3 fresh isolated replicates per condition on clean commits that differ ONLY in the text under test:\n     - A: full current instructions/skills\n     - B: domain-only instructions\n     - C: minimal root instructions only (0 skills/extra docs)\n   - Audit transcripts for leaks (verify which files were actually opened vs just sitting in the system prompt).\n   - Grade blinded diffs + built artifacts only (strip branch names, SHAs, and notes) using a separate judge model + automated probe tests.\n\n4. Report the scorecard, which docs/skills were never opened, where extra text hurt or helped, and delete everything that fails the pre-registered prune rule. Turn any recurring failure modes into tests or lints, not new prose.\n```\n\n中文对照：\n\n```text\n请全面审计本仓库中所有面向 Agent 的非结构化文本（AGENTS.md、Skills、Cursor 规则、架构与规范 Markdown 文档），尽可能把其中的约束转化为可执行代码、类型、Lint 与测试，然后用实证实验证明剩下的文本是否真正值回上下文成本。\n\n1. 盘点与分类：列出每一份文档、规则和 Skill 文件及其字节数，并将每一条声明归入三类：\n   - 复述代码或类型定义的内容（直接删除）\n   - 可由机械检查强制执行的规则（转为 Linter、编译器检查、强类型 API 或测试，然后删除对应文字）\n   - 不可化约的判断准则（仅在足够精炼时列为保留候选）\n\n2. 裁剪与落地：优先把可机械执行的规则迁移到 CI、Lint 与测试中，删掉死文字，把根目录指令压缩到自动化工具确实拦不住的极少数原则。\n\n3. 对拟保留的指令/Skills 运行盲测消融评测（Blinded Ablation Eval）：\n   - 从本仓库挑选 1 到 2 个有代表性的真实任务，配套客观评分标准与压力测试。\n   - 提前锁定裁剪门槛（例如：除非更长文本组的中位数得分比精简组高出至少 2 分，否则一律删除）。\n   - 在仅待测文本不同、其余完全一致的干净提交上，为每组条件各跑 3 次独立隔离复现：\n     - A 组：当前完整指令与 Skills\n     - B 组：仅保留领域核心指令\n     - C 组：仅保留极简根目录指令（0 个额外 Skill 与文档）\n   - 审计执行轨迹排查泄漏（核实哪些文件真的被 Agent 主动打开，而不是白占系统提示词）。\n   - 使用独立评审模型加自动化探针测试，对剥离了分支名、Commit SHA 和说明文字的纯 Diff 与构建产物进行盲评。\n\n4. 输出最终计分卡，列出从未被读取的文档/Skills，指出多余文本在哪些地方帮了倒忙或产生了正向收益，并删除所有未过预设门槛的内容。所有反复出现的故障模式都要沉淀为测试或 Lint，而不是再写一段新的文字提醒。\n```\n\n## 相关笔记\n\n- 作者档案：[Lauren Tan (@poteto) 人物档案](?prompt=lauren-tan-poteto)\n- 配套治理：[问题修复与左移检查 (Shift Left) 提示词](?prompt=shift-left-error-check)、[Agent 工程环境八维体检提示词](?prompt=agent-harness-environment-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "shift-left-error-check",
+        "agent-harness-environment-audit",
+        "lauren-tan-poteto",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "poteto-no-prose-tweet",
+          "title": "@poteto 分享的无废话规则文档盲测消融审计提示词",
+          "authorHandle": "poteto",
+          "authorName": "lauren",
+          "xUrl": "https://x.com/poteto/status/2128595523787431957",
+          "publishedAt": "2026-12-03T21:01:34.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
+          "likeCount": 24688,
+          "bookmarkCount": 61225
+        }
+      ]
+    },
+    {
+      "slug": "quantum-crypto-security-audit",
+      "id": "patterns/quantum-crypto-security-audit",
+      "section": "patterns",
+      "title": "后量子加密漏洞安全审计提示词",
+      "titleEn": "Quantum-Vulnerable Crypto Security Audit Prompt",
+      "description": "全仓库排查易受量子计算攻击的传统加密与哈希算法（RSA、ECC、DH、SHA-1、MD5、AES-128），按风险排序给出后量子迁移方案。",
+      "descriptionEn": "Security audit prompt that locates legacy cryptographic primitives (RSA, ECC, DH, SHA-1, MD5, AES-128) across a repository and prioritizes post-quantum replacements.",
+      "aliases": [
+        "Quantum-Vulnerable Crypto Security Audit Prompt",
+        "quantum vulnerable crypto audit",
+        "后量子加密安全审计",
+        "加密算法排查提示词"
+      ],
+      "triggers": [
+        "on-periodic-audit"
+      ],
+      "domains": [
+        "security",
+        "review"
+      ],
+      "kinds": [
+        "prompt"
+      ],
+      "publishedAt": "2026-12-03T05:03:56.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "在安全评审、合规前夕或定期仓库体检时运行，快速盘点代码库里的传统加密、签名与哈希原语，评估后量子密码（Post-Quantum Cryptography）迁移优先级。",
+      "promptBlocks": [
+        {
+          "id": "quantum-crypto-security-audit-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Find every use of quantum-vulnerable crypto in this codebase (RSA, ECC, DH, plus SHA-1, MD5, and AES-128), and list each one's location, purpose, and recommended post-quantum replacement (ML-KEM, ML-DSA, AES-256), with the highest-priority fixes first.",
+          "variables": []
+        },
+        {
+          "id": "quantum-crypto-security-audit-block-2",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "请排查本代码库中所有易受量子计算攻击的密码学用法（包括 RSA、ECC、DH，以及弱哈希与短密钥算法 SHA-1、MD5、AES-128），逐项列出具体代码位置、实际用途和推荐的后量子替代方案（如 ML-KEM、ML-DSA、AES-256），并按修复优先级从高到低排序输出。",
+          "variables": []
+        }
+      ],
+      "variables": [],
+      "bodyMarkdown": "## 触发场景\n\n在安全评审、合规前夕或定期仓库体检时运行，快速盘点代码库里的传统加密、签名与哈希原语，评估后量子密码（Post-Quantum Cryptography）迁移优先级。\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nFind every use of quantum-vulnerable crypto in this codebase (RSA, ECC, DH, plus SHA-1, MD5, and AES-128), and list each one's location, purpose, and recommended post-quantum replacement (ML-KEM, ML-DSA, AES-256), with the highest-priority fixes first.\n```\n\n中文对照：\n\n```text\n请排查本代码库中所有易受量子计算攻击的密码学用法（包括 RSA、ECC、DH，以及弱哈希与短密钥算法 SHA-1、MD5、AES-128），逐项列出具体代码位置、实际用途和推荐的后量子替代方案（如 ML-KEM、ML-DSA、AES-256），并按修复优先级从高到低排序输出。\n```\n\n## 相关笔记\n\n- 全仓环境体检：[Agent 工程环境八维体检提示词](?prompt=agent-harness-environment-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "agent-harness-environment-audit",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "mert-quantum-crypto-tweet",
+          "title": "@mert_gulsun 分享的后量子加密漏洞安全审计提示词",
+          "authorHandle": "mert_gulsun",
+          "authorName": "Mert Gulsun",
+          "xUrl": "https://x.com/mert_gulsun/status/2128354526059266526",
+          "publishedAt": "2026-12-03T05:03:56.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
+          "likeCount": 1578,
+          "bookmarkCount": 2361
+        }
+      ]
+    },
+    {
+      "slug": "implicit-state-machine-audit",
+      "id": "patterns/implicit-state-machine-audit",
+      "section": "patterns",
+      "title": "隐式状态机排查提示词",
+      "titleEn": "Implicit State Machine Audit Prompt",
+      "description": "直击状态腐化根源的架构排查提示词，找出散落在多个布尔标记与条件分支中的隐式状态机，并给出显式联合类型收敛方案。",
+      "descriptionEn": "One-line architectural prompt that uncovers hidden state machines scattered across boolean flags and conditional branches in an application.",
+      "aliases": [
+        "Implicit State Machine Audit Prompt",
+        "implicit state machines prompt",
+        "隐式状态机排查",
+        "查找隐式状态机"
+      ],
+      "triggers": [
+        "on-large-diff",
+        "on-implement"
+      ],
+      "domains": [
+        "architecture",
+        "coding"
+      ],
+      "kinds": [
+        "prompt"
+      ],
+      "publishedAt": "2026-10-31T15:24:58.000Z",
+      "syncedAt": "2027-01-01T04:27:55.631Z",
+      "updated": "2027-01-01",
+      "staleAfter": null,
+      "triggerScene": "在重构复杂交互流程、异步生命周期或后端任务前使用，专门排查由多个布尔标记（如 `isLoading`、`isEditing`、`hasError`）不同步引发的诡异边界 Bug。",
+      "promptBlocks": [
+        {
+          "id": "implicit-state-machine-audit-block-1",
+          "label": "English 原文",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Find all of the implicit state machines in my app.",
+          "variables": []
+        },
+        {
+          "id": "implicit-state-machine-audit-block-2",
+          "label": "深度排查 (EN)",
+          "language": "en",
+          "codeLanguage": "text",
+          "content": "Find all of the implicit state machines in {{target_module_or_app}} (clusters of booleans, nullable fields, or phase flags that must stay in sync). For each one, list the files, illegal states currently representable, and the explicit discriminated union or state machine that eliminates them.",
+          "variables": [
+            "target_module_or_app"
+          ]
+        },
+        {
+          "id": "implicit-state-machine-audit-block-3",
+          "label": "中文对照",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "找出我应用里所有的隐式状态机（Implicit State Machines）。",
+          "variables": []
+        },
+        {
+          "id": "implicit-state-machine-audit-block-4",
+          "label": "深度排查",
+          "language": "zh",
+          "codeLanguage": "text",
+          "content": "找出 {{target_module_or_app}} 中所有的隐式状态机（必须保持同步的布尔标记组、可空字段组合或阶段标志位）。针对每一处，列出涉及的文件路径、当前可能被表达出来的非法状态组合，以及能够彻底消除这些非法状态的显式可辨识联合类型（Discriminated Union）或显式状态机设计。",
+          "variables": [
+            "target_module_or_app"
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "name": "target_module_or_app",
+          "description": "需要排查的目标模块、页面目录或整个应用名称"
+        }
+      ],
+      "bodyMarkdown": "## 触发场景\n\n在重构复杂交互流程、异步生命周期或后端任务前使用，专门排查由多个布尔标记（如 `isLoading`、`isEditing`、`hasError`）不同步引发的诡异边界 Bug。\n\n## 变量说明\n\n- `{{target_module_or_app}}`：需要排查的目标模块、页面目录或整个应用名称\n\n## 提示词模板\n\nEnglish 原文：\n\n```text\nFind all of the implicit state machines in my app.\n```\n\n深度排查 (EN)：\n\n```text\nFind all of the implicit state machines in {{target_module_or_app}} (clusters of booleans, nullable fields, or phase flags that must stay in sync). For each one, list the files, illegal states currently representable, and the explicit discriminated union or state machine that eliminates them.\n```\n\n中文对照：\n\n```text\n找出我应用里所有的隐式状态机（Implicit State Machines）。\n```\n\n深度排查（中文对照）：\n\n```text\n找出 {{target_module_or_app}} 中所有的隐式状态机（必须保持同步的布尔标记组、可空字段组合或阶段标志位）。针对每一处，列出涉及的文件路径、当前可能被表达出来的非法状态组合，以及能够彻底消除这些非法状态的显式可辨识联合类型（Discriminated Union）或显式状态机设计。\n```\n\n## 相关笔记\n\n- 分层架构审查：[自顶向下层层递进代码审查提示词](?prompt=top-down-layered-code-review)\n- 仓库环境体检：[Agent 工程环境八维体检提示词](?prompt=agent-harness-environment-audit)\n- 全流程总表：[AI 编程提示词全流程实战手册](?prompt=ai-coding-prompt-playbook)",
+      "relatedSlugs": [
+        "top-down-layered-code-review",
+        "agent-harness-environment-audit",
+        "ai-coding-prompt-playbook"
+      ],
+      "sources": [
+        {
+          "id": "steveruiz-state-machine-tweet",
+          "title": "@steveruizok 分享的查找隐式状态机提示词",
+          "authorHandle": "steveruizok",
+          "authorName": "Steve Ruiz",
+          "xUrl": "https://x.com/steveruizok/status/2116552016218710389",
+          "publishedAt": "2026-10-31T15:24:58.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
+          "likeCount": 8854,
+          "bookmarkCount": 0
         }
       ]
     },
@@ -1537,6 +1627,8 @@
       "kinds": [
         "lexicon"
       ],
+      "publishedAt": "2026-12-13T13:53:32.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": null,
@@ -1556,6 +1648,8 @@
           "authorHandle": "dashen_wang",
           "authorName": "AI最严厉的父亲",
           "xUrl": "https://x.com/dashen_wang/status/2132111683413815587",
+          "publishedAt": "2026-12-13T13:53:32.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 1291,
           "bookmarkCount": 1607
         },
@@ -1565,6 +1659,8 @@
           "authorHandle": "poteto",
           "authorName": "lauren",
           "xUrl": "https://x.com/poteto/status/2131783153215766591",
+          "publishedAt": "2026-12-12T16:08:04.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 14338,
           "bookmarkCount": 8422
         }
@@ -1594,6 +1690,8 @@
       "kinds": [
         "lexicon"
       ],
+      "publishedAt": "2026-12-02T20:28:52.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": null,
@@ -1612,6 +1710,8 @@
           "authorHandle": "poteto",
           "authorName": "lauren",
           "xUrl": "https://x.com/poteto/status/2128224903812006072",
+          "publishedAt": "2026-12-02T20:28:52.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 15153,
           "bookmarkCount": 0
         },
@@ -1621,6 +1721,8 @@
           "authorHandle": "chris_bgp",
           "authorName": "Chris Ashby",
           "xUrl": "https://x.com/chris_bgp/status/2129467125962027048",
+          "publishedAt": "2026-12-06T06:45:01.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 1144,
           "bookmarkCount": 1945
         },
@@ -1630,6 +1732,8 @@
           "authorHandle": "chenchengpro",
           "authorName": "陈成",
           "xUrl": "https://x.com/chenchengpro/status/2128692083011789077",
+          "publishedAt": "2026-12-04T03:25:16.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 1073,
           "bookmarkCount": 1580
         }
@@ -1655,6 +1759,8 @@
         "agent-harness"
       ],
       "kinds": [],
+      "publishedAt": "2026-12-03T21:01:34.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": null,
@@ -1691,6 +1797,8 @@
           "authorHandle": "poteto",
           "authorName": "lauren",
           "xUrl": "https://x.com/poteto/status/2128595523787431957",
+          "publishedAt": "2026-12-03T21:01:34.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 24688,
           "bookmarkCount": 61225
         },
@@ -1700,6 +1808,8 @@
           "authorHandle": "addyosmani",
           "authorName": "Addy Osmani",
           "xUrl": "https://x.com/addyosmani/status/2137071457217786299",
+          "publishedAt": "2026-12-27T06:21:54.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 3149,
           "bookmarkCount": 3854
         },
@@ -1709,6 +1819,8 @@
           "authorHandle": "trq212",
           "authorName": "Thariq",
           "xUrl": "https://x.com/trq212/status/2136923689232855137",
+          "publishedAt": "2026-12-26T20:34:44.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 23869,
           "bookmarkCount": 33896
         },
@@ -1718,6 +1830,8 @@
           "authorHandle": "gwevans6",
           "authorName": "grant",
           "xUrl": "https://x.com/gwevans6/status/2135441238375489556",
+          "publishedAt": "2026-12-22T18:24:00.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 6036,
           "bookmarkCount": 13611
         }
@@ -1742,6 +1856,8 @@
         "agent-harness"
       ],
       "kinds": [],
+      "publishedAt": "2026-12-31T02:19:56.000Z",
+      "syncedAt": "2027-01-01T04:31:38.120Z",
       "updated": "2027-01-01",
       "staleAfter": null,
       "triggerScene": null,
@@ -1764,6 +1880,8 @@
           "authorHandle": "poteto",
           "authorName": "lauren",
           "xUrl": "https://x.com/poteto/status/2138460115108057535",
+          "publishedAt": "2026-12-31T02:19:56.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 18190,
           "bookmarkCount": 0
         },
@@ -1773,6 +1891,8 @@
           "authorHandle": "0xGently",
           "authorName": "Gently",
           "xUrl": "https://x.com/0xGently/status/2138627233346363631",
+          "publishedAt": "2026-12-31T13:24:00.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 754,
           "bookmarkCount": 1063
         },
@@ -1782,6 +1902,8 @@
           "authorHandle": "poteto",
           "authorName": "lauren",
           "xUrl": "https://x.com/poteto/status/2128595523787431957",
+          "publishedAt": "2026-12-03T21:01:34.000Z",
+          "capturedAt": "2027-01-01T04:31:38.120Z",
           "likeCount": 24688,
           "bookmarkCount": 61225
         },
@@ -1791,6 +1913,8 @@
           "authorHandle": "poteto",
           "authorName": "lauren",
           "xUrl": "https://x.com/poteto/status/2134680206749352047",
+          "publishedAt": "2026-12-20T15:59:56.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 17873,
           "bookmarkCount": 0
         },
@@ -1800,6 +1924,8 @@
           "authorHandle": "poteto",
           "authorName": "lauren",
           "xUrl": "https://x.com/poteto/status/2137630422595231887",
+          "publishedAt": "2026-12-28T19:23:02.000Z",
+          "capturedAt": "2027-01-01T04:27:55.631Z",
           "likeCount": 29232,
           "bookmarkCount": 39202
         }

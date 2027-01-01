@@ -6,6 +6,7 @@ import {
   formatTriggerLabel,
   GUIDES_FILTER,
   TRIGGER_ORDER,
+  type SortOrder,
   type UiLang,
 } from "./labels";
 
@@ -45,6 +46,46 @@ const QUICK_START_SLUGS: readonly string[] = [
 export const quickStartItems: PromptItem[] = QUICK_START_SLUGS.map((slug) =>
   promptBySlug.get(slug),
 ).filter((item): item is PromptItem => item !== undefined);
+
+function publishedTimeValue(iso: string): number {
+  const parsed = Date.parse(iso);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function popularityScore(item: PromptItem): number {
+  return item.sources.reduce(
+    (best, source) => Math.max(best, source.bookmarkCount + source.likeCount * 0.5),
+    0,
+  );
+}
+
+function compareByTitle(a: PromptItem, b: PromptItem, lang: UiLang): number {
+  const leftTitle = lang === "en" && a.titleEn.length > 0 ? a.titleEn : a.title;
+  const rightTitle = lang === "en" && b.titleEn.length > 0 ? b.titleEn : b.title;
+  return leftTitle.localeCompare(rightTitle, lang === "zh" ? "zh-CN" : "en");
+}
+
+export function sortPrompts(
+  items: readonly PromptItem[],
+  sort: SortOrder,
+  lang: UiLang = "zh",
+): PromptItem[] {
+  return [...items].sort((a, b) => {
+    if (sort === "popular") {
+      const popDiff = popularityScore(b) - popularityScore(a);
+      if (popDiff !== 0) return popDiff;
+      const timeDiff = publishedTimeValue(b.publishedAt) - publishedTimeValue(a.publishedAt);
+      if (timeDiff !== 0) return timeDiff;
+      return compareByTitle(a, b, lang);
+    }
+    const timeDiff =
+      sort === "oldest"
+        ? publishedTimeValue(a.publishedAt) - publishedTimeValue(b.publishedAt)
+        : publishedTimeValue(b.publishedAt) - publishedTimeValue(a.publishedAt);
+    if (timeDiff !== 0) return timeDiff;
+    return compareByTitle(a, b, lang);
+  });
+}
 
 export function filterPrompts(
   items: readonly PromptItem[],

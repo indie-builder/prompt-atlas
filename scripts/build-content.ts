@@ -316,8 +316,13 @@ async function resolvePublicSource(
   const xUrl = validatePublicXUrl(readString(meta, "url"));
   const authorHandle = readString(meta, "author_handle");
   const authorName = readString(meta, "author_name") ?? authorHandle;
+  const publishedAt = readString(meta, "created_at");
+  const capturedAt = readString(meta, "captured_at") ?? "";
   if (!authorHandle || !authorName) {
     throw new Error(`Missing author metadata in curated raw X source ${tweetId}`);
+  }
+  if (!publishedAt || Number.isNaN(Date.parse(publishedAt))) {
+    throw new Error(`Missing or invalid created_at timestamp in curated raw X source ${tweetId}`);
   }
   return {
     id: ref.id,
@@ -325,6 +330,8 @@ async function resolvePublicSource(
     authorHandle,
     authorName,
     xUrl,
+    publishedAt,
+    capturedAt,
     likeCount: readNumber(meta, "like_count"),
     bookmarkCount: readNumber(meta, "bookmark_count"),
   };
@@ -563,6 +570,15 @@ async function main(): Promise<void> {
       const aliases = readStringArray(note.frontmatter, "aliases");
       const titleEn = readString(note.frontmatter, "x-kc-title-en") ?? aliases[0] ?? title;
       const descriptionEn = readString(note.frontmatter, "x-kc-description-en") ?? description;
+      const publishedAt =
+        sources.find((source) => source.publishedAt.length > 0)?.publishedAt ??
+        readString(note.frontmatter, "created") ??
+        updated;
+      const syncedAt =
+        sources
+          .map((source) => source.capturedAt)
+          .filter((timestamp) => timestamp.length > 0)
+          .sort((a, b) => b.localeCompare(a))[0] ?? "";
 
       return {
         slug: note.slug,
@@ -576,6 +592,8 @@ async function main(): Promise<void> {
         triggers,
         domains,
         kinds,
+        publishedAt,
+        syncedAt,
         updated,
         staleAfter: readString(note.frontmatter, "stale_after"),
         triggerScene,
@@ -588,27 +606,38 @@ async function main(): Promise<void> {
     }),
   );
 
+  const sectionRank = new Map<PromptSection, number>(
+    SECTIONS.map((section, index) => [section, index]),
+  );
+  const sortedItems = [...items].sort((a, b) => {
+    const rankDiff = (sectionRank.get(a.section) ?? 0) - (sectionRank.get(b.section) ?? 0);
+    if (rankDiff !== 0) return rankDiff;
+    const dateDiff = b.publishedAt.localeCompare(a.publishedAt);
+    if (dateDiff !== 0) return dateDiff;
+    return a.slug.localeCompare(b.slug);
+  });
+
   const counts: PromptCounts = {
-    patterns: items.filter((item) => item.section === "patterns").length,
-    concepts: items.filter((item) => item.section === "concepts").length,
-    synthesis: items.filter((item) => item.section === "synthesis").length,
-    entities: items.filter((item) => item.section === "entities").length,
-    total: items.length,
+    patterns: sortedItems.filter((item) => item.section === "patterns").length,
+    concepts: sortedItems.filter((item) => item.section === "concepts").length,
+    synthesis: sortedItems.filter((item) => item.section === "synthesis").length,
+    entities: sortedItems.filter((item) => item.section === "entities").length,
+    total: sortedItems.length,
   };
 
   const dataset: PromptDataset = {
     generatedAt: new Date().toISOString(),
     counts,
-    triggers: uniqueStrings(items.flatMap((item) => item.triggers)).sort((a, b) =>
+    triggers: uniqueStrings(sortedItems.flatMap((item) => item.triggers)).sort((a, b) =>
       a.localeCompare(b),
     ),
-    domains: uniqueStrings(items.flatMap((item) => item.domains)).sort((a, b) =>
+    domains: uniqueStrings(sortedItems.flatMap((item) => item.domains)).sort((a, b) =>
       a.localeCompare(b),
     ),
-    kinds: uniqueStrings(items.flatMap((item) => item.kinds)).sort((a, b) =>
+    kinds: uniqueStrings(sortedItems.flatMap((item) => item.kinds)).sort((a, b) =>
       a.localeCompare(b),
     ),
-    items,
+    items: sortedItems,
   };
 
   const serialized = `${JSON.stringify(dataset, null, 2)}\n`;
