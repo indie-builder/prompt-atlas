@@ -643,7 +643,6 @@
 
 .variable-input::placeholder {
   color: var(--text-muted);
-  font-family: var(--font-mono);
   font-size: 0.8125rem;
 }
 
@@ -652,13 +651,6 @@
   box-shadow:
     0 0 0 1px var(--accent-blue),
     0 0 0 3px var(--accent-blue-soft);
-}
-
-.variable-hint {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
 }
 
 .prompt-canvas {

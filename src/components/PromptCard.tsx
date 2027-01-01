@@ -13,7 +13,6 @@ import {
   getItemTitle,
   getOriginLanguage,
   getPrimaryItemMeta,
-  getPrimaryMomentKey,
   getPrimaryPopularity,
   getProseExcerpt,
   hasBilingualBlocks,
@@ -115,7 +114,6 @@ export const PromptCard = memo(function PromptCard({
   const variableCount = item.variables.length;
   const primarySource = item.sources[0];
   const primaryMeta = getPrimaryItemMeta(item, effectiveLang);
-  const momentKey = getPrimaryMomentKey(item);
   const publishDate = formatPublishDate(item.publishedAt);
   const publishDateTitle = formatPublishDateTitle(item.publishedAt, effectiveLang);
   const popularity = useMemo(() => getPrimaryPopularity(item), [item]);
@@ -273,15 +271,6 @@ export const PromptCard = memo(function PromptCard({
             )}
           </div>
           <div className="plate-top-actions">
-            {(counterpartBlock || !activeBlock) && (
-              <span
-                className="preview-hover-cue"
-                data-active={previewHoverPeek ? "true" : "false"}
-                aria-hidden="true"
-              >
-                {counterpartLang === "en" ? "EN" : "中"}
-              </span>
-            )}
             <button
               type="button"
               className="card-bookmark-btn"
@@ -384,10 +373,7 @@ export const PromptCard = memo(function PromptCard({
               <span className="card-author-handle">@{primarySource.authorHandle}</span>
             </button>
           )}
-          <span className="card-meta-moment tabular-nums">
-            <span className="moment-dot" data-moment={momentKey} aria-hidden="true" />
-            {primaryMeta}
-          </span>
+          <span className="card-meta-moment tabular-nums">{primaryMeta}</span>
           {popularity && (
             <span
               className="card-heat-stats tabular-nums"

@@ -1051,11 +1051,6 @@ export function App() {
                   ? "Prompts for Building Better Software"
                   : "面向软件开发的精选提示词"}
               </h1>
-              <p className="editorial-subtitle">
-                {uiLang === "en"
-                  ? "Curated bilingual engineering prompts. Hover for translations, fill variables live, copy in one click."
-                  : "按研发场景与创作者浏览中英双语提示词，悬停即看对照，填参一键复制。"}
-              </p>
             </section>
 
             <section

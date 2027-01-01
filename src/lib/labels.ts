@@ -500,10 +500,6 @@ export function extractExtraPatternMarkdown(markdown: string): string {
     .join("\n\n");
 }
 
-export function getPrimaryMomentKey(item: PromptItem): string {
-  return item.triggers[0] ?? GUIDES_FILTER;
-}
-
 export function getPrimaryItemMeta(item: PromptItem, lang: UiLang = "zh"): string {
   const firstTrigger = item.triggers[0];
   if (firstTrigger) return formatTriggerLabel(firstTrigger, lang);
