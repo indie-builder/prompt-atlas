@@ -322,15 +322,71 @@ export function getProseExcerpt(markdown: string): string {
     .replace(/\*([^*]+)\*/g, "$1");
 }
 
+export type TemplateSegmentKind = "text" | "variable" | "tag" | "heading" | "command";
+
 export interface TemplateSegment {
   id: string;
-  kind: "text" | "variable";
+  kind: TemplateSegmentKind;
   value: string;
   variableName?: string;
   filled?: boolean;
 }
 
 const VARIABLE_PATTERN = /\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g;
+const SYNTAX_PATTERN =
+  /(^---(?=\r?$)|^#{1,3}[ \t]+[^\n]+)|(<\/?[a-zA-Z][a-zA-Z0-9_-]*>)|((?:^|(?<=[\s([「『【“"'`]))\/[a-z][a-z0-9-]{1,32}\b)/gm;
+
+function pushSyntaxSegments(
+  segments: TemplateSegment[],
+  chunk: string,
+  baseOffset: number,
+  startsLine: boolean,
+): void {
+  let cursor = 0;
+  for (const match of chunk.matchAll(SYNTAX_PATTERN)) {
+    const relIndex = match.index ?? 0;
+    const headingToken = match[1];
+    const tagToken = match[2];
+    const commandToken = match[3];
+    if (headingToken !== undefined && relIndex === 0 && !startsLine) {
+      continue;
+    }
+    if (relIndex > cursor) {
+      segments.push({
+        id: `t-${baseOffset + cursor}`,
+        kind: "text",
+        value: chunk.slice(cursor, relIndex),
+      });
+    }
+    if (headingToken !== undefined) {
+      segments.push({
+        id: `h-${baseOffset + relIndex}`,
+        kind: "heading",
+        value: headingToken,
+      });
+    } else if (tagToken !== undefined) {
+      segments.push({
+        id: `g-${baseOffset + relIndex}`,
+        kind: "tag",
+        value: tagToken,
+      });
+    } else if (commandToken !== undefined) {
+      segments.push({
+        id: `c-${baseOffset + relIndex}`,
+        kind: "command",
+        value: commandToken,
+      });
+    }
+    cursor = relIndex + match[0].length;
+  }
+  if (cursor < chunk.length) {
+    segments.push({
+      id: `t-${baseOffset + cursor}`,
+      kind: "text",
+      value: chunk.slice(cursor),
+    });
+  }
+}
 
 export function splitTemplateSegments(
   template: string,
@@ -343,11 +399,8 @@ export function splitTemplateSegments(
     const rawToken = match[0];
     const variableName = match[1];
     if (index > lastIndex) {
-      segments.push({
-        id: `t-${lastIndex}`,
-        kind: "text",
-        value: template.slice(lastIndex, index),
-      });
+      const startsLine = lastIndex === 0 || template.charAt(lastIndex - 1) === "\n";
+      pushSyntaxSegments(segments, template.slice(lastIndex, index), lastIndex, startsLine);
     }
     if (variableName) {
       const entered = (values[variableName] ?? "").trim();
@@ -364,11 +417,8 @@ export function splitTemplateSegments(
     lastIndex = index + rawToken.length;
   }
   if (lastIndex < template.length) {
-    segments.push({
-      id: `t-${lastIndex}`,
-      kind: "text",
-      value: template.slice(lastIndex),
-    });
+    const startsLine = lastIndex === 0 || template.charAt(lastIndex - 1) === "\n";
+    pushSyntaxSegments(segments, template.slice(lastIndex), lastIndex, startsLine);
   }
   return segments;
 }
@@ -432,6 +482,10 @@ export function extractExtraPatternMarkdown(markdown: string): string {
     .map((section) => section.lines.join("\n").trim())
     .filter((text) => text.length > 0)
     .join("\n\n");
+}
+
+export function getPrimaryMomentKey(item: PromptItem): string {
+  return item.triggers[0] ?? GUIDES_FILTER;
 }
 
 export function getPrimaryItemMeta(item: PromptItem, lang: UiLang = "zh"): string {

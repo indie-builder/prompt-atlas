@@ -41,10 +41,10 @@ function buildTrailLut(theme: "light" | "dark", accentBlue: boolean): string[] {
     const curve = decay * decay;
     if (accentBlue) {
       if (theme === "dark") {
-        const alpha = 0.05 + 0.15 * curve;
+        const alpha = 0.06 + 0.18 * curve;
         return `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
       }
-      const alpha = 0.05 + 0.13 * curve;
+      const alpha = 0.06 + 0.155 * curve;
       const r = Math.round(96 - 37 * decay);
       const g = Math.round(165 - 35 * decay);
       const b = Math.round(250 - 4 * decay);
@@ -77,7 +77,7 @@ export function AsciiAtmosphere({ theme, paused = false }: AsciiAtmosphereProps)
 
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const monoHead = theme === "dark" ? "rgba(250, 250, 250, 0.26)" : "rgba(32, 32, 32, 0.22)";
-    const blueHead = theme === "dark" ? "rgba(147, 197, 253, 0.44)" : "rgba(59, 130, 246, 0.36)";
+    const blueHead = theme === "dark" ? "rgba(147, 197, 253, 0.50)" : "rgba(59, 130, 246, 0.42)";
     const monoTrailLut = buildTrailLut(theme, false);
     const blueTrailLut = buildTrailLut(theme, true);
 
