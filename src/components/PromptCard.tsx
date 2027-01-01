@@ -247,15 +247,31 @@ export const PromptCard = memo(function PromptCard({
 
       <div className="card-preview" data-hover-peek={previewHoverPeek ? "true" : "false"}>
         <div className="plate-top-bar">
-          <span className="plate-lang-tag">
-            {bilingual
-              ? originLang === "zh"
-                ? "中文 / EN"
-                : "EN / 中文"
-              : effectiveLang === "en"
-                ? "Guide"
-                : "参考指南"}
-          </span>
+          <div className="plate-top-meta">
+            <span className="plate-lang-tag">
+              {bilingual
+                ? originLang === "zh"
+                  ? "中文 / EN"
+                  : "EN / 中文"
+                : effectiveLang === "en"
+                  ? "Guide"
+                  : "参考指南"}
+            </span>
+            {variantPairCount > 1 && (
+              <span className="plate-meta-detail tabular-nums">
+                {effectiveLang === "en"
+                  ? `${variantPairCount} variants`
+                  : `${variantPairCount} 组模板`}
+              </span>
+            )}
+            {variableCount > 0 && (
+              <span className="plate-meta-detail tabular-nums">
+                {effectiveLang === "en"
+                  ? `${variableCount} ${variableCount === 1 ? "var" : "vars"}`
+                  : `${variableCount} 个变量`}
+              </span>
+            )}
+          </div>
           <div className="plate-top-actions">
             {(counterpartBlock || !activeBlock) && (
               <span
@@ -340,59 +356,6 @@ export const PromptCard = memo(function PromptCard({
 
       <div className="card-footer">
         <div className="card-footer-meta">
-          {publishDate && (
-            <time
-              className="card-meta-date tabular-nums"
-              dateTime={item.publishedAt}
-              title={publishDateTitle}
-            >
-              {publishDate}
-            </time>
-          )}
-          <span className="card-meta-moment tabular-nums">
-            <span className="moment-dot" data-moment={momentKey} aria-hidden="true" />
-            {primaryMeta}
-          </span>
-          {variantPairCount > 1 && (
-            <span className="tabular-nums">
-              {effectiveLang === "en"
-                ? `${variantPairCount} variants`
-                : `${variantPairCount} 组模板`}
-            </span>
-          )}
-          {variableCount > 0 && (
-            <span className="tabular-nums">
-              {effectiveLang === "en"
-                ? `${variableCount} ${variableCount === 1 ? "var" : "vars"}`
-                : `${variableCount} 个变量`}
-            </span>
-          )}
-          {popularity && (
-            <span
-              className="card-heat-stats tabular-nums"
-              data-hot={popularity.isHot ? "true" : "false"}
-              data-sort-emphasis={
-                activeSort === "likes" || activeSort === "bookmarks" || activeSort === "popular"
-                  ? activeSort
-                  : "none"
-              }
-              title={popularityTitle}
-            >
-              <span className="sr-only">{popularityTitle}</span>
-              {popularity.likes > 0 && (
-                <span className="heat-metric" data-metric="likes" aria-hidden="true">
-                  <Heart size={12} strokeWidth={1.9} className="heat-icon" />
-                  <span>{formatCompactCount(popularity.likes)}</span>
-                </span>
-              )}
-              {popularity.bookmarks > 0 && (
-                <span className="heat-metric" data-metric="bookmarks" aria-hidden="true">
-                  <Bookmark size={12} strokeWidth={1.9} className="heat-icon" />
-                  <span>{formatCompactCount(popularity.bookmarks)}</span>
-                </span>
-              )}
-            </span>
-          )}
           {primarySource && (
             <button
               type="button"
@@ -420,6 +383,45 @@ export const PromptCard = memo(function PromptCard({
               />
               <span className="card-author-handle">@{primarySource.authorHandle}</span>
             </button>
+          )}
+          <span className="card-meta-moment tabular-nums">
+            <span className="moment-dot" data-moment={momentKey} aria-hidden="true" />
+            {primaryMeta}
+          </span>
+          {popularity && (
+            <span
+              className="card-heat-stats tabular-nums"
+              data-hot={popularity.isHot ? "true" : "false"}
+              data-sort-emphasis={
+                activeSort === "likes" || activeSort === "bookmarks" || activeSort === "popular"
+                  ? activeSort
+                  : "none"
+              }
+              title={popularityTitle}
+            >
+              <span className="sr-only">{popularityTitle}</span>
+              {popularity.likes > 0 && (
+                <span className="heat-metric" data-metric="likes" aria-hidden="true">
+                  <Heart size={12} strokeWidth={1.9} className="heat-icon" />
+                  <span>{formatCompactCount(popularity.likes)}</span>
+                </span>
+              )}
+              {popularity.bookmarks > 0 && (
+                <span className="heat-metric" data-metric="bookmarks" aria-hidden="true">
+                  <Bookmark size={12} strokeWidth={1.9} className="heat-icon" />
+                  <span>{formatCompactCount(popularity.bookmarks)}</span>
+                </span>
+              )}
+            </span>
+          )}
+          {publishDate && (
+            <time
+              className="card-meta-date tabular-nums"
+              dateTime={item.publishedAt}
+              title={publishDateTitle}
+            >
+              {publishDate}
+            </time>
           )}
         </div>
 
