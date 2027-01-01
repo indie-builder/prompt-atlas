@@ -61,10 +61,7 @@ function maxLikes(item: PromptItem): number {
 }
 
 function popularityScore(item: PromptItem): number {
-  return item.sources.reduce(
-    (best, source) => Math.max(best, source.bookmarkCount + source.likeCount * 0.5),
-    0,
-  );
+  return maxBookmarks(item) + maxLikes(item) * 0.5;
 }
 
 function compareByTitle(a: PromptItem, b: PromptItem, lang: UiLang): number {

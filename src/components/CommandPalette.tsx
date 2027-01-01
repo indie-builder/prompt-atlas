@@ -348,7 +348,7 @@ export function CommandPalette({
                               data-hot={popularity.isHot ? "true" : "false"}
                               title={popularityTitle}
                             >
-                              {popularity.bookmarks > 0 ? (
+                              {popularity.bookmarks >= popularity.likes ? (
                                 <>
                                   <Bookmark
                                     size={11}
