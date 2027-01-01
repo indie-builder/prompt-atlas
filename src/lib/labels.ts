@@ -18,6 +18,7 @@ export const TRIGGER_ORDER: readonly string[] = [
 ];
 
 const TRIGGER_LABELS_ZH: Readonly<Record<string, string>> = {
+  all: "全部",
   "on-kickoff": "立项起手",
   "on-design-fork": "方案分叉",
   "on-implement": "编码实现",
@@ -32,6 +33,7 @@ const TRIGGER_LABELS_ZH: Readonly<Record<string, string>> = {
 };
 
 const TRIGGER_LABELS_EN: Readonly<Record<string, string>> = {
+  all: "All",
   "on-kickoff": "Kickoff",
   "on-design-fork": "Design Fork",
   "on-implement": "Implement",

@@ -173,6 +173,7 @@ export function CommandPalette({
               <div className="palette-group-label tabular-nums">{groupHeading}</div>
               {results.map((item, index) => {
                 const isSelected = index === safeActiveIndex;
+                const counterpartLang = uiLang === "zh" ? "en" : "zh";
                 return (
                   <button
                     key={item.slug}
@@ -193,6 +194,9 @@ export function CommandPalette({
                       <span className="palette-option-meta">
                         {getPrimaryItemMeta(item, uiLang)}
                       </span>
+                    </span>
+                    <span className="palette-option-sub">
+                      {getItemTitle(item, counterpartLang)}
                     </span>
                     <span className="palette-option-desc">
                       {getItemDescription(item, uiLang)}

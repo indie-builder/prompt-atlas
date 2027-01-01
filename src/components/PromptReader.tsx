@@ -35,6 +35,7 @@ interface PromptReaderProps {
 
 const DESKTOP_MEDIA = "(min-width: 768px)";
 const MODAL_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
+const POPOVER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
@@ -75,7 +76,10 @@ function PromptCanvas({
   className?: string;
 }) {
   return (
-    <pre className={className ? `prompt-canvas ${className}` : "prompt-canvas"} data-vaul-no-drag="">
+    <pre
+      className={className ? `prompt-canvas ${className}` : "prompt-canvas"}
+      data-vaul-no-drag=""
+    >
       {splitTemplateSegments(block.content, variableValues).map((segment, index) =>
         segment.kind === "variable" ? (
           <mark
@@ -107,13 +111,24 @@ function PromptReaderContent({
   const [activePairIndex, setActivePairIndex] = useState(0);
   const [headerLangOverride, setHeaderLangOverride] = useState<PromptLanguage | null>(null);
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+  const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
+  const [promptHoverPeek, setPromptHoverPeek] = useState(false);
+  const [hoveredVarName, setHoveredVarName] = useState<string | null>(null);
+
+  const headerOpenTimerRef = useRef<number | null>(null);
+  const headerCloseTimerRef = useRef<number | null>(null);
+  const promptCloseTimerRef = useRef<number | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     setActivePairIndex(0);
     setHeaderLangOverride(null);
     setVariableValues({});
+    setHeaderHoverPeek(false);
+    setPromptHoverPeek(false);
+    setHoveredVarName(null);
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
     }
@@ -121,7 +136,20 @@ function PromptReaderContent({
 
   useEffect(() => {
     setHeaderLangOverride(null);
+    setHeaderHoverPeek(false);
   }, [uiLang]);
+
+  useEffect(() => {
+    setPromptHoverPeek(false);
+  }, [viewMode, activePairIndex]);
+
+  useEffect(() => {
+    return () => {
+      if (headerOpenTimerRef.current !== null) window.clearTimeout(headerOpenTimerRef.current);
+      if (headerCloseTimerRef.current !== null) window.clearTimeout(headerCloseTimerRef.current);
+      if (promptCloseTimerRef.current !== null) window.clearTimeout(promptCloseTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isDrawer) {
@@ -148,6 +176,13 @@ function PromptReaderContent({
           ? (activePair.en ?? activePair.zh)
           : (activePair.zh ?? activePair.en)
     : null;
+
+  const counterpartSingleBlock: PromptBlock | null =
+    activePair && effectiveMode !== "bilingual"
+      ? activeSingleBlock?.language === "en"
+        ? activePair.zh
+        : activePair.en
+      : null;
 
   const primaryCopyBlock: PromptBlock | null = activeSingleBlock;
 
@@ -183,13 +218,23 @@ function PromptReaderContent({
   );
 
   const headerLang: PromptLanguage = headerLangOverride ?? uiLang;
+  const headerCounterpartLang: PromptLanguage = headerLang === "zh" ? "en" : "zh";
   const displayTitle = getItemTitle(item, headerLang);
   const displayDescription = getItemDescription(item, headerLang);
+  const counterpartTitle = getItemTitle(item, headerCounterpartLang);
+  const counterpartDescription = getItemDescription(item, headerCounterpartLang);
+
   const triggerLabels = item.triggers.map((trigger) =>
     formatTriggerLabel(trigger, headerLang),
   );
   const domainLabels = item.domains.map((domain) =>
     formatDomainLabel(domain, headerLang),
+  );
+  const counterpartTriggerLabels = item.triggers.map((trigger) =>
+    formatTriggerLabel(trigger, headerCounterpartLang),
+  );
+  const counterpartDomainLabels = item.domains.map((domain) =>
+    formatDomainLabel(domain, headerCounterpartLang),
   );
 
   const headerToggleLabel =
@@ -229,6 +274,57 @@ function PromptReaderContent({
           { id: "en", label: uiLang === "en" ? "English" : "English 对照" },
           { id: "bilingual", label: uiLang === "en" ? "Bilingual" : "双语对照" },
         ];
+
+  function openHeaderPeek(delayMs: number) {
+    if (headerCloseTimerRef.current !== null) {
+      window.clearTimeout(headerCloseTimerRef.current);
+      headerCloseTimerRef.current = null;
+    }
+    if (headerOpenTimerRef.current !== null) {
+      window.clearTimeout(headerOpenTimerRef.current);
+      headerOpenTimerRef.current = null;
+    }
+    if (delayMs === 0) {
+      setHeaderHoverPeek(true);
+      return;
+    }
+    headerOpenTimerRef.current = window.setTimeout(() => {
+      setHeaderHoverPeek(true);
+      headerOpenTimerRef.current = null;
+    }, delayMs);
+  }
+
+  function closeHeaderPeekSoon() {
+    if (headerOpenTimerRef.current !== null) {
+      window.clearTimeout(headerOpenTimerRef.current);
+      headerOpenTimerRef.current = null;
+    }
+    if (headerCloseTimerRef.current !== null) {
+      window.clearTimeout(headerCloseTimerRef.current);
+    }
+    headerCloseTimerRef.current = window.setTimeout(() => {
+      setHeaderHoverPeek(false);
+      headerCloseTimerRef.current = null;
+    }, 130);
+  }
+
+  function openPromptPeek() {
+    if (promptCloseTimerRef.current !== null) {
+      window.clearTimeout(promptCloseTimerRef.current);
+      promptCloseTimerRef.current = null;
+    }
+    setPromptHoverPeek(true);
+  }
+
+  function closePromptPeekSoon() {
+    if (promptCloseTimerRef.current !== null) {
+      window.clearTimeout(promptCloseTimerRef.current);
+    }
+    promptCloseTimerRef.current = window.setTimeout(() => {
+      setPromptHoverPeek(false);
+      promptCloseTimerRef.current = null;
+    }, 140);
+  }
 
   async function copyBlockWithToast(block: PromptBlock): Promise<boolean> {
     const payload = substituteTemplate(block.content, variableValues);
@@ -300,10 +396,28 @@ function PromptReaderContent({
 
   const primaryCopiedLabel = uiLang === "en" ? "Copied" : "已复制";
 
+  const popoverInitial = prefersReducedMotion
+    ? { opacity: 0 }
+    : { opacity: 0, scale: 0.97, y: -4 };
+  const popoverAnimate = prefersReducedMotion
+    ? { opacity: 1 }
+    : { opacity: 1, scale: 1, y: 0 };
+  const popoverExit = prefersReducedMotion
+    ? { opacity: 0 }
+    : { opacity: 0, scale: 0.97, y: -4 };
+
   return (
     <>
       <div className="reader-header">
-        <div className="reader-header-copy">
+        <div
+          className="reader-header-copy"
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") openHeaderPeek(150);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") closeHeaderPeekSoon();
+          }}
+        >
           {isDrawer ? (
             <Drawer.Title className="reader-title">{displayTitle}</Drawer.Title>
           ) : (
@@ -337,11 +451,56 @@ function PromptReaderContent({
                     : "切换标题与简介为英文"
                   : "查看标题与简介中文"
               }
-              onClick={() => setHeaderLangOverride(headerLang === "zh" ? "en" : "zh")}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") openHeaderPeek(0);
+              }}
+              onClick={() => {
+                setHeaderHoverPeek(false);
+                setHeaderLangOverride(headerLang === "zh" ? "en" : "zh");
+              }}
             >
               {headerToggleLabel}
             </button>
           </div>
+
+          <AnimatePresence>
+            {headerHoverPeek && (
+              <motion.div
+                key="reader-header-popover"
+                className="reader-header-popover"
+                role="region"
+                aria-label={
+                  headerCounterpartLang === "en" ? "English meaning" : "中文释义"
+                }
+                initial={popoverInitial}
+                animate={popoverAnimate}
+                exit={popoverExit}
+                transition={{ duration: 0.15, ease: POPOVER_EASE }}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") openHeaderPeek(0);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType === "mouse") closeHeaderPeekSoon();
+                }}
+                data-vaul-no-drag=""
+              >
+                <div className="reader-popover-title">{counterpartTitle}</div>
+                <p className="reader-popover-desc">{counterpartDescription}</p>
+                <div className="reader-popover-meta">
+                  {counterpartTriggerLabels.length > 0 ? (
+                    counterpartTriggerLabels.map((label) => (
+                      <span key={`ct-${label}`}>{label}</span>
+                    ))
+                  ) : (
+                    <span>{formatSectionLabel(item.section, headerCounterpartLang)}</span>
+                  )}
+                  {counterpartDomainLabels.map((label) => (
+                    <span key={`cd-${label}`}>{label}</span>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
         <button
           ref={closeButtonRef}
@@ -448,6 +607,11 @@ function PromptReaderContent({
               {activeVariables.map((variableName) => {
                 const inputId = `var-${item.slug}-${variableName}`;
                 const formattedLabel = formatVariableLabel(variableName, uiLang);
+                const counterpartVarLang: PromptLanguage = uiLang === "zh" ? "en" : "zh";
+                const counterpartVarLabel = formatVariableLabel(
+                  variableName,
+                  counterpartVarLang,
+                );
                 const rawHint = variableDescriptionMap.get(variableName) ?? null;
                 const hint =
                   uiLang === "zh" &&
@@ -455,11 +619,31 @@ function PromptReaderContent({
                   rawHint.trim().toLowerCase() !== formattedLabel.trim().toLowerCase()
                     ? rawHint
                     : null;
+                const varTipText =
+                  uiLang === "en" && rawHint && rawHint.trim() !== counterpartVarLabel.trim()
+                    ? `${counterpartVarLabel} (${rawHint})`
+                    : counterpartVarLabel;
+                const isVarHovered = hoveredVarName === variableName;
                 return (
                   <div key={variableName} className="variable-field">
-                    <label htmlFor={inputId} className="variable-label">
-                      {formattedLabel}
-                    </label>
+                    <div
+                      className="variable-label-row"
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === "mouse") setHoveredVarName(variableName);
+                      }}
+                      onPointerLeave={(event) => {
+                        if (event.pointerType === "mouse") setHoveredVarName(null);
+                      }}
+                    >
+                      <label htmlFor={inputId} className="variable-label">
+                        {formattedLabel}
+                      </label>
+                      {isVarHovered && (
+                        <span className="variable-counterpart-tip" role="tooltip">
+                          {varTipText}
+                        </span>
+                      )}
+                    </div>
                     <input
                       id={inputId}
                       type="text"
@@ -533,7 +717,94 @@ function PromptReaderContent({
               </div>
             </div>
           ) : activeSingleBlock ? (
-            <PromptCanvas block={activeSingleBlock} variableValues={variableValues} />
+            <div className="prompt-block-card" data-vaul-no-drag="">
+              {counterpartSingleBlock && (
+                <div className="prompt-block-header">
+                  <span className="prompt-block-lang">
+                    {activeSingleBlock.language === "en" ? enColLabel : zhColLabel}
+                  </span>
+                  <button
+                    type="button"
+                    className="peek-trigger"
+                    data-active={promptHoverPeek ? "true" : "false"}
+                    aria-expanded={promptHoverPeek}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") openPromptPeek();
+                    }}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType === "mouse") closePromptPeekSoon();
+                    }}
+                    onClick={() => {
+                      setPromptHoverPeek(false);
+                      onViewModeChange("bilingual");
+                    }}
+                  >
+                    {counterpartSingleBlock.language === "zh" ? "中文释义" : "English"}
+                  </button>
+                </div>
+              )}
+
+              <PromptCanvas
+                block={activeSingleBlock}
+                variableValues={variableValues}
+                className={counterpartSingleBlock ? "bilingual-canvas" : undefined}
+              />
+
+              <AnimatePresence>
+                {promptHoverPeek && counterpartSingleBlock && (
+                  <motion.div
+                    key="prompt-translation-popover"
+                    className="translation-popover"
+                    role="region"
+                    aria-label={
+                      counterpartSingleBlock.language === "zh"
+                        ? "中文释义"
+                        : "English translation"
+                    }
+                    initial={popoverInitial}
+                    animate={popoverAnimate}
+                    exit={popoverExit}
+                    transition={{ duration: 0.15, ease: POPOVER_EASE }}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") openPromptPeek();
+                    }}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType === "mouse") closePromptPeekSoon();
+                    }}
+                  >
+                    <div className="bilingual-col-header">
+                      <span className="bilingual-col-label">
+                        {counterpartSingleBlock.language === "zh"
+                          ? zhColLabel
+                          : enColLabel}
+                      </span>
+                      <CopyMorphButton
+                        key={`${counterpartSingleBlock.id}-peek-copy`}
+                        variant="icon"
+                        icon="copy"
+                        idleLabel={uiLang === "en" ? "Copy" : "复制"}
+                        copiedLabel={primaryCopiedLabel}
+                        ariaLabel={
+                          counterpartSingleBlock.language === "zh"
+                            ? uiLang === "en"
+                              ? "Copy Chinese"
+                              : "复制中文"
+                            : uiLang === "en"
+                              ? "Copy English"
+                              : "复制 English"
+                        }
+                        onAction={() => copyBlockWithToast(counterpartSingleBlock)}
+                      />
+                    </div>
+                    <PromptCanvas
+                      block={counterpartSingleBlock}
+                      variableValues={variableValues}
+                      className="bilingual-canvas"
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           ) : null
         ) : (
           <MarkdownContent markdown={item.bodyMarkdown} onSelectSlug={onSelectSlug} />

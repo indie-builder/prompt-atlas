@@ -1,18 +1,23 @@
 # Prompt Atlas / 提示词图谱
 
-A public bilingual prompt platform for AI software engineering. Browse curated prompts by engineering moment, toggle individual cards between Chinese and original English, fill `{{variables}}` live in a parallel bilingual reader, copy in one click, and share direct links.
+A public bilingual prompt platform for AI software engineering. Browse curated prompts by engineering moment, hover any pill, card, or prompt block to reveal its counterpart language in place with zero layout shift, toggle individual cards (`显示原文` / `查看中文`) or the global `中 / EN` switch, read side-by-side in `双语对照`, fill `{{variables}}` live, copy in one click, and share direct links.
 
-面向软件开发的公开中英双语提示词图谱。按研发场景浏览精选提示词，支持卡片级「显示原文 / 查看中文」即时切换、详情页「English 原文 / 中文对照 / 双语对照」三模式并行阅读、实时 `{{variable}}` 变量填参、一键复制与直达链接分享。
+面向软件开发的公开中英双语提示词图谱。按研发场景浏览精选提示词，同时提供两种顺手的双语体验：**原地悬停即时查看对照释义（零布局偏移）** + **全局 `中 / EN`、卡片「显示原文 / 查看中文」、详情页「English 原文 / 中文对照 / 双语对照」一键切换**，支持实时 `{{variable}}` 变量填参、一键复制与直达链接分享。
 
 ## Features
 
-- **X-style per-card language toggle**: Flip any card in place between Simplified Chinese and English (`显示原文` / `查看中文`) without opening the reader.
-- **Global `中 / EN` switch**: Switch all interface labels, trigger moments, domains, and default card language at once (`localStorage` persisted).
-- **Parallel bilingual Prompt Reader**: Switch between `English 原文`, `中文对照`, and side-by-side `双语对照` (2-column grid on desktop, stacked inside a 1:1 Vaul bottom sheet on mobile).
+- **In-place Hover-to-Reveal bilingual glosses (0px CLS)**:
+  - **Trigger pills**: Hovering or keyboard-focusing any trigger pill (`立项起手` / `Kickoff`, `UI 质感` / `UI Polish`, etc.) reveals its counterpart language in a non-clipped floating tooltip with instant adjacent handoff.
+  - **Prompt cards**: Hovering a card's title/description or prompt preview box smoothly crossfades in place inside the fixed-height slot to peek the counterpart language (0px height shift).
+  - **Prompt Reader**: Hover the header for a floating counterpart title/description popover, hover variable labels for counterpart labels, and hover `中文释义` / `English` on single-language prompt blocks for a hover-bridged scrollable translation popover (click to open side-by-side `双语对照`).
+- **Full explicit switches preserved**:
+  - **Global `中 / EN` switch** in the masthead (`localStorage` persisted, 0px width shift).
+  - **X-style per-card `显示原文` / `查看中文` toggle** for desktop click and mobile touch.
+  - **3-mode Prompt Reader (`English 原文` / `中文对照` / `双语对照`)**: 2-column side-by-side desktop modal + stacked 1:1 Vaul mobile drawer.
 - **Synchronized `{{variable}}` fill-in**: Edit variables once and watch both English and Chinese templates update and highlight together; copy either column or the primary prompt directly.
-- **Instant bilingual `⌘K` search**: Press `⌘K`, `Ctrl+K`, or `/` to search across Chinese and English titles, aliases, triggers, domains, authors, and prompt text with zero animation delay.
-- **Direct shareable links**: Every filter (`?trigger=`, `?domain=`) and prompt (`?prompt=<slug>`) persists in the URL for direct sharing.
-- **Mobile-native craft**: `100dvh` sheets, `safe-area-inset` padding, `16px` touch inputs, capability-gated hover states, `prefers-reduced-motion` support, and light/dark themes.
+- **Instant bilingual `⌘K` search**: Press `⌘K`, `Ctrl+K`, or `/` to search across Chinese and English titles, aliases, triggers, domains, authors, and prompt text with 0ms animation delay.
+- **Direct shareable links**: Every filter (`?trigger=`, `?domain=`) and prompt (`?prompt=<slug>`) persists in the URL.
+- **Mobile-native craft**: `100dvh` Vaul sheet, `safe-area-inset` padding, `16px` touch inputs, capability-gated hover states, `prefers-reduced-motion` support, and light/dark themes.
 
 ## Quick Start
 

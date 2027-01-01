@@ -28,6 +28,14 @@ interface UrlState {
   slug: string | null;
 }
 
+interface FloatingTooltipState {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  instant: boolean;
+}
+
 const ALL_TRIGGER_OPTIONS: readonly string[] = [
   "all",
   ...orderedTriggers,
@@ -116,10 +124,13 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
+  const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
 
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
+  const tooltipOpenTimerRef = useRef<number | null>(null);
+  const tooltipWarmUntilRef = useRef<number>(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -127,6 +138,59 @@ export function App() {
     }, 460);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (tooltipOpenTimerRef.current !== null) {
+        window.clearTimeout(tooltipOpenTimerRef.current);
+      }
+    };
+  }, []);
+
+  const hideTriggerTooltip = useCallback(() => {
+    if (tooltipOpenTimerRef.current !== null) {
+      window.clearTimeout(tooltipOpenTimerRef.current);
+      tooltipOpenTimerRef.current = null;
+    }
+    setTriggerTooltip((prev) => {
+      if (prev) {
+        tooltipWarmUntilRef.current = performance.now() + 260;
+      }
+      return null;
+    });
+  }, []);
+
+  const showTriggerTooltip = useCallback(
+    (trigger: string, target: HTMLElement, immediate: boolean) => {
+      if (tooltipOpenTimerRef.current !== null) {
+        window.clearTimeout(tooltipOpenTimerRef.current);
+        tooltipOpenTimerRef.current = null;
+      }
+      const rect = target.getBoundingClientRect();
+      const clampedX = Math.max(48, Math.min(window.innerWidth - 48, rect.left + rect.width / 2));
+      const y = rect.bottom + 8;
+      const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+      const text = formatTriggerLabel(trigger, counterpartLang);
+      const isWarm =
+        immediate || performance.now() < tooltipWarmUntilRef.current || triggerTooltip !== null;
+
+      if (isWarm) {
+        setTriggerTooltip({ id: trigger, text, x: clampedX, y, instant: true });
+        return;
+      }
+      tooltipOpenTimerRef.current = window.setTimeout(() => {
+        setTriggerTooltip({ id: trigger, text, x: clampedX, y, instant: false });
+        tooltipOpenTimerRef.current = null;
+      }, 120);
+    },
+    [uiLang, triggerTooltip],
+  );
+
+  useEffect(() => {
+    if (!triggerTooltip) return;
+    window.addEventListener("scroll", hideTriggerTooltip, { passive: true });
+    return () => window.removeEventListener("scroll", hideTriggerTooltip);
+  }, [triggerTooltip, hideTriggerTooltip]);
 
   useEffect(() => {
     function handlePopState() {
@@ -140,10 +204,14 @@ export function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const openPalette = useCallback((returnFocusEl: HTMLElement | null) => {
-    paletteReturnFocusRef.current = returnFocusEl;
-    setPaletteOpen(true);
-  }, []);
+  const openPalette = useCallback(
+    (returnFocusEl: HTMLElement | null) => {
+      hideTriggerTooltip();
+      paletteReturnFocusRef.current = returnFocusEl;
+      setPaletteOpen(true);
+    },
+    [hideTriggerTooltip],
+  );
 
   const closePalette = useCallback(() => {
     setPaletteOpen(false);
@@ -206,6 +274,7 @@ export function App() {
 
   function handleOpenPrompt(slug: string, triggerEl: HTMLElement | null) {
     if (!promptBySlug.has(slug)) return;
+    hideTriggerTooltip();
     if (triggerEl) {
       readerReturnFocusRef.current = triggerEl;
     }
@@ -272,6 +341,7 @@ export function App() {
   }
 
   function handleToggleLang() {
+    hideTriggerTooltip();
     const next: UiLang = uiLang === "zh" ? "en" : "zh";
     setUiLang(next);
     applyLangToDocument(next);
@@ -302,7 +372,11 @@ export function App() {
     if (!nextTrigger) return;
     event.preventDefault();
     updateFilters(nextTrigger, activeDomain);
-    tabButtonRefs.current.get(nextTrigger)?.focus();
+    const nextBtn = tabButtonRefs.current.get(nextTrigger);
+    if (nextBtn) {
+      nextBtn.focus();
+      showTriggerTooltip(nextTrigger, nextBtn, true);
+    }
   }
 
   const filteredItems = useMemo(
@@ -421,15 +495,14 @@ export function App() {
                   className="trigger-strip"
                   role="tablist"
                   aria-label={uiLang === "en" ? "Engineering moment" : "研发场景"}
+                  onScroll={hideTriggerTooltip}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") hideTriggerTooltip();
+                  }}
                 >
                   {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
                     const selected = trigger === activeTrigger;
-                    const label =
-                      trigger === "all"
-                        ? uiLang === "en"
-                          ? "All"
-                          : "全部"
-                        : formatTriggerLabel(trigger, uiLang);
+                    const label = formatTriggerLabel(trigger, uiLang);
                     return (
                       <button
                         key={trigger}
@@ -445,6 +518,17 @@ export function App() {
                         aria-selected={selected}
                         tabIndex={selected ? 0 : -1}
                         className="trigger-pill"
+                        onPointerEnter={(event) => {
+                          if (event.pointerType === "mouse") {
+                            showTriggerTooltip(trigger, event.currentTarget, false);
+                          }
+                        }}
+                        onFocus={(event) => {
+                          if (event.currentTarget.matches(":focus-visible")) {
+                            showTriggerTooltip(trigger, event.currentTarget, true);
+                          }
+                        }}
+                        onBlur={hideTriggerTooltip}
                         onClick={() => updateFilters(trigger, activeDomain)}
                         onKeyDown={(event) => handleTriggerTabKeyDown(event, index)}
                       >
@@ -569,6 +653,17 @@ export function App() {
           </div>
         </footer>
       </div>
+
+      {triggerTooltip && (
+        <div
+          role="tooltip"
+          className="floating-counterpart-tooltip"
+          data-instant={triggerTooltip.instant ? "true" : "false"}
+          style={{ left: `${triggerTooltip.x}px`, top: `${triggerTooltip.y}px` }}
+        >
+          {triggerTooltip.text}
+        </div>
+      )}
 
       <PromptReader
         item={activeItem}
