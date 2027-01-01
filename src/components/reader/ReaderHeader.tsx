@@ -1,14 +1,17 @@
-import { Bookmark, X } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { Bookmark, Heart, X } from "lucide-react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Drawer } from "vaul";
 import {
+  formatCompactCount,
   formatDomainLabel,
+  formatPopularityTitle,
   formatPublishDate,
   formatPublishDateTitle,
   formatSectionLabel,
   formatTriggerLabel,
   getItemDescription,
   getItemTitle,
+  getPrimaryPopularity,
   type UiLang,
 } from "../../lib/labels";
 import type { PromptItem, PromptLanguage } from "../../types/prompt";
@@ -74,6 +77,10 @@ export function ReaderHeader({
     item.publishedAt,
     headerCounterpartLang,
   );
+  const popularity = useMemo(() => getPrimaryPopularity(item), [item]);
+  const popularityTitle = popularity
+    ? formatPopularityTitle(popularity.likes, popularity.bookmarks, headerLang)
+    : "";
 
   const headerToggleLabel =
     headerLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
@@ -154,6 +161,27 @@ export function ReaderHeader({
           {domainLabels.map((label) => (
             <span key={`d-${label}`}>{label}</span>
           ))}
+          {popularity && (
+            <span
+              className="reader-heat-stats tabular-nums"
+              data-hot={popularity.isHot ? "true" : "false"}
+              title={popularityTitle}
+            >
+              <span className="sr-only">{popularityTitle}</span>
+              {popularity.likes > 0 && (
+                <span className="heat-metric" aria-hidden="true">
+                  <Heart size={12} strokeWidth={1.9} className="heat-icon" />
+                  <span>{formatCompactCount(popularity.likes)}</span>
+                </span>
+              )}
+              {popularity.bookmarks > 0 && (
+                <span className="heat-metric" aria-hidden="true">
+                  <Bookmark size={12} strokeWidth={1.9} className="heat-icon" />
+                  <span>{formatCompactCount(popularity.bookmarks)}</span>
+                </span>
+              )}
+            </span>
+          )}
           <button
             type="button"
             className="reader-lang-toggle"

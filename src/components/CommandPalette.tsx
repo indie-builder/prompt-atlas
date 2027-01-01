@@ -1,13 +1,16 @@
 import "../styles/palette.css";
-import { Search } from "lucide-react";
+import { Bookmark, Heart, Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { searchPrompts } from "../lib/dataset";
 import { filterSlashCommands, type SlashCommandId } from "../lib/easterEggs";
 import {
+  formatCompactCount,
+  formatPopularityTitle,
   formatPublishDate,
   getItemDescription,
   getItemTitle,
   getPrimaryItemMeta,
+  getPrimaryPopularity,
   type UiLang,
 } from "../lib/labels";
 import type { PromptItem } from "../types/prompt";
@@ -305,6 +308,10 @@ export function CommandPalette({
                   const counterpartLang = uiLang === "zh" ? "en" : "zh";
                   const publishDate = formatPublishDate(item.publishedAt);
                   const primarySource = item.sources[0];
+                  const popularity = getPrimaryPopularity(item);
+                  const popularityTitle = popularity
+                    ? formatPopularityTitle(popularity.likes, popularity.bookmarks, uiLang)
+                    : "";
                   const titleText = getItemTitle(item, uiLang);
                   const subTitleText = getItemTitle(item, counterpartLang);
                   const descText = getItemDescription(item, uiLang);
@@ -335,6 +342,35 @@ export function CommandPalette({
                             </time>
                           )}
                           <span>{getPrimaryItemMeta(item, uiLang)}</span>
+                          {popularity && (
+                            <span
+                              className="palette-option-heat tabular-nums"
+                              data-hot={popularity.isHot ? "true" : "false"}
+                              title={popularityTitle}
+                            >
+                              {popularity.bookmarks >= popularity.likes ? (
+                                <>
+                                  <Bookmark
+                                    size={11}
+                                    strokeWidth={1.9}
+                                    className="heat-icon"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{formatCompactCount(popularity.bookmarks)}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Heart
+                                    size={11}
+                                    strokeWidth={1.9}
+                                    className="heat-icon"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{formatCompactCount(popularity.likes)}</span>
+                                </>
+                              )}
+                            </span>
+                          )}
                           {primarySource && (
                             <span className="palette-option-handle">
                               @{primarySource.authorHandle}

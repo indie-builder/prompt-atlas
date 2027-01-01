@@ -2,24 +2,40 @@ import type { PromptBlock, PromptItem, PromptLanguage } from "../types/prompt";
 
 export type UiLang = PromptLanguage;
 
-export type SortOrder = "newest" | "oldest" | "popular";
+export type SortOrder = "newest" | "oldest" | "bookmarks" | "likes" | "popular";
 
-export const SORT_OPTIONS: readonly SortOrder[] = ["newest", "oldest", "popular"];
+export const SORT_OPTIONS: readonly SortOrder[] = [
+  "newest",
+  "oldest",
+  "bookmarks",
+  "likes",
+  "popular",
+];
 
 export function isSortOrder(value: string | null): value is SortOrder {
-  return value === "newest" || value === "oldest" || value === "popular";
+  return (
+    value === "newest" ||
+    value === "oldest" ||
+    value === "bookmarks" ||
+    value === "likes" ||
+    value === "popular"
+  );
 }
 
 const SORT_LABELS_ZH: Readonly<Record<SortOrder, string>> = {
   newest: "最新优先",
   oldest: "最早优先",
-  popular: "热度优先",
+  bookmarks: "收藏最多",
+  likes: "点赞最多",
+  popular: "综合热度",
 };
 
 const SORT_LABELS_EN: Readonly<Record<SortOrder, string>> = {
-  newest: "Newest",
-  oldest: "Oldest",
-  popular: "Most saved",
+  newest: "Newest first",
+  oldest: "Oldest first",
+  bookmarks: "Most bookmarked",
+  likes: "Most liked",
+  popular: "Top overall",
 };
 
 export function formatSortLabel(sort: SortOrder, lang: UiLang = "zh"): string {
@@ -494,28 +510,48 @@ export function getPrimaryItemMeta(item: PromptItem, lang: UiLang = "zh"): strin
   return formatSectionLabel(item.section, lang);
 }
 
-function formatCompactMetric(value: number): string {
+export interface PopularityStats {
+  likes: number;
+  bookmarks: number;
+  isHot: boolean;
+}
+
+const INTEGER_FORMATTER = new Intl.NumberFormat("en-US");
+
+export function formatCompactCount(value: number): string {
   if (value >= 1000) {
     return `${(value / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   }
   return String(value);
 }
 
-export function formatPopularityMeta(item: PromptItem, lang: UiLang = "zh"): string | null {
-  const topSource = item.sources.reduce<PromptItem["sources"][number] | null>((best, source) => {
-    if (!best) return source;
-    const bestScore = best.bookmarkCount + best.likeCount * 0.5;
-    const currentScore = source.bookmarkCount + source.likeCount * 0.5;
-    return currentScore > bestScore ? source : best;
-  }, null);
-  if (!topSource) return null;
-  if (topSource.bookmarkCount > 0) {
-    const count = formatCompactMetric(topSource.bookmarkCount);
-    return lang === "en" ? `${count} saves` : `${count} 收藏`;
+export function getPrimaryPopularity(item: PromptItem): PopularityStats | null {
+  if (item.sources.length === 0) return null;
+  const likes = item.sources.reduce((best, source) => Math.max(best, source.likeCount), 0);
+  const bookmarks = item.sources.reduce((best, source) => Math.max(best, source.bookmarkCount), 0);
+  if (likes <= 0 && bookmarks <= 0) return null;
+  return {
+    likes,
+    bookmarks,
+    isHot: bookmarks >= 10_000 || likes >= 10_000,
+  };
+}
+
+export function formatPopularityTitle(
+  likes: number,
+  bookmarks: number,
+  lang: UiLang = "zh",
+): string {
+  const parts: string[] = [];
+  if (likes > 0) {
+    const formatted = INTEGER_FORMATTER.format(likes);
+    parts.push(lang === "en" ? `${formatted} likes` : `${formatted} 赞`);
   }
-  if (topSource.likeCount > 0) {
-    const count = formatCompactMetric(topSource.likeCount);
-    return lang === "en" ? `${count} likes` : `${count} 赞`;
+  if (bookmarks > 0) {
+    const formatted = INTEGER_FORMATTER.format(bookmarks);
+    parts.push(lang === "en" ? `${formatted} bookmarks` : `${formatted} 收藏`);
   }
-  return null;
+  if (parts.length === 0) return "";
+  const joined = parts.join(" · ");
+  return lang === "en" ? `On X: ${joined}` : `X 原帖：${joined}`;
 }

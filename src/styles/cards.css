@@ -437,10 +437,48 @@
   white-space: nowrap;
 }
 
-.card-meta-popularity {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
+.card-heat-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
   white-space: nowrap;
+}
+
+.heat-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.heat-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.card-heat-stats[data-hot="true"] {
+  color: var(--text-secondary);
+}
+
+.card-heat-stats[data-hot="true"] .heat-icon {
+  color: var(--heat-hot);
+}
+
+.card-heat-stats[data-sort-emphasis="popular"] .heat-metric,
+.card-heat-stats[data-sort-emphasis="likes"] .heat-metric[data-metric="likes"],
+.card-heat-stats[data-sort-emphasis="bookmarks"] .heat-metric[data-metric="bookmarks"] {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.card-heat-stats[data-hot="false"][data-sort-emphasis="popular"] .heat-icon,
+.card-heat-stats[data-hot="false"][data-sort-emphasis="likes"]
+  .heat-metric[data-metric="likes"]
+  .heat-icon,
+.card-heat-stats[data-hot="false"][data-sort-emphasis="bookmarks"]
+  .heat-metric[data-metric="bookmarks"]
+  .heat-icon {
+  color: var(--accent-blue-text);
 }
 
 .card-meta-moment {

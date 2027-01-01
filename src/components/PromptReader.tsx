@@ -1,5 +1,5 @@
 import "../styles/reader.css";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Bookmark, Heart } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Drawer } from "vaul";
@@ -9,6 +9,8 @@ import { formatCopyToastMessage } from "../lib/easterEggs";
 import {
   buildBilingualPairs,
   extractExtraPatternMarkdown,
+  formatCompactCount,
+  formatPopularityTitle,
   formatPublishDate,
   formatPublishDateTitle,
   getItemTitle,
@@ -371,6 +373,12 @@ function PromptReaderSession({
                   {item.sources.map((source) => {
                     const sourceDate = formatPublishDate(source.publishedAt);
                     const sourceDateTitle = formatPublishDateTitle(source.publishedAt, uiLang);
+                    const hasHeat = source.likeCount > 0 || source.bookmarkCount > 0;
+                    const sourceHeatTitle = hasHeat
+                      ? formatPopularityTitle(source.likeCount, source.bookmarkCount, uiLang)
+                      : "";
+                    const isHotSource =
+                      source.bookmarkCount >= 10_000 || source.likeCount >= 10_000;
                     return (
                       <a
                         key={source.id}
@@ -389,6 +397,27 @@ function PromptReaderSession({
                           >
                             {sourceDate}
                           </time>
+                        )}
+                        {hasHeat && (
+                          <span
+                            className="source-heat-stats tabular-nums"
+                            data-hot={isHotSource ? "true" : "false"}
+                            title={sourceHeatTitle}
+                          >
+                            <span className="sr-only">{sourceHeatTitle}</span>
+                            {source.likeCount > 0 && (
+                              <span className="heat-metric" aria-hidden="true">
+                                <Heart size={11} strokeWidth={1.9} className="heat-icon" />
+                                <span>{formatCompactCount(source.likeCount)}</span>
+                              </span>
+                            )}
+                            {source.bookmarkCount > 0 && (
+                              <span className="heat-metric" aria-hidden="true">
+                                <Bookmark size={11} strokeWidth={1.9} className="heat-icon" />
+                                <span>{formatCompactCount(source.bookmarkCount)}</span>
+                              </span>
+                            )}
+                          </span>
                         )}
                         <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden="true" />
                       </a>
