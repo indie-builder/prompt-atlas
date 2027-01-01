@@ -2,18 +2,23 @@ import { Bookmark, ChevronDown, Moon, Search, Sun } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
+import { AuthorAvatar } from "./components/AuthorAvatar";
+import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
 import { PromptCard } from "./components/PromptCard";
 import { RopeMouseTrack } from "./components/RopeMouseTrack";
 import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
 import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
 import {
+  authorByHandle,
   dataset,
   filterPrompts,
   getOrderedDomains,
+  orderedAuthors,
   orderedDomains,
   orderedTriggers,
   promptBySlug,
+  resolveAuthorHandle,
   sortPrompts,
 } from "./lib/dataset";
 import { formatCopyToastMessage, pickLuckySlug, type SlashCommandId } from "./lib/easterEggs";
@@ -84,12 +89,15 @@ function preloadPalette() {
 const SINGLE_KEY_STORAGE_KEY = "prompt-atlas-single-key-shortcuts";
 const VALID_SLUG_SET = new Set<string>(dataset.items.map((item) => item.slug));
 
+const TOP_CREATOR_PREVIEW = orderedAuthors.slice(0, 3);
+
 type ThemeMode = "light" | "dark";
 
 interface UrlState {
   trigger: string;
   domain: string;
   sort: SortOrder;
+  author: string;
   slug: string | null;
   variant: number;
   urlVars: Record<string, string>;
@@ -115,12 +123,21 @@ function isValidDomain(value: string | null): value is string {
 
 function readUrlState(): UrlState {
   if (typeof window === "undefined") {
-    return { trigger: "all", domain: "all", sort: "newest", slug: null, variant: 0, urlVars: {} };
+    return {
+      trigger: "all",
+      domain: "all",
+      sort: "newest",
+      author: "all",
+      slug: null,
+      variant: 0,
+      urlVars: {},
+    };
   }
   const params = new URLSearchParams(window.location.search);
   const rawTrigger = params.get("trigger");
   const rawDomain = params.get("domain");
   const rawSort = params.get("sort");
+  const resolvedAuthor = resolveAuthorHandle(params.get("author"));
   const queryPrompt = params.get("prompt");
   const hashPrompt = window.location.hash.startsWith("#")
     ? new URLSearchParams(window.location.hash.slice(1)).get("prompt")
@@ -136,6 +153,7 @@ function readUrlState(): UrlState {
     trigger: isValidTrigger(rawTrigger) ? rawTrigger : "all",
     domain: isValidDomain(rawDomain) ? rawDomain : "all",
     sort: isSortOrder(rawSort) ? rawSort : "newest",
+    author: resolvedAuthor ?? "all",
     slug: validItem ? validItem.slug : null,
     variant,
     urlVars,
@@ -146,12 +164,14 @@ function buildUrl(state: {
   trigger: string;
   domain: string;
   sort: SortOrder;
+  author: string;
   slug: string | null;
 }): string {
   const params = new URLSearchParams();
   if (state.trigger !== "all") params.set("trigger", state.trigger);
   if (state.domain !== "all") params.set("domain", state.domain);
   if (state.sort !== "newest") params.set("sort", state.sort);
+  if (state.author !== "all") params.set("author", state.author);
   if (state.slug) params.set("prompt", state.slug);
   const query = params.toString();
   return query ? `${window.location.pathname}?${query}` : window.location.pathname;
@@ -202,6 +222,8 @@ export function App() {
   const [activeTrigger, setActiveTrigger] = useState<string>(initialUrl.trigger);
   const [activeDomain, setActiveDomain] = useState<string>(initialUrl.domain);
   const [activeSort, setActiveSort] = useState<SortOrder>(initialUrl.sort);
+  const [activeAuthor, setActiveAuthor] = useState<string>(initialUrl.author);
+  const [directoryOpen, setDirectoryOpen] = useState(false);
   const [activeSlug, setActiveSlug] = useState<string | null>(initialUrl.slug);
   const [readerInitialVariant, setReaderInitialVariant] = useState<number>(initialUrl.variant);
   const [readerInitialUrlVars, setReaderInitialUrlVars] = useState<Record<string, string>>(
@@ -232,16 +254,22 @@ export function App() {
   const lastLuckySlugRef = useRef<string | null>(null);
 
   const filteredItems = useMemo(() => {
-    const base = filterPrompts(dataset.items, activeTrigger, activeDomain);
+    const base = filterPrompts(dataset.items, activeTrigger, activeDomain, activeAuthor);
     const scoped = savedOnly ? base.filter((item) => savedSlugs.has(item.slug)) : base;
     return sortPrompts(scoped, activeSort, uiLang);
-  }, [activeTrigger, activeDomain, activeSort, uiLang, savedOnly, savedSlugs]);
+  }, [activeTrigger, activeDomain, activeAuthor, activeSort, uiLang, savedOnly, savedSlugs]);
 
   const sortedDomains = useMemo(() => getOrderedDomains(uiLang), [uiLang]);
+  const activeAuthorProfile =
+    activeAuthor !== "all" ? (authorByHandle.get(activeAuthor) ?? null) : null;
   const activeItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
   const isModalOpen = activeItem !== null || paletteOpen || shortcutHelpOpen;
   const hasActiveFilters =
-    activeTrigger !== "all" || activeDomain !== "all" || activeSort !== "newest" || savedOnly;
+    activeTrigger !== "all" ||
+    activeDomain !== "all" ||
+    activeSort !== "newest" ||
+    activeAuthor !== "all" ||
+    savedOnly;
 
   useEffect(() => {
     if (initialUrl.slug !== null) {
@@ -296,6 +324,7 @@ export function App() {
       setActiveTrigger(next.trigger);
       setActiveDomain(next.domain);
       setActiveSort(next.sort);
+      setActiveAuthor(next.author);
       setActiveSlug(next.slug);
       setReaderInitialVariant(next.variant);
       setReaderInitialUrlVars(next.urlVars);
@@ -578,31 +607,78 @@ export function App() {
     setOverdriveWithToast,
   ]);
 
-  function updateFilters(
-    nextTrigger: string,
-    nextDomain: string,
-    nextSort: SortOrder = activeSort,
-  ) {
-    setAnimateInitialCards(false);
-    setActiveTrigger(nextTrigger);
-    setActiveDomain(nextDomain);
-    setActiveSort(nextSort);
-    window.history.replaceState(
-      null,
-      "",
-      buildUrl({
-        trigger: nextTrigger,
-        domain: nextDomain,
-        sort: nextSort,
-        slug: activeSlug,
-      }),
-    );
-  }
+  const updateFilters = useCallback(
+    (
+      nextTrigger: string,
+      nextDomain: string,
+      nextSort: SortOrder = activeSort,
+      nextAuthor: string = activeAuthor,
+    ) => {
+      setAnimateInitialCards(false);
+      setActiveTrigger(nextTrigger);
+      setActiveDomain(nextDomain);
+      setActiveSort(nextSort);
+      setActiveAuthor(nextAuthor);
+      window.history.replaceState(
+        null,
+        "",
+        buildUrl({
+          trigger: nextTrigger,
+          domain: nextDomain,
+          sort: nextSort,
+          author: nextAuthor,
+          slug: activeSlug,
+        }),
+      );
+    },
+    [activeSort, activeAuthor, activeSlug],
+  );
 
   function handleResetFilters() {
     setSavedOnly(false);
-    updateFilters("all", "all", "newest");
+    setDirectoryOpen(false);
+    updateFilters("all", "all", "newest", "all");
   }
+
+  const handleSelectAuthor = useCallback(
+    (rawHandle: string) => {
+      const nextAuthor = rawHandle === "all" ? "all" : (resolveAuthorHandle(rawHandle) ?? "all");
+      setDirectoryOpen(false);
+      updateFilters(activeTrigger, activeDomain, activeSort, nextAuthor);
+      if (nextAuthor !== "all" && window.scrollY > 240) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      }
+    },
+    [activeTrigger, activeDomain, activeSort, updateFilters],
+  );
+
+  const handleSelectAuthorFromReader = useCallback(
+    (rawHandle: string) => {
+      const nextAuthor = resolveAuthorHandle(rawHandle) ?? "all";
+      setActiveSlug(null);
+      setReaderInitialVariant(0);
+      setReaderInitialUrlVars({});
+      setDirectoryOpen(false);
+      setAnimateInitialCards(false);
+      setActiveAuthor(nextAuthor);
+      window.history.pushState(
+        null,
+        "",
+        buildUrl({
+          trigger: activeTrigger,
+          domain: activeDomain,
+          sort: activeSort,
+          author: nextAuthor,
+          slug: null,
+        }),
+      );
+      if (window.scrollY > 180) {
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+    },
+    [activeTrigger, activeDomain, activeSort],
+  );
 
   function handleBrandClick() {
     if (overdrive) {
@@ -641,11 +717,12 @@ export function App() {
           trigger: activeTrigger,
           domain: activeDomain,
           sort: activeSort,
+          author: activeAuthor,
           slug,
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort, hideTriggerTooltip],
+    [activeTrigger, activeDomain, activeSort, activeAuthor, hideTriggerTooltip],
   );
 
   const handleCloseReader = useCallback(() => {
@@ -659,6 +736,7 @@ export function App() {
         trigger: activeTrigger,
         domain: activeDomain,
         sort: activeSort,
+        author: activeAuthor,
         slug: null,
       }),
     );
@@ -667,7 +745,7 @@ export function App() {
     if (target?.isConnected) {
       window.requestAnimationFrame(() => target.focus());
     }
-  }, [activeTrigger, activeDomain, activeSort]);
+  }, [activeTrigger, activeDomain, activeSort, activeAuthor]);
 
   const handleSelectFromReader = useCallback(
     (slug: string) => {
@@ -682,11 +760,12 @@ export function App() {
           trigger: activeTrigger,
           domain: activeDomain,
           sort: activeSort,
+          author: activeAuthor,
           slug,
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort],
+    [activeTrigger, activeDomain, activeSort, activeAuthor],
   );
 
   const handleSelectFromPalette = useCallback(
@@ -707,11 +786,12 @@ export function App() {
           trigger: activeTrigger,
           domain: activeDomain,
           sort: activeSort,
+          author: activeAuthor,
           slug,
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort],
+    [activeTrigger, activeDomain, activeSort, activeAuthor],
   );
 
   const handleToggleTheme = useCallback(() => {
@@ -763,6 +843,7 @@ export function App() {
             trigger: activeTrigger,
             domain: activeDomain,
             sort: activeSort,
+            author: activeAuthor,
             slug: pickedSlug,
           }),
         );
@@ -793,6 +874,7 @@ export function App() {
               trigger: activeTrigger,
               domain: activeDomain,
               sort: activeSort,
+              author: activeAuthor,
               slug: targetSlug,
             }),
           );
@@ -821,6 +903,7 @@ export function App() {
       activeTrigger,
       activeDomain,
       activeSort,
+      activeAuthor,
       uiLang,
       overdrive,
       setOverdriveWithToast,
@@ -861,6 +944,9 @@ export function App() {
     if (savedOnly) {
       parts.push(uiLang === "en" ? "Saved" : "已收藏");
     }
+    if (activeAuthor !== "all") {
+      parts.push(`@${activeAuthor}`);
+    }
     if (activeTrigger !== "all") {
       parts.push(formatTriggerLabel(activeTrigger, uiLang));
     }
@@ -868,7 +954,7 @@ export function App() {
       parts.push(formatDomainLabel(activeDomain, uiLang));
     }
     return parts.join(" / ");
-  }, [savedOnly, activeTrigger, activeDomain, uiLang]);
+  }, [savedOnly, activeAuthor, activeTrigger, activeDomain, uiLang]);
 
   return (
     <>
@@ -1053,30 +1139,81 @@ export function App() {
                   {uiLang === "en" ? "Reset" : "重置"}
                 </button>
 
-                {savedSlugs.size > 0 && (
+                <div className="filter-secondary-pills">
                   <button
                     type="button"
-                    className="saved-filter-btn tabular-nums"
-                    aria-pressed={savedOnly}
-                    data-active={savedOnly ? "true" : "false"}
-                    onClick={() => {
-                      setAnimateInitialCards(false);
-                      setSavedOnly((prev) => !prev);
-                    }}
+                    className="creators-filter-btn tabular-nums"
+                    aria-expanded={directoryOpen}
+                    aria-controls="author-directory-panel"
+                    data-active={activeAuthorProfile !== null || directoryOpen ? "true" : "false"}
+                    onClick={() => setDirectoryOpen((prev) => !prev)}
                   >
-                    <Bookmark
+                    {activeAuthorProfile ? (
+                      <>
+                        <AuthorAvatar
+                          src={activeAuthorProfile.avatar}
+                          name={activeAuthorProfile.name}
+                          handle={activeAuthorProfile.handle}
+                          size={18}
+                          eager={true}
+                        />
+                        <span className="creators-filter-handle">
+                          @{activeAuthorProfile.handle}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="creators-avatar-stack" aria-hidden="true">
+                          {TOP_CREATOR_PREVIEW.map((creator) => (
+                            <AuthorAvatar
+                              key={creator.handle}
+                              src={creator.avatar}
+                              name={creator.name}
+                              handle={creator.handle}
+                              size={18}
+                              eager={true}
+                              className="creators-stack-item"
+                            />
+                          ))}
+                        </span>
+                        <span>{uiLang === "en" ? "Creators" : "创作者"}</span>
+                        <span className="creators-filter-count">{orderedAuthors.length}</span>
+                      </>
+                    )}
+                    <ChevronDown
                       size={13}
-                      strokeWidth={2}
-                      fill={savedOnly ? "currentColor" : "none"}
+                      strokeWidth={1.9}
+                      className="creators-filter-chevron"
+                      data-open={directoryOpen ? "true" : "false"}
                       aria-hidden="true"
                     />
-                    <span>
-                      {uiLang === "en"
-                        ? `Saved · ${savedSlugs.size}`
-                        : `已收藏 · ${savedSlugs.size}`}
-                    </span>
                   </button>
-                )}
+
+                  {savedSlugs.size > 0 && (
+                    <button
+                      type="button"
+                      className="saved-filter-btn tabular-nums"
+                      aria-pressed={savedOnly}
+                      data-active={savedOnly ? "true" : "false"}
+                      onClick={() => {
+                        setAnimateInitialCards(false);
+                        setSavedOnly((prev) => !prev);
+                      }}
+                    >
+                      <Bookmark
+                        size={13}
+                        strokeWidth={2}
+                        fill={savedOnly ? "currentColor" : "none"}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {uiLang === "en"
+                          ? `Saved · ${savedSlugs.size}`
+                          : `已收藏 · ${savedSlugs.size}`}
+                      </span>
+                    </button>
+                  )}
+                </div>
 
                 <div className="domain-select-wrap">
                   <label htmlFor="domain-filter" className="sr-only">
@@ -1163,6 +1300,24 @@ export function App() {
               </div>
             </section>
 
+            <AuthorDirectory
+              open={directoryOpen}
+              authors={orderedAuthors}
+              activeAuthor={activeAuthor}
+              uiLang={uiLang}
+              onSelectAuthor={handleSelectAuthor}
+              onClose={() => setDirectoryOpen(false)}
+            />
+
+            {activeAuthorProfile && (
+              <AuthorSpotlight
+                author={activeAuthorProfile}
+                visibleCount={filteredItems.length}
+                uiLang={uiLang}
+                onClear={() => handleSelectAuthor("all")}
+              />
+            )}
+
             <section
               className="prompt-grid"
               aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
@@ -1178,6 +1333,7 @@ export function App() {
                     activeSort={activeSort}
                     isSaved={savedSlugs.has(item.slug)}
                     onToggleBookmark={handleToggleBookmark}
+                    onSelectAuthor={handleSelectAuthor}
                     onOpen={handleOpenPrompt}
                     onPreload={preloadReader}
                   />
@@ -1227,6 +1383,7 @@ export function App() {
             isSaved={activeItem ? savedSlugs.has(activeItem.slug) : false}
             escapeDisabled={paletteOpen || shortcutHelpOpen}
             onToggleBookmark={handleToggleBookmark}
+            onSelectAuthor={handleSelectAuthorFromReader}
             onClose={handleCloseReader}
             onSelectSlug={handleSelectFromReader}
           />

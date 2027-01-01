@@ -290,6 +290,25 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function loadAvatarImage(src: string | null): Promise<HTMLImageElement | null> {
+  if (!src || typeof Image === "undefined") return Promise.resolve(null);
+  return new Promise((resolveImage) => {
+    const img = new Image();
+    const timer = window.setTimeout(() => {
+      resolveImage(null);
+    }, 2500);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolveImage(img.naturalWidth > 0 ? img : null);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolveImage(null);
+    };
+    img.src = src;
+  });
+}
+
 function drawSubtleRainHeader(ctx: CanvasRenderingContext2D, width: number, isDark: boolean): void {
   const chars = "0123456789ABCDEFabcdef/+*#<>-:=.{}[]";
   const seeded = (i: number, s: number) => {
@@ -583,14 +602,40 @@ export async function exportSpecimenPng({
   ctx.lineWidth = 1;
   ctx.stroke();
 
+  const primarySource = item.sources[0] ?? null;
+  const avatarImage = await loadAvatarImage(primarySource?.authorAvatar ?? null);
+
   const footerY = plateY + plateTotalHeight + 24;
+  let footerTextX = textX;
+  if (avatarImage) {
+    const avatarSize = 22;
+    const avatarRadius = avatarSize / 2;
+    const cx = textX + avatarRadius;
+    const cy = footerY + 7;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, avatarRadius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(avatarImage, cx - avatarRadius, cy - avatarRadius, avatarSize, avatarSize);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, avatarRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = palette.hairlineStrong;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    footerTextX = textX + avatarSize + 8;
+  }
+
   ctx.font = `400 13px ${MONO_STACK}`;
   ctx.fillStyle = palette.textMuted;
-  const primaryAuthor = item.sources[0] ? `@${item.sources[0].authorHandle}` : null;
+  const primaryAuthor = primarySource ? `@${primarySource.authorHandle}` : null;
   const footerLeft = primaryAuthor
     ? `prompt-atlas-xi.vercel.app · ${primaryAuthor}`
     : "prompt-atlas-xi.vercel.app";
-  ctx.fillText(footerLeft, textX, footerY);
+  ctx.fillText(footerLeft, footerTextX, footerY);
 
   const footerRight = uiLang === "en" ? "Prompt Atlas" : "提示词图谱";
   const rightW = ctx.measureText(footerRight).width;
