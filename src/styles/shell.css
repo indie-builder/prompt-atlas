@@ -1112,6 +1112,8 @@
   white-space: nowrap;
   color: var(--accent-blue-text);
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hero-pet-slot {

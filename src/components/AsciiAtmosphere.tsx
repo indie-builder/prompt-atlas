@@ -38,7 +38,7 @@ interface LoopController {
 const CHARSET = "0123456789ABCDEFabcdef/+*#<>-:=.{}[]";
 const SPARK_CHARSET = "*+#/>01";
 const INTERACTIVE_BLOCK_SELECTOR =
-  'a, button, input, textarea, select, [role="button"], [role="dialog"], [role="listbox"], .prompt-card, .prompt-compact-row, .filter-bar, .floating-dock, .author-directory, .author-spotlight';
+  'a, button, input, textarea, select, [role="button"], [role="dialog"], [role="listbox"], .editorial-title, .prompt-card, .prompt-compact-row, .filter-bar, .floating-dock, .author-directory, .author-spotlight';
 const COL_SPACING = 22;
 const ROW_HEIGHT = 20;
 const TRAIL_LUT_SIZE = 16;
@@ -545,6 +545,12 @@ export function AsciiAtmosphere({
       }
     }
 
+    function handleSelectStart(event: Event) {
+      if (draggingCanvas) {
+        event.preventDefault();
+      }
+    }
+
     function handleReducedChange() {
       if (reducedMotionQuery.matches) {
         clearInteractions();
@@ -597,6 +603,7 @@ export function AsciiAtmosphere({
     window.addEventListener("pointerup", handlePointerUp, { passive: true });
     window.addEventListener("pointercancel", handlePointerUp, { passive: true });
     window.addEventListener("blur", clearInteractions);
+    document.addEventListener("selectstart", handleSelectStart);
     document.addEventListener("mouseleave", clearInteractions);
     document.addEventListener("visibilitychange", handleVisibility);
     reducedMotionQuery.addEventListener("change", handleReducedChange);
@@ -610,6 +617,7 @@ export function AsciiAtmosphere({
       window.removeEventListener("pointerup", handlePointerUp);
       window.removeEventListener("pointercancel", handlePointerUp);
       window.removeEventListener("blur", clearInteractions);
+      document.removeEventListener("selectstart", handleSelectStart);
       document.removeEventListener("mouseleave", clearInteractions);
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedMotionQuery.removeEventListener("change", handleReducedChange);
