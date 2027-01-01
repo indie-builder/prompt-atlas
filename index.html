@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -32,8 +32,8 @@
       property="og:description"
       content="面向软件开发的精选双语提示词图谱。Curated bilingual software engineering prompts with inline variables and direct share links."
     />
-    <meta property="og:locale" content="zh_CN" />
-    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
     <meta property="og:image" content="https://prompt-atlas-xi.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -44,7 +44,7 @@
       content="Curated bilingual prompts for building better software. Browse by moment, fill variables inline, and copy in one click."
     />
     <meta name="twitter:image" content="https://prompt-atlas-xi.vercel.app/og-image.png" />
-    <title>提示词图谱</title>
+    <title>Prompt Atlas</title>
     <script>
       (function () {
         var storedTheme = null;
@@ -68,7 +68,7 @@
         for (var i = 0; i < metas.length; i += 1) {
           metas[i].setAttribute('content', color);
         }
-        var lang = storedLang === 'en' ? 'en' : 'zh';
+        var lang = storedLang === 'zh' ? 'zh' : 'en';
         document.documentElement.dataset.lang = lang;
         document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
         document.title = lang === 'en' ? 'Prompt Atlas' : '提示词图谱';
