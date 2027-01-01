@@ -1,3 +1,4 @@
+import "../styles/palette.css";
 import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { searchPrompts } from "../lib/dataset";

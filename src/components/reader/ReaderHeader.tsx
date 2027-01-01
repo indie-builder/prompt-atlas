@@ -1,0 +1,222 @@
+import { X } from "lucide-react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import { Drawer } from "vaul";
+import {
+  formatDomainLabel,
+  formatPublishDate,
+  formatPublishDateTitle,
+  formatSectionLabel,
+  formatTriggerLabel,
+  getItemDescription,
+  getItemTitle,
+  type UiLang,
+} from "../../lib/labels";
+import type { PromptItem, PromptLanguage } from "../../types/prompt";
+
+interface ReaderHeaderProps {
+  item: PromptItem;
+  uiLang: UiLang;
+  originLang: PromptLanguage;
+  isDrawer: boolean;
+  closeButtonRef: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+}
+
+export function ReaderHeader({
+  item,
+  uiLang,
+  originLang,
+  isDrawer,
+  closeButtonRef,
+  onClose,
+}: ReaderHeaderProps) {
+  const [headerLangOverride, setHeaderLangOverride] = useState<PromptLanguage | null>(null);
+  const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
+  const [prevUiLang, setPrevUiLang] = useState(uiLang);
+  const headerOpenTimerRef = useRef<number | null>(null);
+  const headerCloseTimerRef = useRef<number | null>(null);
+
+  if (prevUiLang !== uiLang) {
+    setPrevUiLang(uiLang);
+    setHeaderLangOverride(null);
+    setHeaderHoverPeek(false);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (headerOpenTimerRef.current !== null) window.clearTimeout(headerOpenTimerRef.current);
+      if (headerCloseTimerRef.current !== null) window.clearTimeout(headerCloseTimerRef.current);
+    };
+  }, []);
+
+  const headerLang: PromptLanguage = headerLangOverride ?? uiLang;
+  const headerCounterpartLang: PromptLanguage = headerLang === "zh" ? "en" : "zh";
+  const displayTitle = getItemTitle(item, headerLang);
+  const displayDescription = getItemDescription(item, headerLang);
+  const counterpartTitle = getItemTitle(item, headerCounterpartLang);
+  const counterpartDescription = getItemDescription(item, headerCounterpartLang);
+
+  const triggerLabels = item.triggers.map((trigger) => formatTriggerLabel(trigger, headerLang));
+  const domainLabels = item.domains.map((domain) => formatDomainLabel(domain, headerLang));
+  const counterpartTriggerLabels = item.triggers.map((trigger) =>
+    formatTriggerLabel(trigger, headerCounterpartLang),
+  );
+  const counterpartDomainLabels = item.domains.map((domain) =>
+    formatDomainLabel(domain, headerCounterpartLang),
+  );
+  const publishDate = formatPublishDate(item.publishedAt);
+  const publishDateTitle = formatPublishDateTitle(item.publishedAt, headerLang);
+  const counterpartPublishDateTitle = formatPublishDateTitle(
+    item.publishedAt,
+    headerCounterpartLang,
+  );
+
+  const headerToggleLabel =
+    headerLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
+
+  function openHeaderPeek(delayMs: number) {
+    if (headerCloseTimerRef.current !== null) {
+      window.clearTimeout(headerCloseTimerRef.current);
+      headerCloseTimerRef.current = null;
+    }
+    if (headerOpenTimerRef.current !== null) {
+      window.clearTimeout(headerOpenTimerRef.current);
+      headerOpenTimerRef.current = null;
+    }
+    if (delayMs === 0) {
+      setHeaderHoverPeek(true);
+      return;
+    }
+    headerOpenTimerRef.current = window.setTimeout(() => {
+      setHeaderHoverPeek(true);
+      headerOpenTimerRef.current = null;
+    }, delayMs);
+  }
+
+  function closeHeaderPeekSoon() {
+    if (headerOpenTimerRef.current !== null) {
+      window.clearTimeout(headerOpenTimerRef.current);
+      headerOpenTimerRef.current = null;
+    }
+    if (headerCloseTimerRef.current !== null) {
+      window.clearTimeout(headerCloseTimerRef.current);
+    }
+    headerCloseTimerRef.current = window.setTimeout(() => {
+      setHeaderHoverPeek(false);
+      headerCloseTimerRef.current = null;
+    }, 130);
+  }
+
+  return (
+    <div className="reader-header">
+      <div
+        className="reader-header-copy"
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") openHeaderPeek(150);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") closeHeaderPeekSoon();
+        }}
+      >
+        {isDrawer ? (
+          <Drawer.Title className="reader-title">{displayTitle}</Drawer.Title>
+        ) : (
+          <h2 id="prompt-reader-title" className="reader-title">
+            {displayTitle}
+          </h2>
+        )}
+        {isDrawer ? (
+          <Drawer.Description className="reader-description">
+            {displayDescription}
+          </Drawer.Description>
+        ) : (
+          <p className="reader-description">{displayDescription}</p>
+        )}
+        <div className="reader-meta-row">
+          {publishDate && (
+            <time
+              className="reader-meta-date tabular-nums"
+              dateTime={item.publishedAt}
+              title={publishDateTitle}
+            >
+              {publishDate}
+            </time>
+          )}
+          {triggerLabels.length > 0 ? (
+            triggerLabels.map((label) => <span key={`t-${label}`}>{label}</span>)
+          ) : (
+            <span>{formatSectionLabel(item.section, headerLang)}</span>
+          )}
+          {domainLabels.map((label) => (
+            <span key={`d-${label}`}>{label}</span>
+          ))}
+          <button
+            type="button"
+            className="reader-lang-toggle"
+            aria-label={
+              headerLang === "zh"
+                ? originLang === "en"
+                  ? "显示标题与简介英文原文"
+                  : "切换标题与简介为英文"
+                : "查看标题与简介中文"
+            }
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") openHeaderPeek(0);
+            }}
+            onClick={() => {
+              setHeaderHoverPeek(false);
+              setHeaderLangOverride(headerLang === "zh" ? "en" : "zh");
+            }}
+          >
+            {headerToggleLabel}
+          </button>
+        </div>
+
+        {headerHoverPeek && (
+          <section
+            className="reader-header-popover"
+            aria-label={headerCounterpartLang === "en" ? "English meaning" : "中文释义"}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") openHeaderPeek(0);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") closeHeaderPeekSoon();
+            }}
+            data-vaul-no-drag=""
+          >
+            <div className="reader-popover-title">{counterpartTitle}</div>
+            <p className="reader-popover-desc">{counterpartDescription}</p>
+            <div className="reader-popover-meta">
+              {publishDate && (
+                <time
+                  className="reader-meta-date tabular-nums"
+                  dateTime={item.publishedAt}
+                  title={counterpartPublishDateTitle}
+                >
+                  {publishDate}
+                </time>
+              )}
+              {counterpartTriggerLabels.length > 0 ? (
+                counterpartTriggerLabels.map((label) => <span key={`ct-${label}`}>{label}</span>)
+              ) : (
+                <span>{formatSectionLabel(item.section, headerCounterpartLang)}</span>
+              )}
+              {counterpartDomainLabels.map((label) => (
+                <span key={`cd-${label}`}>{label}</span>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+      <button
+        ref={closeButtonRef}
+        type="button"
+        className="icon-button"
+        aria-label={uiLang === "en" ? "Close" : "关闭"}
+        onClick={onClose}
+      >
+        <X size={16} strokeWidth={2} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}

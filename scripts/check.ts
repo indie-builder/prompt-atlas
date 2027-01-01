@@ -19,9 +19,15 @@ const TRANSITION_ALL_REGEX = new RegExp("transition:\\s*" + "all\\b");
 const RAW_VH_REGEX = new RegExp("\\b\\d+" + "vh\\b");
 const GOOGLE_FONTS_REGEX = new RegExp("fonts\\.(googleapis|gstatic)\\.com");
 const LOCAL_FONT_URL_REGEX = new RegExp("url\\([\"']?(/fonts/[^\"')]+\\.woff2)[\"']?\\)", "g");
+const INLINE_SCRIPT_REGEX = new RegExp("<script>([\\s\\S]*?)</script>");
+const CSP_HASH_REGEX = new RegExp("'sha256-([A-Za-z0-9+/=]+)'");
 
 function isValidIsoTimestamp(value: string): boolean {
   return value.length >= 10 && !Number.isNaN(Date.parse(value));
+}
+
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function stripUrls(source: string): string {
@@ -32,6 +38,31 @@ async function scanFiles(pattern: string): Promise<string[]> {
   const glob = new Bun.Glob(pattern);
   const files = await Array.fromAsync(glob.scan(ROOT));
   return files.sort((a, b) => a.localeCompare(b));
+}
+
+function extractVercelCsp(vercelJson: unknown): string | null {
+  if (!isObjectRecord(vercelJson) || !Array.isArray(vercelJson.headers)) return null;
+  for (const rule of vercelJson.headers) {
+    if (!isObjectRecord(rule) || !Array.isArray(rule.headers)) continue;
+    for (const header of rule.headers) {
+      if (
+        isObjectRecord(header) &&
+        header.key === "Content-Security-Policy" &&
+        typeof header.value === "string"
+      ) {
+        return header.value;
+      }
+    }
+  }
+  return null;
+}
+
+function readPngDimensions(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes.length < 24) return null;
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (!sig.every((byte, idx) => bytes[idx] === byte)) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
 async function main(): Promise<void> {
@@ -115,6 +146,27 @@ async function main(): Promise<void> {
     failures.push("index.html still references external Google Fonts");
   }
 
+  const inlineMatch = indexHtml.match(INLINE_SCRIPT_REGEX);
+  const inlineBody = inlineMatch?.[1];
+  if (!inlineBody) {
+    failures.push("Missing inline boot script in index.html");
+  } else {
+    const expectedHash = new Bun.CryptoHasher("sha256").update(inlineBody).digest("base64");
+    const vercelConfig: unknown = JSON.parse(await Bun.file(resolve(ROOT, "vercel.json")).text());
+    const cspHeader = extractVercelCsp(vercelConfig);
+    if (!cspHeader) {
+      failures.push("Missing Content-Security-Policy header in vercel.json");
+    } else {
+      const hashMatch = cspHeader.match(CSP_HASH_REGEX);
+      const declaredHash = hashMatch?.[1];
+      if (declaredHash !== expectedHash) {
+        failures.push(
+          `CSP inline script SHA-256 mismatch: vercel.json has ${String(declaredHash)}, index.html computes ${expectedHash}`,
+        );
+      }
+    }
+  }
+
   const baseCss = await Bun.file(resolve(ROOT, "src/styles/base.css")).text();
   const fontUrls = Array.from(baseCss.matchAll(LOCAL_FONT_URL_REGEX), (match) => match[1]).filter(
     (entry): entry is string => typeof entry === "string" && entry.length > 0,
@@ -137,6 +189,31 @@ async function main(): Promise<void> {
     }),
   );
 
+  const ogFile = Bun.file(resolve(ROOT, "public/og-image.png"));
+  if (!(await ogFile.exists())) {
+    failures.push("Missing public/og-image.png");
+  } else {
+    const dims = readPngDimensions(await ogFile.bytes());
+    if (dims?.width !== 1200 || dims?.height !== 630) {
+      failures.push(
+        `public/og-image.png must be 1200x630 PNG (got ${dims ? `${dims.width}x${dims.height}` : "invalid"})`,
+      );
+    }
+  }
+
+  const sitemapFile = Bun.file(resolve(ROOT, "public/sitemap.xml"));
+  if (!(await sitemapFile.exists())) {
+    failures.push("Missing public/sitemap.xml");
+  } else {
+    const sitemapText = await sitemapFile.text();
+    parsed.items.forEach((item) => {
+      const expectedQuery = `?prompt=${encodeURIComponent(item.slug)}`;
+      if (!sitemapText.includes(expectedQuery)) {
+        failures.push(`public/sitemap.xml missing slug: ${item.slug}`);
+      }
+    });
+  }
+
   if (failures.length > 0) {
     failures.forEach((msg) => {
       console.error(`FAIL: ${msg}`);
@@ -145,7 +222,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `OK: ${parsed.counts.total} items (${parsed.counts.patterns} bilingual patterns), ${srcFiles.length} src files, ${scriptFiles.length} scripts, ${fontUrls.length} self-hosted font(s) verified.`,
+    `OK: ${parsed.counts.total} items (${parsed.counts.patterns} bilingual patterns), ${srcFiles.length} src files, ${scriptFiles.length} scripts, ${fontUrls.length} self-hosted font(s), strict CSP hash, og-image (1200x630), and sitemap.xml verified.`,
   );
 }
 

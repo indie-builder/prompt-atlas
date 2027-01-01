@@ -480,6 +480,41 @@ async function loadCuratedNotes(vaultDir: string): Promise<ParsedNote[]> {
   return sectionGroups.flat();
 }
 
+const SITE_ORIGIN = "https://prompt-atlas-xi.vercel.app";
+
+function escapeXml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+function buildSitemapXml(items: readonly PromptItem[]): string {
+  const latestDate =
+    items
+      .map((item) => item.publishedAt.slice(0, 10))
+      .filter((date) => date.length === 10)
+      .sort((a, b) => b.localeCompare(a))[0] ?? new Date().toISOString().slice(0, 10);
+
+  const rootEntry = `  <url>\n    <loc>${SITE_ORIGIN}/</loc>\n    <lastmod>${escapeXml(latestDate)}</lastmod>\n  </url>`;
+  const itemEntries = items.map((item) => {
+    const lastmod = item.publishedAt.slice(0, 10) || latestDate;
+    const loc = `${SITE_ORIGIN}/?prompt=${encodeURIComponent(item.slug)}`;
+    return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${escapeXml(lastmod)}</lastmod>\n  </url>`;
+  });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    rootEntry,
+    ...itemEntries,
+    "</urlset>",
+    "",
+  ].join("\n");
+}
+
 function assertPrivacyInvariant(serializedJson: string): void {
   const forbiddenPatterns: ReadonlyArray<{ name: string; pattern: RegExp }> = [
     { name: "macOS user home path", pattern: new RegExp("/Users/") },
@@ -644,8 +679,11 @@ async function main(): Promise<void> {
   assertPrivacyInvariant(serialized);
   await Bun.write(outputPath, serialized);
 
+  const sitemapPath = resolve(projectRoot, "public", "sitemap.xml");
+  await Bun.write(sitemapPath, buildSitemapXml(sortedItems));
+
   console.log(
-    `Compiled ${counts.total} public prompts (${counts.patterns} patterns, ${counts.concepts} concepts, ${counts.synthesis} synthesis, ${counts.entities} entities) -> src/data/prompts.json`,
+    `Compiled ${counts.total} public prompts (${counts.patterns} patterns, ${counts.concepts} concepts, ${counts.synthesis} synthesis, ${counts.entities} entities) -> src/data/prompts.json & public/sitemap.xml`,
   );
 }
 

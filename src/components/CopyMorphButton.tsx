@@ -1,5 +1,4 @@
 import { Check, Copy, Link2 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 interface CopyMorphButtonProps {
@@ -12,8 +11,6 @@ interface CopyMorphButtonProps {
   className?: string;
 }
 
-const MORPH_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
-
 export function CopyMorphButton({
   variant,
   icon,
@@ -25,7 +22,6 @@ export function CopyMorphButton({
 }: CopyMorphButtonProps) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     return () => {
@@ -58,16 +54,6 @@ export function CopyMorphButton({
 
   const combinedClass = className ? `${baseClass} ${className}` : baseClass;
 
-  const iconInitial = prefersReducedMotion
-    ? { opacity: 0 }
-    : { opacity: 0, scale: 0.65, filter: "blur(2px)" };
-  const iconAnimate = prefersReducedMotion
-    ? { opacity: 1 }
-    : { opacity: 1, scale: 1, filter: "blur(0px)" };
-  const iconExit = prefersReducedMotion
-    ? { opacity: 0 }
-    : { opacity: 0, scale: 0.65, filter: "blur(2px)" };
-
   return (
     <button
       type="button"
@@ -77,35 +63,16 @@ export function CopyMorphButton({
       data-copied={copied ? "true" : "false"}
     >
       <span className="morph-icon-slot" aria-hidden="true">
-        <AnimatePresence mode="popLayout" initial={false}>
-          {copied ? (
-            <motion.span
-              key="check"
-              className="morph-icon-slot morph-icon-check"
-              initial={iconInitial}
-              animate={iconAnimate}
-              exit={iconExit}
-              transition={{ duration: 0.16, ease: MORPH_EASE }}
-            >
-              <Check size={15} strokeWidth={2.2} />
-            </motion.span>
+        <span className="morph-icon-layer morph-icon-idle">
+          {icon === "copy" ? (
+            <Copy size={15} strokeWidth={1.9} />
           ) : (
-            <motion.span
-              key="idle"
-              className="morph-icon-slot"
-              initial={iconInitial}
-              animate={iconAnimate}
-              exit={iconExit}
-              transition={{ duration: 0.16, ease: MORPH_EASE }}
-            >
-              {icon === "copy" ? (
-                <Copy size={15} strokeWidth={1.9} />
-              ) : (
-                <Link2 size={15} strokeWidth={1.9} />
-              )}
-            </motion.span>
+            <Link2 size={15} strokeWidth={1.9} />
           )}
-        </AnimatePresence>
+        </span>
+        <span className="morph-icon-layer morph-icon-check">
+          <Check size={15} strokeWidth={2.2} />
+        </span>
       </span>
       {variant !== "icon" && (
         <span className="stacked-label">
