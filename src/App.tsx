@@ -1,5 +1,6 @@
-import { Moon, Search, Sun } from "lucide-react";
+import { Dices, Moon, Search, Sun } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
@@ -26,7 +27,17 @@ import {
   searchPrompts,
   sortPrompts,
 } from "./lib/dataset";
-import { formatCopyToastMessage, pickLuckySlug, type SlashCommandId } from "./lib/easterEggs";
+import {
+  EGG_PROGRESS_STORAGE_KEY,
+  formatCopyToastMessage,
+  loadDiscoveredEggs,
+  pickLuckySlug,
+  recordEggDiscovery,
+  SECRETS_CATALOG,
+  type SecretEggId,
+  type SlashCommandId,
+} from "./lib/easterEggs";
+import { HEARTS_STORAGE_KEY, loadHearts, saveHearts } from "./lib/hearts";
 import {
   DEFAULT_SORT,
   formatDomainLabel,
@@ -36,6 +47,16 @@ import {
   type SortOrder,
   type UiLang,
 } from "./lib/labels";
+import {
+  loadSoundEnabled,
+  playBoop,
+  playCopy,
+  playHeart,
+  playLucky,
+  playTick,
+  SOUND_STORAGE_KEY,
+  saveSoundEnabled,
+} from "./lib/sound";
 import {
   applyLangToDocument,
   applyThemeToDocument,
@@ -91,9 +112,23 @@ function loadShortcutHelp() {
   return shortcutHelpChunkPromise;
 }
 
+let colophonChunkPromise: Promise<{
+  default: typeof import("./components/ColophonDialog").ColophonDialog;
+}> | null = null;
+
+function loadColophonDialog() {
+  if (!colophonChunkPromise) {
+    colophonChunkPromise = import("./components/ColophonDialog").then((mod) => ({
+      default: mod.ColophonDialog,
+    }));
+  }
+  return colophonChunkPromise;
+}
+
 const LazyPromptReader = lazy(loadPromptReader);
 const LazyCommandPalette = lazy(loadCommandPalette);
 const LazyShortcutHelpDialog = lazy(loadShortcutHelp);
+const LazyColophonDialog = lazy(loadColophonDialog);
 
 function preloadReader() {
   void loadPromptReader();
@@ -104,7 +139,23 @@ function preloadPalette() {
   void loadCommandPalette();
 }
 
+function preloadColophon() {
+  void loadColophonDialog();
+}
+
 const VALID_SLUG_SET = new Set<string>(dataset.items.map((item) => item.slug));
+const PATTERN_SLUGS = dataset.items
+  .filter((item) => item.section === "patterns")
+  .map((item) => item.slug);
+const LUCKY_POOL_SLUGS =
+  PATTERN_SLUGS.length > 0 ? PATTERN_SLUGS : dataset.items.map((item) => item.slug);
+const LUCKY_FORTUNES_EN: readonly string[] = [
+  "Lucky draw",
+  "Today's spark",
+  "Serendipity",
+  "Fresh roll",
+];
+const LUCKY_FORTUNES_ZH: readonly string[] = ["盲盒灵感", "手气不错", "随机精选", "今日抽签"];
 const TOP_CREATOR_PREVIEW = orderedAuthors.slice(0, 3);
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -134,10 +185,17 @@ export function App() {
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  const [colophonOpen, setColophonOpen] = useState(false);
   const [singleKeyEnabled, setSingleKeyEnabled] = useState<boolean>(() =>
     readInitialSingleKeyEnabled(),
   );
   const [savedSlugs, setSavedSlugs] = useState<Set<string>>(() => loadBookmarks(VALID_SLUG_SET));
+  const [heartedSlugs, setHeartedSlugs] = useState<Set<string>>(() => loadHearts(VALID_SLUG_SET));
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundEnabled());
+  const [discoveredEggs, setDiscoveredEggs] = useState<Set<SecretEggId>>(() =>
+    loadDiscoveredEggs(),
+  );
+  const [diceSpinning, setDiceSpinning] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
   const [scrolledPastFilters, setScrolledPastFilters] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
@@ -149,13 +207,18 @@ export function App() {
   const pageShellRef = useRef<HTMLDivElement | null>(null);
   const filterSentinelRef = useRef<HTMLDivElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
+  const themeToggleRef = useRef<HTMLButtonElement | null>(null);
   const savedSlugsRef = useRef<Set<string>>(savedSlugs);
+  const heartedSlugsRef = useRef<Set<string>>(heartedSlugs);
   const savedOnlyRef = useRef<boolean>(savedOnly);
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
   const shortcutReturnFocusRef = useRef<HTMLElement | null>(null);
+  const colophonReturnFocusRef = useRef<HTMLElement | null>(null);
   const brandClickTimesRef = useRef<number[]>([]);
   const lastLuckySlugRef = useRef<string | null>(null);
+  const luckyCountRef = useRef<number>(0);
+  const diceTimerRef = useRef<number | null>(null);
 
   const scopedBaseItems = useMemo(() => {
     const searched =
@@ -213,7 +276,7 @@ export function App() {
     () => (activeSlug ? filteredItems.findIndex((entry) => entry.slug === activeSlug) : -1),
     [filteredItems, activeSlug],
   );
-  const isModalOpen = activeItem !== null || paletteOpen || shortcutHelpOpen;
+  const isModalOpen = activeItem !== null || paletteOpen || shortcutHelpOpen || colophonOpen;
   const hasActiveFilters =
     activeTrigger !== "all" ||
     activeDomain !== "all" ||
@@ -255,8 +318,18 @@ export function App() {
   }, [savedSlugs]);
 
   useEffect(() => {
+    heartedSlugsRef.current = heartedSlugs;
+  }, [heartedSlugs]);
+
+  useEffect(() => {
     savedOnlyRef.current = savedOnly;
   }, [savedOnly]);
+
+  useEffect(() => {
+    return () => {
+      if (diceTimerRef.current !== null) window.clearTimeout(diceTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const sentinel = filterSentinelRef.current;
@@ -295,6 +368,17 @@ export function App() {
       }
       if (event.key === VIEW_MODE_STORAGE_KEY || event.key === null) {
         setViewMode(readStoredViewMode());
+      }
+      if (event.key === HEARTS_STORAGE_KEY || event.key === null) {
+        const nextHearts = loadHearts(VALID_SLUG_SET);
+        heartedSlugsRef.current = nextHearts;
+        setHeartedSlugs(nextHearts);
+      }
+      if (event.key === SOUND_STORAGE_KEY || event.key === null) {
+        setSoundEnabled(loadSoundEnabled());
+      }
+      if (event.key === EGG_PROGRESS_STORAGE_KEY || event.key === null) {
+        setDiscoveredEggs(loadDiscoveredEggs());
       }
     }
     window.addEventListener("storage", handleStorage);
@@ -356,6 +440,78 @@ export function App() {
     }
   }, []);
 
+  const unlockEgg = useCallback(
+    (id: SecretEggId) => {
+      const result = recordEggDiscovery(id);
+      if (!result.newlyDiscovered) return;
+      setDiscoveredEggs(result.discovered);
+      if (result.discovered.size === SECRETS_CATALOG.length) {
+        toast.success(
+          uiLang === "en"
+            ? "All 6/6 secrets discovered! Open Colophon to inspect."
+            : "全部 6/6 站点彩蛋已集齐！可打开底部策展手记查看。",
+          { id: "secrets-complete", duration: 3600 },
+        );
+      }
+    },
+    [uiLang],
+  );
+
+  const openColophon = useCallback((returnFocusEl: HTMLElement | null) => {
+    preloadColophon();
+    colophonReturnFocusRef.current = returnFocusEl;
+    setColophonOpen(true);
+  }, []);
+
+  const closeColophon = useCallback(() => {
+    setColophonOpen(false);
+    const target = colophonReturnFocusRef.current;
+    colophonReturnFocusRef.current = null;
+    if (target?.isConnected) {
+      window.requestAnimationFrame(() => target.focus());
+    }
+  }, []);
+
+  const handleToggleSound = useCallback(
+    (next: boolean) => {
+      saveSoundEnabled(next);
+      setSoundEnabled(next);
+      if (next) {
+        playTick(true);
+        unlockEgg("sound-synth");
+      }
+    },
+    [unlockEgg],
+  );
+
+  const handleToggleHeart = useCallback(
+    (slug: string) => {
+      if (!VALID_SLUG_SET.has(slug)) return;
+      const wasHearted = heartedSlugsRef.current.has(slug);
+      const next = new Set(heartedSlugsRef.current);
+      if (wasHearted) {
+        next.delete(slug);
+      } else {
+        next.add(slug);
+      }
+      heartedSlugsRef.current = next;
+      setHeartedSlugs(next);
+      saveHearts(next);
+      if (!wasHearted) {
+        playHeart();
+        unlockEgg("heart-spark");
+      } else {
+        playTick();
+      }
+    },
+    [unlockEgg],
+  );
+
+  const handleWalkerBoop = useCallback(() => {
+    playBoop();
+    unlockEgg("walker-boop");
+  }, [unlockEgg]);
+
   const handleToggleSingleKey = useCallback((next: boolean) => {
     setSingleKeyEnabled(next);
     try {
@@ -392,6 +548,7 @@ export function App() {
       savedSlugsRef.current = next;
       setSavedSlugs(next);
       saveBookmarks(next);
+      playTick();
       const exitedSavedOnly = wasViewingSavedOnly && next.size === 0;
       if (exitedSavedOnly) {
         savedOnlyRef.current = false;
@@ -418,6 +575,9 @@ export function App() {
   const setOverdriveWithToast = useCallback(
     (next: boolean) => {
       setOverdrive(next);
+      if (next) {
+        unlockEgg("matrix-rain");
+      }
       toast(
         next
           ? uiLang === "en"
@@ -429,7 +589,7 @@ export function App() {
         { id: "easter-matrix" },
       );
     },
-    [uiLang],
+    [uiLang, unlockEgg],
   );
 
   useEffect(() => {
@@ -444,6 +604,9 @@ export function App() {
         event.preventDefault();
         if (shortcutHelpOpen) {
           setShortcutHelpOpen(false);
+        }
+        if (colophonOpen) {
+          setColophonOpen(false);
         }
         if (paletteOpen) {
           closePalette();
@@ -537,6 +700,7 @@ export function App() {
           )
           .then((ok) => {
             if (ok) {
+              playCopy();
               const baseMsg = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
               toast.success(formatCopyToastMessage(focusedItem.slug, baseMsg, uiLang), {
                 id: "copy-prompt",
@@ -555,6 +719,7 @@ export function App() {
     isModalOpen,
     paletteOpen,
     shortcutHelpOpen,
+    colophonOpen,
     singleKeyEnabled,
     overdrive,
     uiLang,
@@ -598,6 +763,7 @@ export function App() {
   );
 
   const handleResetFilters = useCallback(() => {
+    playTick();
     setSavedOnly(false);
     setDirectoryOpen(false);
     updateFilters("all", "all", DEFAULT_SORT, "all", "", viewMode);
@@ -605,6 +771,7 @@ export function App() {
 
   const handleChangeViewMode = useCallback(
     (nextView: ViewMode) => {
+      playTick();
       updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, nextView);
       try {
         window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextView);
@@ -692,6 +859,18 @@ export function App() {
 
   const handleSelectTriggerFromDock = useCallback(
     (nextTrigger: string) => {
+      playTick();
+      updateFilters(nextTrigger, activeDomain);
+      window.requestAnimationFrame(scrollToResults);
+    },
+    [activeDomain, updateFilters, scrollToResults],
+  );
+
+  const handleSelectTriggerFromColophon = useCallback(
+    (nextTrigger: string) => {
+      playTick();
+      setColophonOpen(false);
+      colophonReturnFocusRef.current = null;
       updateFilters(nextTrigger, activeDomain);
       window.requestAnimationFrame(scrollToResults);
     },
@@ -700,6 +879,7 @@ export function App() {
 
   const handleSelectAuthorFromDock = useCallback(
     (rawHandle: string) => {
+      playTick();
       const nextAuthor = rawHandle === "all" ? "all" : (resolveAuthorHandle(rawHandle) ?? "all");
       setDirectoryOpen(false);
       updateFilters(activeTrigger, activeDomain, activeSort, nextAuthor, activeQuery, viewMode);
@@ -877,21 +1057,61 @@ export function App() {
     [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
   );
 
-  const handleToggleTheme = useCallback(() => {
-    const next: ThemeMode = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    applyThemeToDocument(next);
-    try {
-      window.localStorage.setItem("prompt-atlas-theme", next);
-    } catch {
-      return;
-    }
-  }, [theme]);
+  const handleToggleTheme = useCallback(
+    (origin?: { x: number; y: number }) => {
+      const next: ThemeMode = theme === "dark" ? "light" : "dark";
+      const commitTheme = () => {
+        setTheme(next);
+        applyThemeToDocument(next);
+      };
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduced && typeof document.startViewTransition === "function") {
+        const rect = themeToggleRef.current?.getBoundingClientRect();
+        const x = origin?.x ?? (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+        const y = origin?.y ?? (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+        const endRadius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y),
+        );
+        const transition = document.startViewTransition(() => {
+          flushSync(commitTheme);
+        });
+        void transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 420,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                pseudoElement: "::view-transition-new(root)",
+              },
+            );
+          })
+          .catch(() => {});
+      } else {
+        commitTheme();
+      }
+      playTick();
+      unlockEgg("theme-wave");
+      try {
+        window.localStorage.setItem("prompt-atlas-theme", next);
+      } catch {
+        return;
+      }
+    },
+    [theme, unlockEgg],
+  );
 
   const handleToggleLang = useCallback(() => {
     const next: UiLang = uiLang === "zh" ? "en" : "zh";
     setUiLang(next);
     applyLangToDocument(next);
+    playTick();
     try {
       window.localStorage.setItem("prompt-atlas-lang", next);
     } catch {
@@ -899,43 +1119,74 @@ export function App() {
     }
   }, [uiLang]);
 
+  const handleLuckyDraw = useCallback(
+    (returnFocusEl?: HTMLElement | null) => {
+      if (diceTimerRef.current !== null) window.clearTimeout(diceTimerRef.current);
+      setDiceSpinning(false);
+      window.requestAnimationFrame(() => {
+        setDiceSpinning(true);
+        diceTimerRef.current = window.setTimeout(() => {
+          setDiceSpinning(false);
+          diceTimerRef.current = null;
+        }, 340);
+      });
+      const pickedSlug = pickLuckySlug(LUCKY_POOL_SLUGS, lastLuckySlugRef.current);
+      if (!pickedSlug) return;
+      const pickedItem = promptBySlug.get(pickedSlug);
+      if (!pickedItem) return;
+      lastLuckySlugRef.current = pickedSlug;
+      playLucky();
+      unlockEgg("lucky-draw");
+      preloadReader();
+      setReaderActivated(true);
+      setReaderNavDirection(null);
+      setReaderInitialVariant(0);
+      setReaderInitialUrlVars({});
+      if (returnFocusEl !== undefined) {
+        readerReturnFocusRef.current = returnFocusEl;
+      }
+      setActiveSlug(pickedSlug);
+      window.history.pushState(
+        null,
+        "",
+        buildUrl({
+          trigger: activeTrigger,
+          domain: activeDomain,
+          sort: activeSort,
+          author: activeAuthor,
+          query: activeQuery,
+          view: viewMode,
+          slug: pickedSlug,
+        }),
+      );
+      const title = getItemTitle(pickedItem, uiLang);
+      const idx = luckyCountRef.current;
+      luckyCountRef.current += 1;
+      const prefix =
+        uiLang === "en"
+          ? LUCKY_FORTUNES_EN[idx % LUCKY_FORTUNES_EN.length]
+          : LUCKY_FORTUNES_ZH[idx % LUCKY_FORTUNES_ZH.length];
+      toast(`${prefix} · ${title}`, { id: "easter-lucky" });
+    },
+    [
+      activeTrigger,
+      activeDomain,
+      activeSort,
+      activeAuthor,
+      activeQuery,
+      viewMode,
+      uiLang,
+      unlockEgg,
+    ],
+  );
+
   const handleSlashCommand = useCallback(
     (commandId: SlashCommandId) => {
       setPaletteOpen(false);
       if (commandId === "lucky") {
-        const pickedSlug = pickLuckySlug(
-          dataset.items.map((entry) => entry.slug),
-          lastLuckySlugRef.current,
-        );
-        if (!pickedSlug) return;
-        const pickedItem = promptBySlug.get(pickedSlug);
-        if (!pickedItem) return;
-        lastLuckySlugRef.current = pickedSlug;
-        preloadReader();
-        setReaderActivated(true);
-        setReaderNavDirection(null);
-        setReaderInitialVariant(0);
-        setReaderInitialUrlVars({});
-        readerReturnFocusRef.current = paletteReturnFocusRef.current;
+        const returnFocus = paletteReturnFocusRef.current;
         paletteReturnFocusRef.current = null;
-        setActiveSlug(pickedSlug);
-        window.history.pushState(
-          null,
-          "",
-          buildUrl({
-            trigger: activeTrigger,
-            domain: activeDomain,
-            sort: activeSort,
-            author: activeAuthor,
-            query: activeQuery,
-            view: viewMode,
-            slug: pickedSlug,
-          }),
-        );
-        const title = getItemTitle(pickedItem, uiLang);
-        toast(uiLang === "en" ? `Lucky draw: ${title}` : `今日灵感抽签：${title}`, {
-          id: "easter-lucky",
-        });
+        handleLuckyDraw(returnFocus);
         return;
       }
       if (commandId === "matrix") {
@@ -954,6 +1205,21 @@ export function App() {
               ? "Pixel walker went back backstage"
               : "方块小人已躲回幕后",
           { id: "easter-walker" },
+        );
+        return;
+      }
+      if (commandId === "sound") {
+        const next = !soundEnabled;
+        handleToggleSound(next);
+        toast(
+          next
+            ? uiLang === "en"
+              ? "Tactile micro-sound enabled"
+              : "已开启机械微音效"
+            : uiLang === "en"
+              ? "Tactile micro-sound muted"
+              : "已静音机械微音效",
+          { id: "easter-sound" },
         );
         return;
       }
@@ -1012,6 +1278,9 @@ export function App() {
       uiLang,
       overdrive,
       walkerPatrol,
+      soundEnabled,
+      handleLuckyDraw,
+      handleToggleSound,
       setOverdriveWithToast,
       handleToggleTheme,
       handleToggleLang,
@@ -1093,6 +1362,19 @@ export function App() {
 
                 <button
                   type="button"
+                  className="lucky-draw-btn"
+                  data-spinning={diceSpinning ? "true" : "false"}
+                  aria-label={uiLang === "en" ? "Lucky prompt draw" : "随机抽一条精选提示词"}
+                  title={uiLang === "en" ? "Lucky prompt draw" : "盲盒手气：随机抽一条"}
+                  onPointerEnter={preloadReader}
+                  onFocus={preloadReader}
+                  onClick={(event) => handleLuckyDraw(event.currentTarget)}
+                >
+                  <Dices size={17} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
                   className="lang-toggle"
                   aria-label={uiLang === "zh" ? "Switch interface to English" : "切换界面为中文"}
                   aria-pressed={uiLang === "en"}
@@ -1110,6 +1392,7 @@ export function App() {
                 </button>
 
                 <button
+                  ref={themeToggleRef}
                   type="button"
                   className="theme-toggle-btn"
                   aria-label={
@@ -1121,7 +1404,15 @@ export function App() {
                         ? "切换到浅色模式"
                         : "切换到深色模式"
                   }
-                  onClick={handleToggleTheme}
+                  onClick={(event) => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const isPointer = event.clientX !== 0 || event.clientY !== 0;
+                    handleToggleTheme(
+                      isPointer
+                        ? { x: event.clientX, y: event.clientY }
+                        : { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+                    );
+                  }}
                 >
                   {theme === "dark" ? (
                     <Sun size={18} strokeWidth={1.6} aria-hidden="true" />
@@ -1136,7 +1427,7 @@ export function App() {
           <main className="main-content">
             <div className="container">
               <section className="editorial-header">
-                <h1 className="editorial-title">
+                <h1 className="editorial-title" onDoubleClick={() => handleLuckyDraw()}>
                   {uiLang === "en"
                     ? "Prompts for Building Better Software"
                     : "面向软件开发的精选提示词"}
@@ -1163,9 +1454,18 @@ export function App() {
                 savedCount={savedSlugs.size}
                 savedOnly={savedOnly}
                 hasActiveFilters={hasActiveFilters}
-                onSelectTrigger={(trigger) => updateFilters(trigger, activeDomain)}
-                onSelectDomain={(domain) => updateFilters(activeTrigger, domain, activeSort)}
-                onSelectSort={(sort) => updateFilters(activeTrigger, activeDomain, sort)}
+                onSelectTrigger={(trigger) => {
+                  playTick();
+                  updateFilters(trigger, activeDomain);
+                }}
+                onSelectDomain={(domain) => {
+                  playTick();
+                  updateFilters(activeTrigger, domain, activeSort);
+                }}
+                onSelectSort={(sort) => {
+                  playTick();
+                  updateFilters(activeTrigger, activeDomain, sort);
+                }}
                 onToggleDirectory={() => setDirectoryOpen((prev) => !prev)}
                 onClearAuthor={() => handleSelectAuthor("all")}
                 onOpenPalette={openPalette}
@@ -1219,7 +1519,9 @@ export function App() {
                           activeSort={activeSort}
                           hideMomentMeta={activeTrigger !== "all"}
                           isSaved={savedSlugs.has(item.slug)}
+                          isHearted={heartedSlugs.has(item.slug)}
                           onToggleBookmark={handleToggleBookmark}
+                          onToggleHeart={handleToggleHeart}
                           onSelectAuthor={handleSelectAuthor}
                           onOpen={handleOpenPrompt}
                           onPreload={preloadReader}
@@ -1236,7 +1538,9 @@ export function App() {
                           activeSort={activeSort}
                           hideMomentMeta={activeTrigger !== "all"}
                           isSaved={savedSlugs.has(item.slug)}
+                          isHearted={heartedSlugs.has(item.slug)}
                           onToggleBookmark={handleToggleBookmark}
+                          onToggleHeart={handleToggleHeart}
                           onSelectAuthor={handleSelectAuthor}
                           onOpen={handleOpenPrompt}
                           onPreload={preloadReader}
@@ -1263,6 +1567,20 @@ export function App() {
                   )}
                 </section>
               </div>
+
+              <footer className="colophon-bar">
+                <button
+                  type="button"
+                  className="colophon-trigger tabular-nums"
+                  onPointerEnter={preloadColophon}
+                  onFocus={preloadColophon}
+                  onClick={(event) => openColophon(event.currentTarget)}
+                >
+                  {uiLang === "en"
+                    ? `${dataset.counts.total} bilingual prompts · ${orderedAuthors.length} creators · Colophon · ${discoveredEggs.size}/${SECRETS_CATALOG.length}`
+                    : `${dataset.counts.total} 条精选 · ${orderedAuthors.length} 位创作者 · 策展手记 · ${discoveredEggs.size}/${SECRETS_CATALOG.length}`}
+                </button>
+              </footer>
             </div>
           </main>
 
@@ -1271,6 +1589,8 @@ export function App() {
             patrolActive={walkerPatrol || overdrive}
             paused={isModalOpen}
             dockVisible={scrolledPastFilters && !isModalOpen}
+            onWalkerBoop={handleWalkerBoop}
+            onLuckyDraw={() => handleLuckyDraw()}
           />
         </div>
       </div>
@@ -1301,7 +1621,7 @@ export function App() {
             initialVariant={readerInitialVariant}
             initialUrlVars={readerInitialUrlVars}
             isSaved={activeItem ? savedSlugs.has(activeItem.slug) : false}
-            escapeDisabled={paletteOpen || shortcutHelpOpen}
+            escapeDisabled={paletteOpen || shortcutHelpOpen || colophonOpen}
             currentIndex={activeItemIndex}
             totalCount={filteredItems.length}
             navDirection={readerNavDirection}
@@ -1337,6 +1657,20 @@ export function App() {
             singleKeyEnabled={singleKeyEnabled}
             onToggleSingleKey={handleToggleSingleKey}
             onClose={closeShortcutHelp}
+          />
+        </Suspense>
+      )}
+
+      {colophonOpen && (
+        <Suspense fallback={null}>
+          <LazyColophonDialog
+            open={colophonOpen}
+            uiLang={uiLang}
+            discoveredEggs={discoveredEggs}
+            soundEnabled={soundEnabled}
+            onToggleSound={handleToggleSound}
+            onSelectTrigger={handleSelectTriggerFromColophon}
+            onClose={closeColophon}
           />
         </Suspense>
       )}

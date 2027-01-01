@@ -21,6 +21,7 @@ import {
   substituteTemplate,
   type UiLang,
 } from "../lib/labels";
+import { playCopy } from "../lib/sound";
 import {
   clearSessionVariables,
   resolveInitialVariables,
@@ -216,6 +217,7 @@ function PromptReaderSession({
     const payload = substituteTemplate(block.content, variableValues);
     const ok = await copyText(payload);
     if (ok) {
+      playCopy();
       const baseMessage =
         uiLang === "en"
           ? block.language === "en"
@@ -241,6 +243,7 @@ function PromptReaderSession({
     }
     const ok = await copyText(item.bodyMarkdown);
     if (ok) {
+      playCopy();
       const baseMessage = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
       toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
         id: "copy-prompt",

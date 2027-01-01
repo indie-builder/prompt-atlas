@@ -19,6 +19,7 @@ import {
   splitTemplateSegments,
   type UiLang,
 } from "../lib/labels";
+import { playCopy } from "../lib/sound";
 import type { PromptIndexItem, PromptLanguage } from "../types/prompt";
 import { AuthorAvatar } from "./AuthorAvatar";
 import { CopyMorphButton } from "./CopyMorphButton";
@@ -32,7 +33,9 @@ interface PromptCardProps {
   activeSort: SortOrder;
   hideMomentMeta: boolean;
   isSaved: boolean;
+  isHearted: boolean;
   onToggleBookmark: (slug: string) => void;
+  onToggleHeart: (slug: string) => void;
   onSelectAuthor: (handle: string) => void;
   onOpen: (slug: string, triggerEl: HTMLElement | null) => void;
   onPreload: () => void;
@@ -48,7 +51,9 @@ export const PromptCard = memo(function PromptCard({
   activeSort,
   hideMomentMeta,
   isSaved,
+  isHearted,
   onToggleBookmark,
+  onToggleHeart,
   onSelectAuthor,
   onOpen,
   onPreload,
@@ -56,9 +61,11 @@ export const PromptCard = memo(function PromptCard({
   const [overrideLang, setOverrideLang] = useState<PromptLanguage | null>(null);
   const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
   const [previewHoverPeek, setPreviewHoverPeek] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
   const [prevUiLang, setPrevUiLang] = useState(uiLang);
   const headerTimerRef = useRef<number | null>(null);
   const previewTimerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
   const openTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   if (prevUiLang !== uiLang) {
@@ -72,6 +79,7 @@ export const PromptCard = memo(function PromptCard({
     return () => {
       if (headerTimerRef.current !== null) window.clearTimeout(headerTimerRef.current);
       if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
     };
   }, []);
 
@@ -114,8 +122,9 @@ export const PromptCard = memo(function PromptCard({
   const publishDate = formatPublishDate(item.publishedAt);
   const publishDateTitle = formatPublishDateTitle(item.publishedAt, effectiveLang);
   const popularity = useMemo(() => getPrimaryPopularity(item), [item]);
+  const displayLikes = (popularity?.likes ?? 0) + (isHearted ? 1 : 0);
   const popularityTitle = popularity
-    ? formatPopularityTitle(popularity.likes, popularity.bookmarks, effectiveLang)
+    ? formatPopularityTitle(displayLikes, popularity.bookmarks, effectiveLang)
     : "";
   const staggerBucket = Math.min(index, 5);
 
@@ -163,6 +172,7 @@ export const PromptCard = memo(function PromptCard({
     if (!activeBlock) return false;
     const ok = await copyText(activeBlock.content);
     if (ok) {
+      playCopy();
       const baseMessage =
         uiLang === "en"
           ? activeBlock.language === "en"
@@ -180,6 +190,19 @@ export const PromptCard = memo(function PromptCard({
       });
     }
     return ok;
+  }
+
+  function handleHeartClick(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    if (!isHearted) {
+      setBurstKey((prev) => prev + 1);
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = window.setTimeout(() => {
+        setBurstKey(0);
+        burstTimerRef.current = null;
+      }, 420);
+    }
+    onToggleHeart(item.slug);
   }
 
   const baseGuideExcerpt = getGuidePreviewExcerpt(item, effectiveLang);
@@ -381,12 +404,44 @@ export const PromptCard = memo(function PromptCard({
               }
               title={popularityTitle}
             >
-              <span className="sr-only">{popularityTitle}</span>
-              {popularity.likes > 0 && (
-                <span className="heat-metric" data-metric="likes" aria-hidden="true">
-                  <Heart size={12} strokeWidth={1.9} className="heat-icon" />
-                  <span>{formatCompactCount(popularity.likes)}</span>
-                </span>
+              {(popularity.likes > 0 || isHearted) && (
+                <button
+                  type="button"
+                  className="heat-metric heat-heart-btn"
+                  data-metric="likes"
+                  data-hearted={isHearted ? "true" : "false"}
+                  aria-pressed={isHearted}
+                  aria-label={
+                    uiLang === "en"
+                      ? isHearted
+                        ? `Remove resonance from ${displayTitle}`
+                        : `Resonate with ${displayTitle}`
+                      : isHearted
+                        ? `取消点赞共鸣「${displayTitle}」`
+                        : `点赞共鸣「${displayTitle}」`
+                  }
+                  onClick={handleHeartClick}
+                >
+                  <span className="heat-heart-icon-slot" aria-hidden="true">
+                    <Heart
+                      size={12}
+                      strokeWidth={1.9}
+                      fill={isHearted ? "currentColor" : "none"}
+                      className="heat-icon heat-heart-svg"
+                    />
+                    {burstKey > 0 && (
+                      <span key={burstKey} className="heart-burst">
+                        <i className="heart-spark" />
+                        <i className="heart-spark" />
+                        <i className="heart-spark" />
+                        <i className="heart-spark" />
+                        <i className="heart-spark" />
+                        <i className="heart-spark" />
+                      </span>
+                    )}
+                  </span>
+                  <span>{formatCompactCount(displayLikes)}</span>
+                </button>
               )}
               {popularity.bookmarks > 0 && (
                 <span className="heat-metric" data-metric="bookmarks" aria-hidden="true">

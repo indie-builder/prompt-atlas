@@ -1,7 +1,126 @@
 import type { UiLang } from "./labels";
 
 export type SlashCommandId =
-  "lucky" | "matrix" | "walker" | "poteto" | "theme" | "lang" | "shortcuts";
+  "lucky" | "matrix" | "walker" | "sound" | "poteto" | "theme" | "lang" | "shortcuts";
+
+export type SecretEggId =
+  "theme-wave" | "walker-boop" | "lucky-draw" | "heart-spark" | "matrix-rain" | "sound-synth";
+
+export const EGG_PROGRESS_STORAGE_KEY = "prompt-atlas-egg-progress";
+
+export interface SecretEggDef {
+  id: SecretEggId;
+  titleEn: string;
+  titleZh: string;
+  hintEn: string;
+  hintZh: string;
+}
+
+export const SECRETS_CATALOG: readonly SecretEggDef[] = [
+  {
+    id: "theme-wave",
+    titleEn: "Theme Ripple",
+    titleZh: "光影涟漪",
+    hintEn: "Switch between day and night.",
+    hintZh: "试着切换一次浅色与深色主题。",
+  },
+  {
+    id: "walker-boop",
+    titleEn: "Pixel Walker Boop",
+    titleZh: "像素小人互动",
+    hintEn: "Meet the pixel mascot at the bottom edge (or run /walker).",
+    hintZh: "滑到页面底部戳戳像素小人（或在 ⌘K 输入 /walker）。",
+  },
+  {
+    id: "lucky-draw",
+    titleEn: "Lucky Blind-Box",
+    titleZh: "盲盒灵感抽签",
+    hintEn: "Roll the dice, double-click the headline, or run /lucky.",
+    hintZh: "点击骰子、双击主标题，或输入 /lucky。",
+  },
+  {
+    id: "heart-spark",
+    titleEn: "Heart Resonance",
+    titleZh: "心动微火花",
+    hintEn: "Tap a ♡ on a prompt card to resonate.",
+    hintZh: "轻点任意提示词卡片上的 ♡ 留下共鸣。",
+  },
+  {
+    id: "matrix-rain",
+    titleEn: "Blue Rain Overdrive",
+    titleZh: "数字雨超频",
+    hintEn: "Tap >_ five times fast, or type /matrix in ⌘K.",
+    hintZh: "连点左上角 >_ 五次，或在 ⌘K 输入 /matrix。",
+  },
+  {
+    id: "sound-synth",
+    titleEn: "Mechanical Micro-Synth",
+    titleZh: "机械微音效",
+    hintEn: "Enable tactile Web Audio feedback via /sound or below.",
+    hintZh: "通过 /sound 或下方开关开启纯合成微音效。",
+  },
+];
+
+const VALID_SECRET_IDS = new Set<string>(SECRETS_CATALOG.map((entry) => entry.id));
+
+function isSecretEggId(value: unknown): value is SecretEggId {
+  return typeof value === "string" && VALID_SECRET_IDS.has(value);
+}
+
+export function loadDiscoveredEggs(): Set<SecretEggId> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(EGG_PROGRESS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    const next = new Set<SecretEggId>();
+    parsed.forEach((entry) => {
+      if (isSecretEggId(entry)) {
+        next.add(entry);
+      }
+    });
+    return next;
+  } catch {
+    return new Set();
+  }
+}
+
+export function recordEggDiscovery(id: SecretEggId): {
+  newlyDiscovered: boolean;
+  discovered: Set<SecretEggId>;
+} {
+  const current = loadDiscoveredEggs();
+  if (current.has(id)) {
+    return { newlyDiscovered: false, discovered: current };
+  }
+  const next = new Set<SecretEggId>(current);
+  next.add(id);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(EGG_PROGRESS_STORAGE_KEY, JSON.stringify([...next]));
+    } catch {
+      return { newlyDiscovered: true, discovered: next };
+    }
+  }
+  return { newlyDiscovered: true, discovered: next };
+}
+
+export interface WalkerQuip {
+  en: string;
+  zh: string;
+}
+
+export const WALKER_QUIPS: readonly WalkerQuip[] = [
+  { en: "Less prose, more proof.", zh: "少写空话，多拿实证。" },
+  { en: "Would you bet your life on this call?", zh: "这个方案你敢拿命担保吗？" },
+  { en: "Try ⌘K → /matrix", zh: "试试 ⌘K → /matrix" },
+  { en: "120 prompts & growing…", zh: "120 条精选持续进化中…" },
+  { en: "Press ? for shortcuts", zh: "按 ? 查看全部快捷键" },
+  { en: "Shift errors left into types.", zh: "把错误检查左移到类型与 CI。" },
+  { en: "Tap me 3× for a surprise.", zh: "快速连点我 3 次有惊喜。" },
+  { en: "Try /sound for micro-clicks.", zh: "输入 /sound 开启机械微音效。" },
+];
 
 export interface SlashCommandDef {
   id: SlashCommandId;
@@ -40,6 +159,15 @@ export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
     labelEn: "Pixel Walker",
     descZh: "召唤或收起底部巡逻的方块像素小人",
     descEn: "Summon or dismiss the patrolling pixel walker",
+  },
+  {
+    id: "sound",
+    command: "/sound",
+    aliases: ["/audio", "/sfx"],
+    labelZh: "机械微音效",
+    labelEn: "Tactile micro-sound",
+    descZh: "切换零资源 Web Audio 合成触感音效",
+    descEn: "Toggle synthesized Web Audio micro-feedback",
   },
   {
     id: "poteto",
@@ -120,7 +248,7 @@ export function printConsoleEasterEgg(totalCount: number): void {
     "%c >_ Prompt Atlas %c\n" +
       `Curated bilingual prompt library (${totalCount} prompts & guides)\n` +
       "Repo: https://github.com/indie-builder/prompt-atlas\n" +
-      "Hint: type / in ⌘K (try /lucky, /matrix, or /walker), or tap >_ 5x",
+      "Hint: type / in ⌘K (try /lucky, /matrix, /walker, or /sound), or tap >_ 5x",
     "background:#1e2024;color:#60a5fa;font-weight:700;padding:3px 8px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;",
     "color:#5a606c;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.7;",
   );
