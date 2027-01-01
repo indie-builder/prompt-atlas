@@ -206,7 +206,8 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
   const [overdrive, setOverdrive] = useState(false);
-  const [walkerPatrol, setWalkerPatrol] = useState(false);
+  const [heroPetActive, setHeroPetActive] = useState(false);
+  const [heroPetMounted, setHeroPetMounted] = useState(false);
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
 
   const pageShellRef = useRef<HTMLDivElement | null>(null);
@@ -228,6 +229,7 @@ export function App() {
   const diceBurstTimerRef = useRef<number | null>(null);
   const luckyOpenTimerRef = useRef<number | null>(null);
   const brandPulseTimerRef = useRef<number | null>(null);
+  const heroPetExitTimerRef = useRef<number | null>(null);
 
   const scopedBaseItems = useMemo(() => {
     const searched =
@@ -340,6 +342,7 @@ export function App() {
       if (diceBurstTimerRef.current !== null) window.clearTimeout(diceBurstTimerRef.current);
       if (luckyOpenTimerRef.current !== null) window.clearTimeout(luckyOpenTimerRef.current);
       if (brandPulseTimerRef.current !== null) window.clearTimeout(brandPulseTimerRef.current);
+      if (heroPetExitTimerRef.current !== null) window.clearTimeout(heroPetExitTimerRef.current);
     };
   }, []);
 
@@ -524,6 +527,38 @@ export function App() {
     unlockEgg("walker-boop");
   }, [unlockEgg]);
 
+  const summonHeroPet = useCallback(() => {
+    if (heroPetExitTimerRef.current !== null) {
+      window.clearTimeout(heroPetExitTimerRef.current);
+      heroPetExitTimerRef.current = null;
+    }
+    setHeroPetMounted(true);
+    setHeroPetActive(true);
+    playBoop();
+    unlockEgg("walker-boop");
+  }, [unlockEgg]);
+
+  const dismissHeroPet = useCallback(() => {
+    if (heroPetExitTimerRef.current !== null) {
+      window.clearTimeout(heroPetExitTimerRef.current);
+    }
+    setHeroPetActive(false);
+    playTick();
+    const exitDelayMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 140 : 210;
+    heroPetExitTimerRef.current = window.setTimeout(() => {
+      heroPetExitTimerRef.current = null;
+      setHeroPetMounted(false);
+    }, exitDelayMs);
+  }, []);
+
+  const toggleHeroPet = useCallback(() => {
+    if (heroPetActive) {
+      dismissHeroPet();
+    } else {
+      summonHeroPet();
+    }
+  }, [heroPetActive, dismissHeroPet, summonHeroPet]);
+
   const handleToggleSingleKey = useCallback((next: boolean) => {
     setSingleKeyEnabled(next);
     try {
@@ -562,8 +597,8 @@ export function App() {
       toast(
         next
           ? uiLang === "en"
-            ? "Wake up, Builder. Click >_ again to calm the rain"
-            : "Wake up, Builder. 再点一次 >_ 恢复平静"
+            ? "Wake up, Builder. Click Prompt Atlas or press Esc to calm the rain"
+            : "Wake up, Builder. 点击左上角标题或按 Esc 恢复平静"
           : uiLang === "en"
             ? "Rain calmed down"
             : "数字雨已恢复平静",
@@ -898,7 +933,7 @@ export function App() {
     glyph.style.transform = "translate3d(0, 0, 0)";
   }
 
-  function handleBrandClick() {
+  function handleEmblemClick() {
     if (brandPulseTimerRef.current !== null) window.clearTimeout(brandPulseTimerRef.current);
     setBrandPulsing(false);
     window.requestAnimationFrame(() => {
@@ -908,6 +943,10 @@ export function App() {
         brandPulseTimerRef.current = null;
       }, 210);
     });
+    toggleHeroPet();
+  }
+
+  function handleBrandTitleClick() {
     if (overdrive) {
       brandClickTimesRef.current = [];
       setOverdriveWithToast(false);
@@ -1228,16 +1267,20 @@ export function App() {
         return;
       }
       if (commandId === "walker") {
-        const next = !walkerPatrol;
-        setWalkerPatrol(next);
+        const next = !heroPetActive;
+        if (next) {
+          summonHeroPet();
+        } else {
+          dismissHeroPet();
+        }
         toast(
           next
             ? uiLang === "en"
-              ? "Pixel walker is out for a stroll"
-              : "方块小人已上线巡逻"
+              ? "Pixel pet is out for a run"
+              : "像素小宠已出来运动"
             : uiLang === "en"
-              ? "Pixel walker went back backstage"
-              : "方块小人已躲回幕后",
+              ? "Pixel pet went back inside"
+              : "像素小宠已收起",
           { id: "easter-walker" },
         );
         return;
@@ -1311,8 +1354,10 @@ export function App() {
       viewMode,
       uiLang,
       overdrive,
-      walkerPatrol,
+      heroPetActive,
       soundEnabled,
+      summonHeroPet,
+      dismissHeroPet,
       handleLuckyDraw,
       handleToggleSound,
       setOverdriveWithToast,
@@ -1354,40 +1399,65 @@ export function App() {
         >
           <header className="masthead">
             <div className="container masthead-inner">
-              <button
-                type="button"
-                className="brand-button"
-                onPointerMove={handleBrandPointerMove}
-                onPointerLeave={handleBrandPointerLeave}
-                onClick={handleBrandClick}
-              >
-                <span className="brand-emblem" aria-hidden="true">
-                  <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
-                    <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
-                    <g ref={emblemGlyphRef} className="brand-emblem-glyph">
-                      <path
-                        className="brand-chevron"
-                        data-pulsing={brandPulsing ? "true" : "false"}
-                        d="M11 11.5L15.5 16L11 20.5"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        className="brand-cursor-bar"
-                        d="M16.5 20.5H21.5"
-                        stroke="var(--accent-blue)"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                      />
-                    </g>
-                  </svg>
-                </span>
-                <span className="brand-title">
-                  {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
-                </span>
-              </button>
+              <div className="brand-group">
+                <button
+                  type="button"
+                  className="brand-emblem-btn"
+                  aria-pressed={heroPetActive}
+                  data-pet-active={heroPetActive ? "true" : "false"}
+                  aria-label={
+                    uiLang === "en"
+                      ? heroPetActive
+                        ? "Dismiss pixel pet"
+                        : "Summon pixel pet"
+                      : heroPetActive
+                        ? "收起像素小宠"
+                        : "召唤像素小宠"
+                  }
+                  title={
+                    uiLang === "en"
+                      ? heroPetActive
+                        ? "Dismiss pixel pet"
+                        : "Summon pixel pet"
+                      : heroPetActive
+                        ? "收起像素小宠"
+                        : "召唤像素小宠"
+                  }
+                  onPointerMove={handleBrandPointerMove}
+                  onPointerLeave={handleBrandPointerLeave}
+                  onClick={handleEmblemClick}
+                >
+                  <span className="brand-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+                      <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
+                      <g ref={emblemGlyphRef} className="brand-emblem-glyph">
+                        <path
+                          className="brand-chevron"
+                          data-pulsing={brandPulsing ? "true" : "false"}
+                          d="M11 11.5L15.5 16L11 20.5"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          className="brand-cursor-bar"
+                          d="M16.5 20.5H21.5"
+                          stroke="var(--accent-blue)"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    </svg>
+                  </span>
+                </button>
+
+                <button type="button" className="brand-title-btn" onClick={handleBrandTitleClick}>
+                  <span className="brand-title">
+                    {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
+                  </span>
+                </button>
+              </div>
 
               <div className="masthead-actions">
                 <button
@@ -1489,12 +1559,14 @@ export function App() {
                     lang={uiLang}
                   />
                 </h1>
-                <HeroPixelPet
-                  uiLang={uiLang}
-                  paused={isModalOpen}
-                  onWalkerBoop={handleWalkerBoop}
-                  onLuckyDraw={() => handleLuckyDraw()}
-                />
+                {heroPetMounted && (
+                  <HeroPixelPet
+                    uiLang={uiLang}
+                    paused={isModalOpen}
+                    exiting={!heroPetActive}
+                    onRequestDismiss={dismissHeroPet}
+                  />
+                )}
               </section>
 
               <FilterBar
@@ -1647,14 +1719,16 @@ export function App() {
             </div>
           </main>
 
-          <PixelWalkerStage
-            uiLang={uiLang}
-            patrolActive={walkerPatrol || overdrive}
-            paused={isModalOpen}
-            dockVisible={scrolledPastFilters && !isModalOpen}
-            onWalkerBoop={handleWalkerBoop}
-            onLuckyDraw={() => handleLuckyDraw()}
-          />
+          {!heroPetMounted && (
+            <PixelWalkerStage
+              uiLang={uiLang}
+              patrolActive={overdrive}
+              paused={isModalOpen}
+              dockVisible={scrolledPastFilters && !isModalOpen}
+              onWalkerBoop={handleWalkerBoop}
+              onLuckyDraw={() => handleLuckyDraw()}
+            />
+          )}
         </div>
       </div>
 
