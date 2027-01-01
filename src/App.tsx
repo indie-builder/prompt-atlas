@@ -1167,6 +1167,7 @@ export function App() {
                 onSelectDomain={(domain) => updateFilters(activeTrigger, domain, activeSort)}
                 onSelectSort={(sort) => updateFilters(activeTrigger, activeDomain, sort)}
                 onToggleDirectory={() => setDirectoryOpen((prev) => !prev)}
+                onClearAuthor={() => handleSelectAuthor("all")}
                 onOpenPalette={openPalette}
                 onClearQuery={() =>
                   updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, "")

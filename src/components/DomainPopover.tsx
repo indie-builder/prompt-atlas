@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatDomainLabel, type UiLang } from "../lib/labels";
 
@@ -66,26 +66,38 @@ export function DomainPopover({
 
   return (
     <div ref={containerRef} className="domain-popover-wrap">
-      <button
-        ref={triggerRef}
-        id="domain-filter"
-        type="button"
-        className="domain-trigger-btn"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls="domain-popover-listbox"
-        data-active={activeDomain !== "all" || open ? "true" : "false"}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span className="domain-trigger-label">{activeLabel}</span>
-        <ChevronDown
-          size={14}
-          strokeWidth={1.8}
-          className="domain-trigger-chevron"
-          data-open={open ? "true" : "false"}
-          aria-hidden="true"
-        />
-      </button>
+      <div className="filter-pill-group" data-has-clear={activeDomain !== "all" ? "true" : "false"}>
+        <button
+          ref={triggerRef}
+          id="domain-filter"
+          type="button"
+          className="domain-trigger-btn"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls="domain-popover-listbox"
+          data-active={activeDomain !== "all" || open ? "true" : "false"}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span className="domain-trigger-label">{activeLabel}</span>
+          <ChevronDown
+            size={14}
+            strokeWidth={1.8}
+            className="domain-trigger-chevron"
+            data-open={open ? "true" : "false"}
+            aria-hidden="true"
+          />
+        </button>
+        {activeDomain !== "all" && (
+          <button
+            type="button"
+            className="filter-pill-clear"
+            aria-label={uiLang === "en" ? "Clear domain filter" : "清除领域筛选"}
+            onClick={() => handlePick("all")}
+          >
+            <X size={13} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
       {open && (
         <div

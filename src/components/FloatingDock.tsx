@@ -232,93 +232,125 @@ export function FloatingDock({
         className="floating-dock"
         aria-label={uiLang === "en" ? "Quick filter dock" : "底部快捷筛选栏"}
       >
-        <button
-          ref={categoryTriggerRef}
-          type="button"
-          className="dock-segment dock-segment-category tabular-nums"
-          aria-haspopup="listbox"
-          aria-expanded={openPopover === "category"}
-          aria-controls="dock-category-popover"
-          aria-label={
-            uiLang === "en"
-              ? `Category: ${activeCategoryLabel} (${filteredCount})`
-              : `类别：${activeCategoryLabel}（${filteredCount}）`
-          }
-          data-active={activeTrigger !== "all" || openPopover === "category" ? "true" : "false"}
-          onClick={() => setOpenPopover((prev) => (prev === "category" ? null : "category"))}
+        <div
+          className="dock-segment-group"
+          data-has-clear={activeTrigger !== "all" ? "true" : "false"}
         >
-          <span className="dock-segment-label">{activeCategoryLabel}</span>
-          <span className="dock-segment-count">{filteredCount}</span>
-          <ChevronDown
-            size={13}
-            strokeWidth={1.9}
-            className="dock-chevron"
-            data-open={openPopover === "category" ? "true" : "false"}
-            aria-hidden="true"
-          />
-        </button>
+          <button
+            ref={categoryTriggerRef}
+            type="button"
+            className="dock-segment dock-segment-category tabular-nums"
+            aria-haspopup="listbox"
+            aria-expanded={openPopover === "category"}
+            aria-controls="dock-category-popover"
+            aria-label={
+              uiLang === "en"
+                ? `Category: ${activeCategoryLabel} (${filteredCount})`
+                : `类别：${activeCategoryLabel}（${filteredCount}）`
+            }
+            data-active={activeTrigger !== "all" || openPopover === "category" ? "true" : "false"}
+            onClick={() => setOpenPopover((prev) => (prev === "category" ? null : "category"))}
+          >
+            <span className="dock-segment-label">{activeCategoryLabel}</span>
+            <span className="dock-segment-count">{filteredCount}</span>
+            <ChevronDown
+              size={13}
+              strokeWidth={1.9}
+              className="dock-chevron"
+              data-open={openPopover === "category" ? "true" : "false"}
+              aria-hidden="true"
+            />
+          </button>
+          {activeTrigger !== "all" && (
+            <button
+              type="button"
+              className="dock-segment-clear"
+              aria-label={uiLang === "en" ? "Clear category filter" : "清除类别筛选"}
+              onClick={() => handlePickTrigger("all")}
+            >
+              <X size={12} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          )}
+        </div>
 
         <span className="dock-divider" aria-hidden="true" />
 
-        <button
-          ref={creatorsTriggerRef}
-          type="button"
-          className="dock-segment dock-segment-creators tabular-nums"
-          aria-haspopup="dialog"
-          aria-expanded={openPopover === "creators"}
-          aria-controls="dock-creators-popover"
-          aria-label={
-            activeAuthorProfile
-              ? uiLang === "en"
-                ? `Creator: @${activeAuthorProfile.handle}`
-                : `用户：@${activeAuthorProfile.handle}`
-              : uiLang === "en"
-                ? `Creators (${authors.length})`
-                : `用户（${authors.length}）`
-          }
-          data-active={
-            activeAuthorProfile !== null || openPopover === "creators" ? "true" : "false"
-          }
-          onClick={() => setOpenPopover((prev) => (prev === "creators" ? null : "creators"))}
+        <div
+          className="dock-segment-group"
+          data-has-clear={activeAuthorProfile !== null ? "true" : "false"}
         >
-          {activeAuthorProfile ? (
-            <>
-              <AuthorAvatar
-                src={activeAuthorProfile.avatar}
-                name={activeAuthorProfile.name}
-                handle={activeAuthorProfile.handle}
-                size={18}
-                eager={true}
-              />
-              <span className="dock-segment-handle">@{activeAuthorProfile.handle}</span>
-            </>
-          ) : (
-            <>
-              <span className="dock-avatar-stack" aria-hidden="true">
-                {compactAvatarPreview.map((creator) => (
-                  <AuthorAvatar
-                    key={creator.handle}
-                    src={creator.avatar}
-                    name={creator.name}
-                    handle={creator.handle}
-                    size={16}
-                    eager={true}
-                    className="creators-stack-item"
-                  />
-                ))}
-              </span>
-              <span className="dock-segment-label">{uiLang === "en" ? "Creators" : "创作者"}</span>
-              <span className="dock-segment-count">{authors.length}</span>
-            </>
+          <button
+            ref={creatorsTriggerRef}
+            type="button"
+            className="dock-segment dock-segment-creators tabular-nums"
+            aria-haspopup="dialog"
+            aria-expanded={openPopover === "creators"}
+            aria-controls="dock-creators-popover"
+            aria-label={
+              activeAuthorProfile
+                ? uiLang === "en"
+                  ? `Creator: @${activeAuthorProfile.handle}`
+                  : `用户：@${activeAuthorProfile.handle}`
+                : uiLang === "en"
+                  ? `Creators (${authors.length})`
+                  : `用户（${authors.length}）`
+            }
+            data-active={
+              activeAuthorProfile !== null || openPopover === "creators" ? "true" : "false"
+            }
+            onClick={() => setOpenPopover((prev) => (prev === "creators" ? null : "creators"))}
+          >
+            {activeAuthorProfile ? (
+              <>
+                <AuthorAvatar
+                  src={activeAuthorProfile.avatar}
+                  name={activeAuthorProfile.name}
+                  handle={activeAuthorProfile.handle}
+                  size={18}
+                  eager={true}
+                />
+                <span className="dock-segment-handle">@{activeAuthorProfile.handle}</span>
+              </>
+            ) : (
+              <>
+                <span className="dock-avatar-stack" aria-hidden="true">
+                  {compactAvatarPreview.map((creator) => (
+                    <AuthorAvatar
+                      key={creator.handle}
+                      src={creator.avatar}
+                      name={creator.name}
+                      handle={creator.handle}
+                      size={16}
+                      eager={true}
+                      className="creators-stack-item"
+                    />
+                  ))}
+                </span>
+                <span className="dock-segment-label">
+                  {uiLang === "en" ? "Creators" : "创作者"}
+                </span>
+                <span className="dock-segment-count">{authors.length}</span>
+              </>
+            )}
+            <ChevronDown
+              size={13}
+              strokeWidth={1.9}
+              className="dock-chevron"
+              data-open={openPopover === "creators" ? "true" : "false"}
+              aria-hidden="true"
+            />
+          </button>
+          {activeAuthorProfile && (
+            <button
+              type="button"
+              className="dock-segment-clear"
+              aria-label={uiLang === "en" ? "Clear creator filter" : "清除创作者筛选"}
+              onClick={() => handlePickAuthor("all")}
+            >
+              <X size={12} strokeWidth={2.2} aria-hidden="true" />
+            </button>
           )}
-          <ChevronDown
-            size={13}
-            strokeWidth={1.9}
-            className="dock-chevron"
-            data-open={openPopover === "creators" ? "true" : "false"}
-            aria-hidden="true"
-          />
-        </button>
+        </div>
 
         <span className="dock-divider" aria-hidden="true" />
 

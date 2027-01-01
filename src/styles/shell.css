@@ -308,6 +308,58 @@
   transform: scale(0.97);
 }
 
+.dock-segment-group {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  flex-shrink: 1;
+}
+
+.dock-segment-group[data-has-clear="true"] {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-text);
+}
+
+.dock-segment-group[data-has-clear="true"] .dock-segment {
+  background: transparent;
+  padding-right: 6px;
+}
+
+.dock-segment-clear {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 100%;
+  padding-right: 2px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  flex-shrink: 0;
+  color: var(--accent-blue-text);
+  box-shadow: inset 1px 0 0 var(--accent-blue-border);
+  transition:
+    background-color 140ms ease,
+    transform 120ms var(--ease-out);
+}
+
+.dock-segment-clear::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dock-segment-clear:hover {
+    background-color: var(--accent-blue-soft);
+  }
+}
+
+.dock-segment-clear:active {
+  transform: scale(0.92);
+}
+
 .dock-segment-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -512,7 +564,15 @@
 
   .dock-segment-handle {
     font-size: 0.75rem;
-    max-width: 82px;
+    max-width: 68px;
+  }
+
+  .dock-segment-clear {
+    width: 24px;
+  }
+
+  .dock-segment-group[data-has-clear="true"] .dock-segment {
+    padding-right: 4px;
   }
 
   .dock-category-pos {
