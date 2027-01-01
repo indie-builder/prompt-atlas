@@ -17,11 +17,11 @@ import {
   hasBilingualBlocks,
   type SortOrder,
   splitTemplateSegments,
-  type TemplateSegment,
   type UiLang,
 } from "../lib/labels";
 import type { PromptItem, PromptLanguage } from "../types/prompt";
 import { CopyMorphButton } from "./CopyMorphButton";
+import { PromptText } from "./PromptText";
 
 interface PromptCardProps {
   item: PromptItem;
@@ -34,39 +34,6 @@ interface PromptCardProps {
 }
 
 const EMPTY_VARIABLES: Readonly<Record<string, string>> = {};
-
-function renderCardSegment(blockId: string, segment: TemplateSegment) {
-  const key = `${blockId}-${segment.id}`;
-  if (segment.kind === "variable") {
-    return (
-      <mark key={key} className="var-token var-token-empty">
-        {segment.value}
-      </mark>
-    );
-  }
-  if (segment.kind === "tag") {
-    return (
-      <span key={key} className="syn-tag">
-        {segment.value}
-      </span>
-    );
-  }
-  if (segment.kind === "heading") {
-    return (
-      <span key={key} className="syn-heading">
-        {segment.value}
-      </span>
-    );
-  }
-  if (segment.kind === "command") {
-    return (
-      <span key={key} className="syn-cmd">
-        {segment.value}
-      </span>
-    );
-  }
-  return <span key={key}>{segment.value}</span>;
-}
 
 export const PromptCard = memo(function PromptCard({
   item,
@@ -268,16 +235,7 @@ export const PromptCard = memo(function PromptCard({
         </div>
       </div>
 
-      <div
-        className="card-preview"
-        data-hover-peek={previewHoverPeek ? "true" : "false"}
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") schedulePreviewPeek(true, 120);
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") schedulePreviewPeek(false, 0);
-        }}
-      >
+      <div className="card-preview" data-hover-peek={previewHoverPeek ? "true" : "false"}>
         <div className="plate-top-bar">
           <span className="plate-lang-tag">
             {bilingual
@@ -311,11 +269,19 @@ export const PromptCard = memo(function PromptCard({
           </div>
         </div>
 
-        <div className="plate-body">
+        <div
+          className="plate-body"
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") schedulePreviewPeek(true, 120);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") schedulePreviewPeek(false, 0);
+          }}
+        >
           <div className="card-preview-base">
             {activeBlock ? (
               <pre className="card-preview-mono">
-                {activeSegments.map((segment) => renderCardSegment(activeBlock.id, segment))}
+                <PromptText blockId={activeBlock.id} segments={activeSegments} />
               </pre>
             ) : (
               <p className="card-preview-prose">{baseGuideExcerpt}</p>
@@ -326,9 +292,7 @@ export const PromptCard = memo(function PromptCard({
             <div className="card-preview-overlay" aria-hidden={!previewHoverPeek}>
               {counterpartBlock ? (
                 <pre className="card-preview-mono">
-                  {counterpartSegments.map((segment) =>
-                    renderCardSegment(counterpartBlock.id, segment),
-                  )}
+                  <PromptText blockId={counterpartBlock.id} segments={counterpartSegments} />
                 </pre>
               ) : (
                 <p className="card-preview-prose">{counterpartGuideExcerpt}</p>

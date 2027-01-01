@@ -1,9 +1,9 @@
 import { ChevronDown, Moon, Search, Sun } from "lucide-react";
-import { MotionConfig, motion } from "motion/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { PromptCard } from "./components/PromptCard";
+import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
 import {
   dataset,
   filterPrompts,
@@ -99,8 +99,8 @@ function readUrlState(): UrlState {
   const rawDomain = params.get("domain");
   const rawSort = params.get("sort");
   const queryPrompt = params.get("prompt");
-  const hashPrompt = window.location.hash.startsWith("#prompt=")
-    ? decodeURIComponent(window.location.hash.slice("#prompt=".length))
+  const hashPrompt = window.location.hash.startsWith("#")
+    ? new URLSearchParams(window.location.hash.slice(1)).get("prompt")
     : null;
   const candidateSlug = queryPrompt ?? hashPrompt;
 
@@ -631,7 +631,7 @@ export function App() {
   }, [activeTrigger, activeDomain, uiLang]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <AsciiAtmosphere theme={theme} paused={isModalOpen} overdrive={overdrive} />
 
       <div ref={pageShellRef} className="page-shell" data-overdrive={overdrive ? "true" : "false"}>
@@ -746,6 +746,11 @@ export function App() {
                     if (event.pointerType === "mouse") hideTriggerTooltip();
                   }}
                 >
+                  <SlidingPillIndicator
+                    activeKey={activeTrigger}
+                    measureKey={`${uiLang}:${filteredItems.length}`}
+                    className="trigger-pill-bg"
+                  />
                   {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
                     const selected = trigger === activeTrigger;
                     const label = formatTriggerLabel(trigger, uiLang);
@@ -778,13 +783,6 @@ export function App() {
                         onClick={() => updateFilters(trigger, activeDomain)}
                         onKeyDown={(event) => handleTriggerTabKeyDown(event, index)}
                       >
-                        {selected && (
-                          <motion.span
-                            layoutId="active-trigger"
-                            className="trigger-pill-bg"
-                            transition={{ type: "spring", duration: 0.26, bounce: 0 }}
-                          />
-                        )}
                         <span className="trigger-pill-label">
                           {label}
                           {selected && (
@@ -993,6 +991,6 @@ export function App() {
           },
         }}
       />
-    </MotionConfig>
+    </>
   );
 }
