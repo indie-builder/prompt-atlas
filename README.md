@@ -1,14 +1,15 @@
 # Prompt Atlas / 提示词图谱
 
-A public bilingual prompt platform for AI software engineering. Browse curated prompts by engineering moment, hover any pill, card, or prompt block to reveal its counterpart language in place with zero layout shift, toggle individual cards (`显示原文` / `查看中文`) or the global `中 / EN` switch, read side-by-side in `双语对照`, fill `{{variables}}` live, copy in one click, and share direct links.
+An immersive, monochrome gallery-style bilingual prompt platform for AI software engineering. Browse curated prompts along a full-viewport editorial timeline rail (or switch to grid view), hover any control, card, or prompt block to reveal its counterpart language in place with zero layout shift, toggle individual cards (`显示原文` / `查看中文`) or the global `中 / EN` switch, read side-by-side in `双语对照`, fill `{{variables}}` live, copy in one click, and share direct links.
 
-面向软件开发的公开中英双语提示词图谱。按研发场景浏览精选提示词，同时提供两种顺手的双语体验：**原地悬停即时查看对照释义（零布局偏移）** + **全局 `中 / EN`、卡片「显示原文 / 查看中文」、详情页「English 原文 / 中文对照 / 双语对照」一键切换**，支持实时 `{{variable}}` 变量填参、一键复制与直达链接分享。
+面向软件开发的沉浸式极简画廊风中英双语提示词图谱。以顶部低对比度 ASCII 氛围画布、通栏无边界导航与水平时间轴长廊（支持一键切换网格视图）呈现精选提示词；同时提供**原地悬停即时查看对照释义（零布局偏移）**与**全局 `中 / EN`、卡片「显示原文 / 查看中文」、详情页「English 原文 / 中文对照 / 双语对照」一键切换**，支持实时 `{{variable}}` 变量填参、一键复制与直达链接分享。
 
 ## Features
 
+- **Immersive monochrome gallery aesthetic**: Top-half atmospheric ASCII canvas (static frame under `prefers-reduced-motion`), borderless masthead, continuous horizontal timeline axis with midpoint ticks and matte specimen plates (`#FFFFFF` light / `#202020` dark), wheel-to-horizontal desktop scrolling, `←` / `→` step buttons, and a `Rail / Grid` layout toggle.
 - **In-place Hover-to-Reveal bilingual glosses (0px CLS)**:
   - **Trigger pills**: Hovering or keyboard-focusing any trigger pill (`立项起手` / `Kickoff`, `UI 质感` / `UI Polish`, etc.) reveals its counterpart language in a non-clipped floating tooltip with instant adjacent handoff.
-  - **Prompt cards**: Hovering a card's title/description or prompt preview box smoothly crossfades in place inside the fixed-height slot to peek the counterpart language (0px height shift).
+  - **Prompt cards**: Hovering a card's title/description or matte specimen plate crossfades smoothly in place to peek the counterpart language (0px height shift, zero text occlusion).
   - **Prompt Reader**: Hover the header for a floating counterpart title/description popover, hover variable labels for counterpart labels, and hover `中文释义` / `English` on single-language prompt blocks for a hover-bridged scrollable translation popover (click to open side-by-side `双语对照`).
 - **Full explicit switches preserved**:
   - **Global `中 / EN` switch** in the masthead (`localStorage` persisted, 0px width shift).

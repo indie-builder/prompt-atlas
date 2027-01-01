@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
@@ -19,6 +20,7 @@ interface PromptCardProps {
   index: number;
   animateInitial: boolean;
   uiLang: UiLang;
+  layoutMode: "rail" | "grid";
   onOpen: (slug: string, triggerEl: HTMLElement | null) => void;
 }
 
@@ -27,6 +29,7 @@ export function PromptCard({
   index,
   animateInitial,
   uiLang,
+  layoutMode,
   onOpen,
 }: PromptCardProps) {
   const [overrideLang, setOverrideLang] = useState<PromptLanguage | null>(null);
@@ -142,144 +145,36 @@ export function PromptCard({
   const counterpartGuideExcerpt =
     counterpartLang === "en" ? item.descriptionEn : getProseExcerpt(item.bodyMarkdown);
 
+  const cardClass = [
+    "prompt-card",
+    layoutMode === "rail" ? "prompt-card-rail" : "prompt-card-grid",
+    animateInitial ? "prompt-card-enter" : "",
+  ]
+    .filter((name) => name.length > 0)
+    .join(" ");
+
   return (
     <article
-      className={animateInitial ? "prompt-card prompt-card-enter" : "prompt-card"}
+      className={cardClass}
       data-stagger={animateInitial ? String(staggerBucket) : undefined}
       data-card-lang={effectiveLang}
       onClick={() => onOpen(item.slug, openTriggerRef.current)}
     >
-      <div className="card-top">
-        <div
-          className="card-header-stage"
-          data-hover-peek={headerHoverPeek ? "true" : "false"}
-          onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") scheduleHeaderPeek(true, 120);
-          }}
-          onPointerLeave={(event) => {
-            if (event.pointerType === "mouse") scheduleHeaderPeek(false, 0);
-          }}
-        >
-          <div className="card-header-base">
-            <h3 className="card-title-heading">
-              <button
-                ref={openTriggerRef}
-                type="button"
-                className="card-open-trigger"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpen(item.slug, event.currentTarget);
-                }}
-              >
-                {displayTitle}
-              </button>
-            </h3>
-            <p className="card-description">{displayDescription}</p>
-          </div>
-
-          <div className="card-header-overlay" aria-hidden={!headerHoverPeek}>
-            <div className="card-title-heading card-overlay-title">
-              {counterpartTitle}
-            </div>
-            <p className="card-description">{counterpartDescription}</p>
-          </div>
-        </div>
-
-        {activeBlock && (
-          <CopyMorphButton
-            variant="icon"
-            icon="copy"
-            idleLabel={uiLang === "en" ? "Copy" : "复制"}
-            copiedLabel={uiLang === "en" ? "Copied" : "已复制"}
-            ariaLabel={
-              uiLang === "en" ? `Copy ${displayTitle}` : `复制「${displayTitle}」`
-            }
-            onAction={handleQuickCopy}
-          />
-        )}
-      </div>
-
-      <div
-        className="card-preview"
-        data-hover-peek={previewHoverPeek ? "true" : "false"}
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") schedulePreviewPeek(true, 120);
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") schedulePreviewPeek(false, 0);
-        }}
-      >
-        <div className="card-preview-base">
-          {activeBlock ? (
-            <pre className="card-preview-mono">
-              {splitTemplateSegments(activeBlock.content, {}).map((segment, segIndex) =>
-                segment.kind === "variable" ? (
-                  <mark
-                    key={`${activeBlock.id}-seg-${segIndex}`}
-                    className="var-token var-token-empty"
-                  >
-                    {segment.value}
-                  </mark>
-                ) : (
-                  <span key={`${activeBlock.id}-seg-${segIndex}`}>{segment.value}</span>
-                ),
-              )}
-            </pre>
-          ) : (
-            <p className="card-preview-prose">{baseGuideExcerpt}</p>
+      <div className="entry-meta-row">
+        <div className="entry-meta-left">
+          <span className="tabular-nums">{primaryMeta}</span>
+          {variableCount > 0 && (
+            <span className="tabular-nums">
+              {effectiveLang === "en"
+                ? `${variableCount} ${variableCount === 1 ? "var" : "vars"}`
+                : `${variableCount} 个变量`}
+            </span>
+          )}
+          {primarySource && (
+            <span className="card-meta-mono">@{primarySource.authorHandle}</span>
           )}
         </div>
 
-        {(counterpartBlock || !activeBlock) && (
-          <>
-            <div className="card-preview-overlay" aria-hidden={!previewHoverPeek}>
-              {counterpartBlock ? (
-                <pre className="card-preview-mono">
-                  {splitTemplateSegments(counterpartBlock.content, {}).map(
-                    (segment, segIndex) =>
-                      segment.kind === "variable" ? (
-                        <mark
-                          key={`${counterpartBlock.id}-peek-${segIndex}`}
-                          className="var-token var-token-empty"
-                        >
-                          {segment.value}
-                        </mark>
-                      ) : (
-                        <span key={`${counterpartBlock.id}-peek-${segIndex}`}>
-                          {segment.value}
-                        </span>
-                      ),
-                  )}
-                </pre>
-              ) : (
-                <p className="card-preview-prose">{counterpartGuideExcerpt}</p>
-              )}
-            </div>
-
-            <span
-              className="preview-hover-cue"
-              data-active={previewHoverPeek ? "true" : "false"}
-              aria-hidden="true"
-            >
-              {counterpartLang === "en" ? "EN" : "中"}
-            </span>
-          </>
-        )}
-      </div>
-
-      <div className="card-footer">
-        <span>{primaryMeta}</span>
-        {bilingual && <span>{originLang === "zh" ? "中文 / EN" : "EN / 中文"}</span>}
-        {variableCount > 0 && (
-          <span className="tabular-nums">
-            {effectiveLang === "en"
-              ? `${variableCount} ${variableCount === 1 ? "var" : "vars"}`
-              : `${variableCount} 个变量`}
-          </span>
-        )}
-        {primarySource && (
-          <span className="card-meta-mono">@{primarySource.authorHandle}</span>
-        )}
         <button
           type="button"
           className="card-lang-toggle"
@@ -299,6 +194,158 @@ export function PromptCard({
         >
           {inlineToggleLabel}
         </button>
+      </div>
+
+      <div className="timeline-rule" aria-hidden="true">
+        <span className="timeline-dot" />
+      </div>
+
+      <div className="entry-content">
+        <div
+          className="card-header-stage"
+          data-hover-peek={headerHoverPeek ? "true" : "false"}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") scheduleHeaderPeek(true, 120);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") scheduleHeaderPeek(false, 0);
+          }}
+        >
+          <div className="card-header-base">
+            <div className="card-title-row">
+              <h2 className="card-title-heading">
+                <button
+                  ref={openTriggerRef}
+                  type="button"
+                  className="card-open-trigger"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpen(item.slug, event.currentTarget);
+                  }}
+                >
+                  {displayTitle}
+                </button>
+              </h2>
+              <ArrowRight
+                size={18}
+                strokeWidth={1.6}
+                className="entry-arrow"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="card-description">{displayDescription}</p>
+          </div>
+
+          <div className="card-header-overlay" aria-hidden={!headerHoverPeek}>
+            <div className="card-title-row">
+              <div className="card-title-heading card-overlay-title">
+                {counterpartTitle}
+              </div>
+              <ArrowRight
+                size={18}
+                strokeWidth={1.6}
+                className="entry-arrow"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="card-description">{counterpartDescription}</p>
+          </div>
+        </div>
+
+        <div
+          className="card-preview"
+          data-hover-peek={previewHoverPeek ? "true" : "false"}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") schedulePreviewPeek(true, 120);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") schedulePreviewPeek(false, 0);
+          }}
+        >
+          <div className="plate-top-bar">
+            <span className="plate-lang-tag">
+              {bilingual
+                ? originLang === "zh"
+                  ? "中文 / EN"
+                  : "EN / 中文"
+                : effectiveLang === "en"
+                  ? "Guide"
+                  : "参考指南"}
+            </span>
+            <div className="plate-top-actions">
+              {(counterpartBlock || !activeBlock) && (
+                <span
+                  className="preview-hover-cue"
+                  data-active={previewHoverPeek ? "true" : "false"}
+                  aria-hidden="true"
+                >
+                  {counterpartLang === "en" ? "EN" : "中"}
+                </span>
+              )}
+              {activeBlock && (
+                <CopyMorphButton
+                  variant="icon"
+                  icon="copy"
+                  idleLabel={uiLang === "en" ? "Copy" : "复制"}
+                  copiedLabel={uiLang === "en" ? "Copied" : "已复制"}
+                  ariaLabel={
+                    uiLang === "en" ? `Copy ${displayTitle}` : `复制「${displayTitle}」`
+                  }
+                  onAction={handleQuickCopy}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="plate-body">
+            <div className="card-preview-base">
+              {activeBlock ? (
+                <pre className="card-preview-mono">
+                  {splitTemplateSegments(activeBlock.content, {}).map((segment, segIndex) =>
+                    segment.kind === "variable" ? (
+                      <mark
+                        key={`${activeBlock.id}-seg-${segIndex}`}
+                        className="var-token var-token-empty"
+                      >
+                        {segment.value}
+                      </mark>
+                    ) : (
+                      <span key={`${activeBlock.id}-seg-${segIndex}`}>{segment.value}</span>
+                    ),
+                  )}
+                </pre>
+              ) : (
+                <p className="card-preview-prose">{baseGuideExcerpt}</p>
+              )}
+            </div>
+
+            {(counterpartBlock || !activeBlock) && (
+              <div className="card-preview-overlay" aria-hidden={!previewHoverPeek}>
+                {counterpartBlock ? (
+                  <pre className="card-preview-mono">
+                    {splitTemplateSegments(counterpartBlock.content, {}).map(
+                      (segment, segIndex) =>
+                        segment.kind === "variable" ? (
+                          <mark
+                            key={`${counterpartBlock.id}-peek-${segIndex}`}
+                            className="var-token var-token-empty"
+                          >
+                            {segment.value}
+                          </mark>
+                        ) : (
+                          <span key={`${counterpartBlock.id}-peek-${segIndex}`}>
+                            {segment.value}
+                          </span>
+                        ),
+                    )}
+                  </pre>
+                ) : (
+                  <p className="card-preview-prose">{counterpartGuideExcerpt}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   );

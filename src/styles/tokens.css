@@ -1,43 +1,55 @@
 :root {
-  --bg-canvas: #FDFDFC;
+  --bg-canvas: #FFFFFF;
   --bg-surface: #FFFFFF;
-  --bg-recessed: #F4F4F2;
-  --bg-hover: #EFEFEC;
-  --bg-active: #E6E6E1;
-  --bg-glass: rgba(253, 253, 252, 0.78);
-  --bg-scrim: rgba(0, 0, 0, 0.36);
-  --text-strong: #000000;
-  --text-primary: #21201C;
-  --text-secondary: #575650;
-  --text-muted: #66655F;
-  --cta-bg: #171715;
-  --cta-bg-hover: #2C2B28;
-  --cta-text: #FDFDFC;
-  --focus-color: #0070F3;
+  --bg-recessed: #FAFAFA;
+  --bg-hover: #EDEDED;
+  --bg-active: #E3E3E3;
+  --bg-glass: rgba(255, 255, 255, 0.80);
+  --bg-scrim: rgba(0, 0, 0, 0.34);
+  --text-strong: #202020;
+  --text-primary: #494949;
+  --text-secondary: #5C5C5C;
+  --text-muted: #6E6E6E;
+  --cta-bg: #202020;
+  --cta-bg-hover: #353535;
+  --cta-text: #FFFFFF;
+  --focus-color: #202020;
   --success-color: #15803D;
   --cta-success-color: #4ADE80;
-  --var-empty-bg: rgba(217, 119, 6, 0.11);
-  --var-empty-text: #92400E;
-  --var-filled-bg: rgba(0, 112, 243, 0.10);
-  --var-filled-text: #0051B3;
-  --drag-handle: rgba(0, 0, 0, 0.18);
-  --divider: rgba(0, 0, 0, 0.08);
-  --shadow-border: 0 0 0 1px rgba(0, 0, 0, 0.08);
-  --shadow-border-hover: 0 0 0 1px rgba(0, 0, 0, 0.16);
-  --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.03);
-  --shadow-card-hover: 0 0 0 1px rgba(0, 0, 0, 0.14), 0 6px 16px -4px rgba(0, 0, 0, 0.06);
-  --shadow-pill: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 2px rgba(0, 0, 0, 0.04);
-  --shadow-modal: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.02), 0 8px 16px -4px rgba(0, 0, 0, 0.04), 0 24px 32px -8px rgba(0, 0, 0, 0.08);
+  --var-empty-bg: rgba(180, 120, 20, 0.10);
+  --var-empty-text: #8A5A0A;
+  --var-filled-bg: rgba(37, 99, 235, 0.10);
+  --var-filled-text: #1D4ED8;
+  --drag-handle: rgba(32, 32, 32, 0.22);
+  --divider: #EDEDED;
+  --hairline-strong: #DBDBDB;
+  --border-hover: #BDBDBD;
+  --shadow-border: 0 0 0 1px var(--hairline-strong);
+  --shadow-border-hover: 0 0 0 1px var(--border-hover);
+  --shadow-card: 0 0 0 1px var(--divider);
+  --shadow-card-hover: 0 0 0 1px var(--hairline-strong);
+  --shadow-pill: 0 0 0 1px var(--hairline-strong);
+  --shadow-modal: 0 0 0 1px var(--hairline-strong), 0 20px 48px -12px rgba(0, 0, 0, 0.14);
   --focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--focus-color);
-  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Albert Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --container-max: 1120px;
-  --gutter: 24px;
+  --container-max: 1440px;
+  --gutter: 48px;
+  --column: 420px;
+  --col-gap: 60px;
+  --plate-height: 212px;
+  --timeline-start: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter)));
+  --radius-control: 4px;
+  --radius-plate: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
   --z-filter: 10;
   --z-header: 20;
+  --z-tooltip: 35;
   --z-backdrop: 40;
   --z-surface: 50;
   --z-palette: 60;
@@ -45,40 +57,68 @@
 }
 
 :root[data-theme="dark"] {
-  --bg-canvas: #111110;
-  --bg-surface: #171716;
-  --bg-recessed: #1D1D1B;
-  --bg-hover: #242422;
-  --bg-active: #2C2C29;
-  --bg-glass: rgba(17, 17, 16, 0.78);
-  --bg-scrim: rgba(0, 0, 0, 0.64);
-  --text-strong: #FFFFFF;
-  --text-primary: #EDECE8;
-  --text-secondary: #A9A8A0;
-  --text-muted: #919088;
-  --cta-bg: #F5F5F3;
-  --cta-bg-hover: #FFFFFF;
-  --cta-text: #111110;
-  --focus-color: #3B82F6;
+  --bg-canvas: #202020;
+  --bg-surface: #262626;
+  --bg-recessed: #353535;
+  --bg-hover: #2E2E2E;
+  --bg-active: #3F3F3F;
+  --bg-glass: rgba(32, 32, 32, 0.80);
+  --bg-scrim: rgba(0, 0, 0, 0.62);
+  --text-strong: #FAFAFA;
+  --text-primary: #EDEDED;
+  --text-secondary: #BDBDBD;
+  --text-muted: #A8A8A8;
+  --cta-bg: #FAFAFA;
+  --cta-bg-hover: #EDEDED;
+  --cta-text: #202020;
+  --focus-color: #FAFAFA;
   --success-color: #4ADE80;
   --cta-success-color: #15803D;
-  --var-empty-bg: rgba(251, 191, 36, 0.14);
-  --var-empty-text: #FCD34D;
-  --var-filled-bg: rgba(59, 130, 246, 0.18);
+  --var-empty-bg: rgba(245, 190, 80, 0.16);
+  --var-empty-text: #F5C976;
+  --var-filled-bg: rgba(96, 165, 250, 0.18);
   --var-filled-text: #93C5FD;
-  --drag-handle: rgba(255, 255, 255, 0.22);
-  --divider: rgba(255, 255, 255, 0.09);
-  --shadow-border: 0 0 0 1px rgba(255, 255, 255, 0.09);
-  --shadow-border-hover: 0 0 0 1px rgba(255, 255, 255, 0.18);
-  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-card-hover: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 8px 20px -6px rgba(0, 0, 0, 0.5);
-  --shadow-pill: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 2px 4px rgba(0, 0, 0, 0.25);
-  --shadow-modal: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 16px 40px -8px rgba(0, 0, 0, 0.65);
+  --drag-handle: rgba(250, 250, 250, 0.24);
+  --divider: #494949;
+  --hairline-strong: #5C5C5C;
+  --border-hover: #848484;
+  --shadow-border: 0 0 0 1px var(--hairline-strong);
+  --shadow-border-hover: 0 0 0 1px var(--border-hover);
+  --shadow-card: 0 0 0 1px var(--divider);
+  --shadow-card-hover: 0 0 0 1px var(--hairline-strong);
+  --shadow-pill: 0 0 0 1px var(--hairline-strong);
+  --shadow-modal: 0 0 0 1px var(--hairline-strong), 0 24px 60px -12px rgba(0, 0, 0, 0.65);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1439px) {
+  :root {
+    --column: 380px;
+    --plate-height: 196px;
+  }
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --gutter: 24px;
+    --column: 340px;
+    --col-gap: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gutter: 20px;
+    --column: 290px;
+    --col-gap: 36px;
+    --plate-height: 174px;
+  }
+}
+
+@media (max-width: 350px) {
   :root {
     --gutter: 16px;
+    --column: 272px;
+    --col-gap: 24px;
   }
 }
 

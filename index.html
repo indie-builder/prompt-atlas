@@ -7,12 +7,18 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FDFDFC" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#202020" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=optional"
+    />
     <meta
       name="description"
-      content="面向软件开发的精选双语提示词图谱。按研发场景浏览中英双语提示词，在线填写变量，一键复制并分享直达链接。"
+      content="面向软件开发的精选双语提示词图谱。按研发场景浏览中英双语提示词，悬停即时查看对照释义，在线填写变量，一键复制并分享直达链接。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="提示词图谱 (Prompt Atlas)" />
@@ -47,7 +53,7 @@
             window.matchMedia('(prefers-color-scheme: dark)').matches);
         var theme = dark ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
-        var color = dark ? '#111110' : '#FDFDFC';
+        var color = dark ? '#202020' : '#FFFFFF';
         var metas = document.querySelectorAll('meta[name="theme-color"]');
         for (var i = 0; i < metas.length; i += 1) {
           metas[i].setAttribute('content', color);
