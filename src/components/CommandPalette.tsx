@@ -1,7 +1,8 @@
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { searchPrompts } from "../lib/dataset";
 import {
+  formatPublishDate,
   getItemDescription,
   getItemTitle,
   getPrimaryItemMeta,
@@ -17,22 +18,55 @@ interface CommandPaletteProps {
   onSelect: (slug: string) => void;
 }
 
-export function CommandPalette({
-  open,
-  items,
-  uiLang,
-  onClose,
-  onSelect,
-}: CommandPaletteProps) {
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function renderHighlighted(text: string, tokens: readonly string[], keyPrefix: string): ReactNode {
+  if (tokens.length === 0 || text.length === 0) return text;
+  const unique = [...new Set(tokens)].sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(unique.map(escapeRegExp).join("|"), "gi");
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let matchIndex = 0;
+
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > lastIndex) {
+      nodes.push(text.slice(lastIndex, start));
+    }
+    nodes.push(
+      <mark key={`${keyPrefix}-m-${matchIndex}`} className="palette-highlight">
+        {match[0]}
+      </mark>,
+    );
+    lastIndex = start + match[0].length;
+    matchIndex += 1;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+  return nodes.length > 0 ? nodes : text;
+}
+
+export function CommandPalette({ open, items, uiLang, onClose, onSelect }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
-  const results = useMemo(
-    () => searchPrompts(items, query, uiLang),
-    [items, query, uiLang],
+  const highlightTokens = useMemo(
+    () =>
+      query
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((token) => token.length > 0),
+    [query],
   );
+
+  const results = useMemo(() => searchPrompts(items, query, uiLang), [items, query, uiLang]);
   const safeActiveIndex = results.length > 0 ? Math.min(activeIndex, results.length - 1) : -1;
 
   useEffect(() => {
@@ -85,16 +119,13 @@ export function CommandPalette({
     if (!open || safeActiveIndex < 0) return;
     const container = listRef.current;
     if (!container) return;
-    const activeOption = container.querySelector<HTMLElement>(
-      `#palette-option-${safeActiveIndex}`,
-    );
+    const activeOption = container.querySelector<HTMLElement>(`#palette-option-${safeActiveIndex}`);
     activeOption?.scrollIntoView({ block: "nearest" });
   }, [open, safeActiveIndex]);
 
   if (!open) return null;
 
-  const activeDescendant =
-    safeActiveIndex >= 0 ? `palette-option-${safeActiveIndex}` : undefined;
+  const activeDescendant = safeActiveIndex >= 0 ? `palette-option-${safeActiveIndex}` : undefined;
 
   const groupHeading =
     query.trim().length === 0
@@ -106,123 +137,159 @@ export function CommandPalette({
         : `共 ${results.length} 条匹配`;
 
   return (
-    <div
-      className="palette-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div
-        className="palette-surface"
-        role="dialog"
-        aria-modal="true"
-        aria-label={uiLang === "en" ? "Search prompts" : "搜索提示词"}
-      >
-        <div className="palette-input-row">
-          <Search size={17} strokeWidth={1.9} className="palette-search-icon" aria-hidden="true" />
-          <input
-            ref={inputRef}
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="palette-listbox"
-            aria-activedescendant={activeDescendant}
-            aria-autocomplete="list"
-            className="palette-input"
-            placeholder={
-              uiLang === "en"
-                ? "Search prompts, moments, or keywords..."
-                : "搜索提示词、场景或关键词..."
-            }
-            enterKeyHint="search"
-            autoComplete="off"
-            spellCheck={false}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActiveIndex(0);
-            }}
-          />
-          <button
-            type="button"
-            className="palette-esc-btn"
-            onClick={onClose}
-            aria-label={uiLang === "en" ? "Close search" : "按 Esc 关闭"}
-          >
-            <span className="palette-esc-desktop">
-              {uiLang === "en" ? "Esc" : "按 Esc 关闭"}
-            </span>
-            <span className="palette-esc-mobile">
-              {uiLang === "en" ? "Close" : "关闭"}
-            </span>
-          </button>
-        </div>
-
+    <div className="palette-layer">
+      <button
+        type="button"
+        tabIndex={-1}
+        className="palette-backdrop"
+        aria-label={uiLang === "en" ? "Close search" : "关闭搜索"}
+        onMouseDown={onClose}
+        onClick={onClose}
+      />
+      <div className="palette-positioner">
         <div
-          ref={listRef}
-          id="palette-listbox"
-          role="listbox"
-          aria-label={uiLang === "en" ? "Prompt results" : "搜索结果"}
-          className="palette-list"
+          className="palette-surface"
+          role="dialog"
+          aria-modal="true"
+          aria-label={uiLang === "en" ? "Search prompts" : "搜索提示词"}
         >
-          {results.length > 0 ? (
-            <>
-              <div className="palette-group-label tabular-nums">{groupHeading}</div>
-              {results.map((item, index) => {
-                const isSelected = index === safeActiveIndex;
-                const counterpartLang = uiLang === "zh" ? "en" : "zh";
-                return (
-                  <button
-                    key={item.slug}
-                    id={`palette-option-${index}`}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className="palette-option"
-                    onMouseMove={() => {
-                      if (activeIndex !== index) setActiveIndex(index);
-                    }}
-                    onClick={() => onSelect(item.slug)}
-                  >
-                    <span className="palette-option-top">
-                      <span className="palette-option-title">
-                        {getItemTitle(item, uiLang)}
+          <div className="palette-input-row">
+            <Search
+              size={17}
+              strokeWidth={1.9}
+              className="palette-search-icon"
+              aria-hidden="true"
+            />
+            <input
+              ref={inputRef}
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="palette-listbox"
+              aria-activedescendant={activeDescendant}
+              aria-autocomplete="list"
+              className="palette-input"
+              placeholder={
+                uiLang === "en"
+                  ? "Search prompts, moments, or keywords..."
+                  : "搜索提示词、场景或关键词..."
+              }
+              enterKeyHint="search"
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActiveIndex(0);
+              }}
+            />
+            <button
+              type="button"
+              className="palette-esc-btn"
+              onClick={onClose}
+              aria-label={uiLang === "en" ? "Close search" : "按 Esc 关闭"}
+            >
+              <span className="palette-esc-desktop">{uiLang === "en" ? "Esc" : "按 Esc 关闭"}</span>
+              <span className="palette-esc-mobile">{uiLang === "en" ? "Close" : "关闭"}</span>
+            </button>
+          </div>
+
+          <div
+            ref={listRef}
+            id="palette-listbox"
+            role="listbox"
+            aria-label={uiLang === "en" ? "Prompt results" : "搜索结果"}
+            className="palette-list"
+          >
+            {results.length > 0 ? (
+              <>
+                <div className="palette-group-label tabular-nums">{groupHeading}</div>
+                {results.map((item, index) => {
+                  const isSelected = index === safeActiveIndex;
+                  const counterpartLang = uiLang === "zh" ? "en" : "zh";
+                  const publishDate = formatPublishDate(item.publishedAt);
+                  const primarySource = item.sources[0];
+                  const titleText = getItemTitle(item, uiLang);
+                  const subTitleText = getItemTitle(item, counterpartLang);
+                  const descText = getItemDescription(item, uiLang);
+                  return (
+                    <button
+                      key={item.slug}
+                      id={`palette-option-${index}`}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className="palette-option"
+                      onMouseMove={() => {
+                        if (activeIndex !== index) setActiveIndex(index);
+                      }}
+                      onClick={() => onSelect(item.slug)}
+                    >
+                      <span className="palette-option-top">
+                        <span className="palette-option-title">
+                          {renderHighlighted(titleText, highlightTokens, `${item.slug}-t`)}
+                        </span>
+                        <span className="palette-option-meta">
+                          {publishDate && (
+                            <time
+                              className="palette-option-date tabular-nums"
+                              dateTime={item.publishedAt}
+                            >
+                              {publishDate}
+                            </time>
+                          )}
+                          <span>{getPrimaryItemMeta(item, uiLang)}</span>
+                          {primarySource && (
+                            <span className="palette-option-handle">
+                              @{primarySource.authorHandle}
+                            </span>
+                          )}
+                        </span>
                       </span>
-                      <span className="palette-option-meta">
-                        {getPrimaryItemMeta(item, uiLang)}
+                      <span className="palette-option-sub">
+                        {renderHighlighted(subTitleText, highlightTokens, `${item.slug}-s`)}
                       </span>
-                    </span>
-                    <span className="palette-option-sub">
-                      {getItemTitle(item, counterpartLang)}
-                    </span>
-                    <span className="palette-option-desc">
-                      {getItemDescription(item, uiLang)}
-                    </span>
-                  </button>
-                );
-              })}
-            </>
-          ) : (
-            <div className="palette-empty">
-              <p className="palette-empty-title">
-                {uiLang === "en" ? "No matching prompts" : "未找到匹配提示词"}
-              </p>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setQuery("");
-                  setActiveIndex(0);
-                  inputRef.current?.focus();
-                }}
-              >
-                {uiLang === "en" ? "Clear filters" : "清空筛选"}
-              </button>
-            </div>
-          )}
+                      <span className="palette-option-desc">
+                        {renderHighlighted(descText, highlightTokens, `${item.slug}-d`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </>
+            ) : (
+              <div className="palette-empty">
+                <p className="palette-empty-title">
+                  {uiLang === "en" ? "No matching prompts" : "未找到匹配提示词"}
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setQuery("");
+                    setActiveIndex(0);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  {uiLang === "en" ? "Clear filters" : "清空筛选"}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="palette-kbd-bar" aria-hidden="true">
+            <span className="palette-kbd-item">
+              <kbd className="palette-kbd">↑↓</kbd>
+              <span>{uiLang === "en" ? "Navigate" : "选择"}</span>
+            </span>
+            <span className="palette-kbd-item">
+              <kbd className="palette-kbd">↵</kbd>
+              <span>{uiLang === "en" ? "Open" : "打开"}</span>
+            </span>
+            <span className="palette-kbd-item">
+              <kbd className="palette-kbd">Esc</kbd>
+              <span>{uiLang === "en" ? "Close" : "关闭"}</span>
+            </span>
+          </div>
         </div>
       </div>
     </div>

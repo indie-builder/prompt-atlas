@@ -220,9 +220,7 @@ export function getItemTitle(item: PromptItem, lang: PromptLanguage): string {
 }
 
 export function getItemDescription(item: PromptItem, lang: PromptLanguage): string {
-  return lang === "en" && item.descriptionEn.length > 0
-    ? item.descriptionEn
-    : item.description;
+  return lang === "en" && item.descriptionEn.length > 0 ? item.descriptionEn : item.description;
 }
 
 export function hasBilingualBlocks(blocks: readonly PromptBlock[]): boolean {
@@ -325,6 +323,7 @@ export function getProseExcerpt(markdown: string): string {
 }
 
 export interface TemplateSegment {
+  id: string;
   kind: "text" | "variable";
   value: string;
   variableName?: string;
@@ -344,23 +343,32 @@ export function splitTemplateSegments(
     const rawToken = match[0];
     const variableName = match[1];
     if (index > lastIndex) {
-      segments.push({ kind: "text", value: template.slice(lastIndex, index) });
+      segments.push({
+        id: `t-${lastIndex}`,
+        kind: "text",
+        value: template.slice(lastIndex, index),
+      });
     }
     if (variableName) {
       const entered = (values[variableName] ?? "").trim();
       segments.push({
+        id: `v-${index}`,
         kind: "variable",
         variableName,
         value: entered.length > 0 ? entered : rawToken,
         filled: entered.length > 0,
       });
     } else {
-      segments.push({ kind: "text", value: rawToken });
+      segments.push({ id: `r-${index}`, kind: "text", value: rawToken });
     }
     lastIndex = index + rawToken.length;
   }
   if (lastIndex < template.length) {
-    segments.push({ kind: "text", value: template.slice(lastIndex) });
+    segments.push({
+      id: `t-${lastIndex}`,
+      kind: "text",
+      value: template.slice(lastIndex),
+    });
   }
   return segments;
 }
@@ -430,4 +438,30 @@ export function getPrimaryItemMeta(item: PromptItem, lang: UiLang = "zh"): strin
   const firstTrigger = item.triggers[0];
   if (firstTrigger) return formatTriggerLabel(firstTrigger, lang);
   return formatSectionLabel(item.section, lang);
+}
+
+function formatCompactMetric(value: number): string {
+  if (value >= 1000) {
+    return `${(value / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  }
+  return String(value);
+}
+
+export function formatPopularityMeta(item: PromptItem, lang: UiLang = "zh"): string | null {
+  const topSource = item.sources.reduce<PromptItem["sources"][number] | null>((best, source) => {
+    if (!best) return source;
+    const bestScore = best.bookmarkCount + best.likeCount * 0.5;
+    const currentScore = source.bookmarkCount + source.likeCount * 0.5;
+    return currentScore > bestScore ? source : best;
+  }, null);
+  if (!topSource) return null;
+  if (topSource.bookmarkCount > 0) {
+    const count = formatCompactMetric(topSource.bookmarkCount);
+    return lang === "en" ? `${count} saves` : `${count} 收藏`;
+  }
+  if (topSource.likeCount > 0) {
+    const count = formatCompactMetric(topSource.likeCount);
+    return lang === "en" ? `${count} likes` : `${count} 赞`;
+  }
+  return null;
 }

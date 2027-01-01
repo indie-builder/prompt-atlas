@@ -109,16 +109,10 @@ export function CopyMorphButton({
       </span>
       {variant !== "icon" && (
         <span className="stacked-label">
-          <span
-            className={copied ? "stacked-label-hidden" : undefined}
-            aria-hidden={copied}
-          >
+          <span className={copied ? "stacked-label-hidden" : undefined} aria-hidden={copied}>
             {idleLabel}
           </span>
-          <span
-            className={copied ? undefined : "stacked-label-hidden"}
-            aria-hidden={!copied}
-          >
+          <span className={copied ? undefined : "stacked-label-hidden"} aria-hidden={!copied}>
             {copiedLabel}
           </span>
         </span>

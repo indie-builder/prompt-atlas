@@ -1,12 +1,12 @@
 import rawPrompts from "../data/prompts.json";
-import { parsePromptDataset, type PromptItem } from "../types/prompt";
+import { type PromptItem, parsePromptDataset } from "../types/prompt";
 import {
   formatDomainLabel,
   formatKindLabel,
   formatTriggerLabel,
   GUIDES_FILTER,
-  TRIGGER_ORDER,
   type SortOrder,
+  TRIGGER_ORDER,
   type UiLang,
 } from "./labels";
 
@@ -104,43 +104,61 @@ export function filterPrompts(
   });
 }
 
-function scorePromptMatch(item: PromptItem, tokens: readonly string[]): number {
-  const titleLower = `${item.title} ${item.titleEn}`.toLowerCase();
-  const aliasLower = item.aliases.join(" ").toLowerCase();
-  const descLower = `${item.description} ${item.descriptionEn}`.toLowerCase();
-  const metaLower = [
-    ...item.triggers,
-    ...item.triggers.map((trigger) => formatTriggerLabel(trigger, "zh")),
-    ...item.triggers.map((trigger) => formatTriggerLabel(trigger, "en")),
-    ...item.domains,
-    ...item.domains.map((domain) => formatDomainLabel(domain, "zh")),
-    ...item.domains.map((domain) => formatDomainLabel(domain, "en")),
-    ...item.kinds,
-    ...item.kinds.map((kind) => formatKindLabel(kind, "zh")),
-    ...item.kinds.map((kind) => formatKindLabel(kind, "en")),
-    ...item.sources.flatMap((source) => [source.authorHandle, source.authorName]),
-  ]
-    .join(" ")
-    .toLowerCase();
-  const blocksLower = item.promptBlocks
-    .flatMap((block) => [block.label, block.content])
-    .join(" ")
-    .toLowerCase();
-  const bodyLower = item.bodyMarkdown.toLowerCase();
+interface SearchDoc {
+  titleLower: string;
+  aliasLower: string;
+  metaLower: string;
+  descLower: string;
+  blocksLower: string;
+  bodyLower: string;
+}
 
+function buildSearchDoc(item: PromptItem): SearchDoc {
+  return {
+    titleLower: `${item.title} ${item.titleEn}`.toLowerCase(),
+    aliasLower: item.aliases.join(" ").toLowerCase(),
+    metaLower: [
+      ...item.triggers,
+      ...item.triggers.map((trigger) => formatTriggerLabel(trigger, "zh")),
+      ...item.triggers.map((trigger) => formatTriggerLabel(trigger, "en")),
+      ...item.domains,
+      ...item.domains.map((domain) => formatDomainLabel(domain, "zh")),
+      ...item.domains.map((domain) => formatDomainLabel(domain, "en")),
+      ...item.kinds,
+      ...item.kinds.map((kind) => formatKindLabel(kind, "zh")),
+      ...item.kinds.map((kind) => formatKindLabel(kind, "en")),
+      ...item.sources.flatMap((source) => [source.authorHandle, source.authorName]),
+    ]
+      .join(" ")
+      .toLowerCase(),
+    descLower: `${item.description} ${item.descriptionEn}`.toLowerCase(),
+    blocksLower: item.promptBlocks
+      .flatMap((block) => [block.label, block.content])
+      .join(" ")
+      .toLowerCase(),
+    bodyLower: item.bodyMarkdown.toLowerCase(),
+  };
+}
+
+const searchIndex = new Map<string, SearchDoc>(
+  dataset.items.map((item) => [item.slug, buildSearchDoc(item)]),
+);
+
+function scorePromptMatch(item: PromptItem, tokens: readonly string[]): number {
+  const doc = searchIndex.get(item.slug) ?? buildSearchDoc(item);
   let score = 0;
   for (const token of tokens) {
-    if (titleLower.includes(token)) {
+    if (doc.titleLower.includes(token)) {
       score += 10;
-    } else if (aliasLower.includes(token)) {
+    } else if (doc.aliasLower.includes(token)) {
       score += 8;
-    } else if (metaLower.includes(token)) {
+    } else if (doc.metaLower.includes(token)) {
       score += 6;
-    } else if (descLower.includes(token)) {
+    } else if (doc.descLower.includes(token)) {
       score += 4;
-    } else if (blocksLower.includes(token)) {
+    } else if (doc.blocksLower.includes(token)) {
       score += 2;
-    } else if (bodyLower.includes(token)) {
+    } else if (doc.bodyLower.includes(token)) {
       score += 1;
     } else {
       return 0;
