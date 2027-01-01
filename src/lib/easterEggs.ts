@@ -26,10 +26,10 @@ export const SECRETS_CATALOG: readonly SecretEggDef[] = [
   },
   {
     id: "walker-boop",
-    titleEn: "Pixel Walker Boop",
-    titleZh: "像素小人互动",
-    hintEn: "Meet the pixel mascot at the bottom edge (or run /walker).",
-    hintZh: "滑到页面底部戳戳像素小人（或在 ⌘K 输入 /walker）。",
+    titleEn: "Pixel Pet Summon",
+    titleZh: "像素小宠召唤",
+    hintEn: "Click the >_ icon in the top-left to summon your pixel pet.",
+    hintZh: "点击左上角 >_ 图标召唤像素小宠出来运动。",
   },
   {
     id: "lucky-draw",
@@ -49,8 +49,8 @@ export const SECRETS_CATALOG: readonly SecretEggDef[] = [
     id: "matrix-rain",
     titleEn: "Blue Rain Overdrive",
     titleZh: "数字雨超频",
-    hintEn: "Tap >_ five times fast, or type /matrix in ⌘K.",
-    hintZh: "连点左上角 >_ 五次，或在 ⌘K 输入 /matrix。",
+    hintEn: "Tap Prompt Atlas 5× fast, or type /matrix in ⌘K.",
+    hintZh: "连点左上角标题五次，或在 ⌘K 输入 /matrix。",
   },
   {
     id: "sound-synth",
@@ -248,7 +248,7 @@ export function printConsoleEasterEgg(totalCount: number): void {
     "%c >_ Prompt Atlas %c\n" +
       `Curated bilingual prompt library (${totalCount} prompts & guides)\n` +
       "Repo: https://github.com/indie-builder/prompt-atlas\n" +
-      "Hint: type / in ⌘K (try /lucky, /matrix, /walker, or /sound), or tap >_ 5x",
+      "Hint: click >_ to summon your pixel pet, tap Prompt Atlas 5x, or type / in ⌘K (/lucky, /matrix, /walker, /sound)",
     "background:#1e2024;color:#60a5fa;font-weight:700;padding:3px 8px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;",
     "color:#5a606c;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.7;",
   );
