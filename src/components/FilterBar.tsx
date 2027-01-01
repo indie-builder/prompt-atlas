@@ -319,13 +319,15 @@ export function FilterBar({
                     <span className="creators-filter-count">{totalAuthorsCount}</span>
                   </>
                 )}
-                <ChevronDown
-                  size={13}
-                  strokeWidth={1.9}
-                  className="creators-filter-chevron"
-                  data-open={directoryOpen ? "true" : "false"}
-                  aria-hidden="true"
-                />
+                {activeAuthorProfile === null && (
+                  <ChevronDown
+                    size={13}
+                    strokeWidth={1.9}
+                    className="creators-filter-chevron"
+                    data-open={directoryOpen ? "true" : "false"}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
               {activeAuthorProfile && (
                 <button
@@ -334,7 +336,7 @@ export function FilterBar({
                   aria-label={uiLang === "en" ? "Clear creator filter" : "清除创作者筛选"}
                   onClick={onClearAuthor}
                 >
-                  <X size={13} strokeWidth={2.2} aria-hidden="true" />
+                  <X size={12} strokeWidth={2.2} aria-hidden="true" />
                 </button>
               )}
             </div>
