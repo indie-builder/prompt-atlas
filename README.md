@@ -2,16 +2,16 @@
 
 A clean editorial bilingual prompt platform for AI software engineering. Styled with a living top-half Digital Rain canvas, borderless masthead, crisp two-row discovery bar, and tactile responsive prompt cards; hover any card or prompt block to reveal its counterpart language in place with zero layout shift, browse by engineering moment, domain, or creator, sort by real X bookmarks & likes, fill `{{variables}}` live with session memory, copy in one click, export 2x Retina PNG specimen cards, and share direct parameterized links.
 
-面向软件开发的极简双语提示词图谱。顶部配备柔和下落的灰黑与淡蓝色交织数字雨画布与无边界导航，主体为清晰易扫的响应式双栏卡片网格；支持**原地悬停即时查看双语对照（零布局偏移）**、按研发场景 / 领域 / **33 位 X 创作者**聚合筛选、真实 X 收藏与点赞热度排序、跨卡片 `{{variable}}` 变量填参记忆、一键复制、2x Retina PNG 标本卡片导出与带参分享链接。
+面向软件开发的极简双语提示词图谱。顶部配备柔和下落的灰黑与淡蓝色交织数字雨画布与无边界导航，主体为清晰易扫的响应式双栏卡片网格；支持**原地悬停即时查看双语对照（零布局偏移）**、按研发场景 / 领域 / **X 创作者**聚合筛选、真实 X 收藏与点赞热度排序、跨卡片 `{{variable}}` 变量填参记忆、一键复制、2x Retina PNG 标本卡片导出与带参分享链接。
 
 ## Features
 
-- **Zero-CLS Editorial Architecture & Self-Hosted Assets**: Self-hosted `Albert Sans` variable woff2 (`font-display: optional`), `33` self-hosted curated X author avatars (`public/avatars/`), light & dark architectural tokens, `prefers-reduced-motion` / `prefers-reduced-transparency` / `prefers-contrast: more` adaptation, and a strict `'self'` + SHA-256 `Content-Security-Policy`.
+- **Zero-CLS Editorial Architecture & Self-Hosted Assets**: Self-hosted `Albert Sans` variable woff2 (`font-display: optional`), self-hosted curated X author avatars (`public/avatars/`), light & dark architectural tokens, `prefers-reduced-motion` / `prefers-reduced-transparency` / `prefers-contrast: more` adaptation, and a strict `'self'` + SHA-256 `Content-Security-Policy`.
 - **In-Place Hover-to-Reveal Bilingual Glosses (0px CLS)**:
   - **Trigger pills & sort selector**: Hovering or keyboard-focusing reveals the counterpart language in a non-clipped floating tooltip with instant adjacent handoff.
   - **Prompt cards**: Hovering title/description or matte specimen plates crossfades smoothly in place to peek the counterpart language.
   - **Prompt Reader**: 3-mode viewer (`English 原文` / `中文对照` / `双语对照`), hover counterpart header & variable glosses, side-by-side desktop modal + 1:1 Vaul mobile bottom drawer.
-- **Creators Directory & Author Spotlight**: Browse all 33 curated X creators with real avatars, curated counts, and aggregated X likes/bookmarks; click any card or reader author chip to filter via `?author=<handle>`.
+- **Creators Directory & Author Spotlight**: Browse all curated X creators with real avatars, curated counts, and aggregated X likes/bookmarks; click any card or reader author chip to filter via `?author=<handle>`.
 - **Real X Popularity Metrics & Dedicated Sorts**: Surface real X likes & bookmarks on every card, reader header, source link, and command palette entry; sort by `最新优先` / `最早优先` / `收藏最多` / `点赞最多` / `综合热度`.
 - **Hidden Pixel Walker Easter Egg**: Zero landing-page clutter — a minimalist monochrome 4px-grid pixel walker surprises you at the bottom of the page (click to return to top), peeks curiously in empty search/filter states, and patrols along the bottom edge via `/walker` or `/matrix` in `⌘K`.
 - **Power-User Workflow**: Instant `⌘K` / `/` bilingual search & slash commands (`/lucky`, `/matrix`, `/poteto`, `/theme`, `/lang`, `/shortcuts`), geek keyboard navigation (`J`/`K`/`Enter`/`C`/`?` with WCAG 2.1.4 single-key toggle), zero-login local bookmarks, session variable memory, parameterized share links (`?prompt=&variant=&v.<name>=`), and lazy-loaded 2x Retina PNG specimen export.
