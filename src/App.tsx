@@ -6,11 +6,13 @@ import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
 import { FilterBar } from "./components/FilterBar";
 import { FloatingDock } from "./components/FloatingDock";
+import { HeroPixelPet } from "./components/HeroPixelPet";
 import { PixelWalkerSprite } from "./components/PixelWalkerSprite";
 import { PixelWalkerStage } from "./components/PixelWalkerStage";
 import { PromptCard } from "./components/PromptCard";
 import { PromptCompactRow } from "./components/PromptCompactRow";
 import type { ReaderNavDirection } from "./components/PromptReader";
+import { ScrambleTitle } from "./components/ScrambleTitle";
 import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
 import {
@@ -156,6 +158,7 @@ const LUCKY_FORTUNES_EN: readonly string[] = [
   "Fresh roll",
 ];
 const LUCKY_FORTUNES_ZH: readonly string[] = ["盲盒灵感", "手气不错", "随机精选", "今日抽签"];
+const DICE_CONFETTI_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 const TOP_CREATOR_PREVIEW = orderedAuthors.slice(0, 3);
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -196,6 +199,8 @@ export function App() {
     loadDiscoveredEggs(),
   );
   const [diceSpinning, setDiceSpinning] = useState(false);
+  const [diceBurstKey, setDiceBurstKey] = useState(0);
+  const [brandPulsing, setBrandPulsing] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
   const [scrolledPastFilters, setScrolledPastFilters] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
@@ -208,6 +213,7 @@ export function App() {
   const filterSentinelRef = useRef<HTMLDivElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
   const themeToggleRef = useRef<HTMLButtonElement | null>(null);
+  const emblemGlyphRef = useRef<SVGGElement | null>(null);
   const savedSlugsRef = useRef<Set<string>>(savedSlugs);
   const heartedSlugsRef = useRef<Set<string>>(heartedSlugs);
   const savedOnlyRef = useRef<boolean>(savedOnly);
@@ -219,6 +225,9 @@ export function App() {
   const lastLuckySlugRef = useRef<string | null>(null);
   const luckyCountRef = useRef<number>(0);
   const diceTimerRef = useRef<number | null>(null);
+  const diceBurstTimerRef = useRef<number | null>(null);
+  const luckyOpenTimerRef = useRef<number | null>(null);
+  const brandPulseTimerRef = useRef<number | null>(null);
 
   const scopedBaseItems = useMemo(() => {
     const searched =
@@ -328,6 +337,9 @@ export function App() {
   useEffect(() => {
     return () => {
       if (diceTimerRef.current !== null) window.clearTimeout(diceTimerRef.current);
+      if (diceBurstTimerRef.current !== null) window.clearTimeout(diceBurstTimerRef.current);
+      if (luckyOpenTimerRef.current !== null) window.clearTimeout(luckyOpenTimerRef.current);
+      if (brandPulseTimerRef.current !== null) window.clearTimeout(brandPulseTimerRef.current);
     };
   }, []);
 
@@ -865,7 +877,37 @@ export function App() {
     ],
   );
 
+  function handleBrandPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const glyph = emblemGlyphRef.current;
+    if (!glyph) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const relX = (event.clientX - (rect.left + rect.width / 2)) / Math.max(1, rect.width / 2);
+    const relY = (event.clientY - (rect.top + rect.height / 2)) / Math.max(1, rect.height / 2);
+    const tx = Math.max(-3.5, Math.min(3.5, relX * 3.5));
+    const ty = Math.max(-3.5, Math.min(3.5, relY * 3.5));
+    glyph.dataset.magnetic = "true";
+    glyph.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+  }
+
+  function handleBrandPointerLeave() {
+    const glyph = emblemGlyphRef.current;
+    if (!glyph) return;
+    delete glyph.dataset.magnetic;
+    glyph.style.transform = "translate3d(0, 0, 0)";
+  }
+
   function handleBrandClick() {
+    if (brandPulseTimerRef.current !== null) window.clearTimeout(brandPulseTimerRef.current);
+    setBrandPulsing(false);
+    window.requestAnimationFrame(() => {
+      setBrandPulsing(true);
+      brandPulseTimerRef.current = window.setTimeout(() => {
+        setBrandPulsing(false);
+        brandPulseTimerRef.current = null;
+      }, 210);
+    });
     if (overdrive) {
       brandClickTimesRef.current = [];
       setOverdriveWithToast(false);
@@ -1089,16 +1131,26 @@ export function App() {
   }, [uiLang]);
 
   const handleLuckyDraw = useCallback(
-    (returnFocusEl?: HTMLElement | null) => {
+    (returnFocusEl?: HTMLElement | null, openDelayMs = 0) => {
       if (diceTimerRef.current !== null) window.clearTimeout(diceTimerRef.current);
+      if (diceBurstTimerRef.current !== null) window.clearTimeout(diceBurstTimerRef.current);
+      if (luckyOpenTimerRef.current !== null) {
+        window.clearTimeout(luckyOpenTimerRef.current);
+        luckyOpenTimerRef.current = null;
+      }
       setDiceSpinning(false);
+      setDiceBurstKey((prev) => prev + 1);
       window.requestAnimationFrame(() => {
         setDiceSpinning(true);
         diceTimerRef.current = window.setTimeout(() => {
           setDiceSpinning(false);
           diceTimerRef.current = null;
-        }, 340);
+        }, 380);
       });
+      diceBurstTimerRef.current = window.setTimeout(() => {
+        setDiceBurstKey(0);
+        diceBurstTimerRef.current = null;
+      }, 460);
       const pickedSlug = pickLuckySlug(LUCKY_POOL_SLUGS, lastLuckySlugRef.current);
       if (!pickedSlug) return;
       const pickedItem = promptBySlug.get(pickedSlug);
@@ -1107,35 +1159,48 @@ export function App() {
       playLucky();
       unlockEgg("lucky-draw");
       preloadReader();
-      setReaderActivated(true);
-      setReaderNavDirection(null);
-      setReaderInitialVariant(0);
-      setReaderInitialUrlVars({});
-      if (returnFocusEl !== undefined) {
-        readerReturnFocusRef.current = returnFocusEl;
+
+      const openPicked = () => {
+        setReaderActivated(true);
+        setReaderNavDirection(null);
+        setReaderInitialVariant(0);
+        setReaderInitialUrlVars({});
+        if (returnFocusEl !== undefined) {
+          readerReturnFocusRef.current = returnFocusEl;
+        }
+        setActiveSlug(pickedSlug);
+        window.history.pushState(
+          null,
+          "",
+          buildUrl({
+            trigger: activeTrigger,
+            domain: activeDomain,
+            sort: activeSort,
+            author: activeAuthor,
+            query: activeQuery,
+            view: viewMode,
+            slug: pickedSlug,
+          }),
+        );
+        const title = getItemTitle(pickedItem, uiLang);
+        const idx = luckyCountRef.current;
+        luckyCountRef.current += 1;
+        const prefix =
+          uiLang === "en"
+            ? LUCKY_FORTUNES_EN[idx % LUCKY_FORTUNES_EN.length]
+            : LUCKY_FORTUNES_ZH[idx % LUCKY_FORTUNES_ZH.length];
+        toast(`${prefix} · ${title}`, { id: "easter-lucky" });
+      };
+
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (openDelayMs > 0 && !reduced) {
+        luckyOpenTimerRef.current = window.setTimeout(() => {
+          luckyOpenTimerRef.current = null;
+          openPicked();
+        }, openDelayMs);
+      } else {
+        openPicked();
       }
-      setActiveSlug(pickedSlug);
-      window.history.pushState(
-        null,
-        "",
-        buildUrl({
-          trigger: activeTrigger,
-          domain: activeDomain,
-          sort: activeSort,
-          author: activeAuthor,
-          query: activeQuery,
-          view: viewMode,
-          slug: pickedSlug,
-        }),
-      );
-      const title = getItemTitle(pickedItem, uiLang);
-      const idx = luckyCountRef.current;
-      luckyCountRef.current += 1;
-      const prefix =
-        uiLang === "en"
-          ? LUCKY_FORTUNES_EN[idx % LUCKY_FORTUNES_EN.length]
-          : LUCKY_FORTUNES_ZH[idx % LUCKY_FORTUNES_ZH.length];
-      toast(`${prefix} · ${title}`, { id: "easter-lucky" });
     },
     [
       activeTrigger,
@@ -1289,23 +1354,34 @@ export function App() {
         >
           <header className="masthead">
             <div className="container masthead-inner">
-              <button type="button" className="brand-button" onClick={handleBrandClick}>
+              <button
+                type="button"
+                className="brand-button"
+                onPointerMove={handleBrandPointerMove}
+                onPointerLeave={handleBrandPointerLeave}
+                onClick={handleBrandClick}
+              >
                 <span className="brand-emblem" aria-hidden="true">
                   <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
                     <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
-                    <path
-                      d="M11 11.5L15.5 16L11 20.5"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M16.5 20.5H21.5"
-                      stroke="var(--accent-blue)"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
+                    <g ref={emblemGlyphRef} className="brand-emblem-glyph">
+                      <path
+                        className="brand-chevron"
+                        data-pulsing={brandPulsing ? "true" : "false"}
+                        d="M11 11.5L15.5 16L11 20.5"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        className="brand-cursor-bar"
+                        d="M16.5 20.5H21.5"
+                        stroke="var(--accent-blue)"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </g>
                   </svg>
                 </span>
                 <span className="brand-title">
@@ -1337,9 +1413,16 @@ export function App() {
                   title={uiLang === "en" ? "Lucky prompt draw" : "盲盒手气：随机抽一条"}
                   onPointerEnter={preloadReader}
                   onFocus={preloadReader}
-                  onClick={(event) => handleLuckyDraw(event.currentTarget)}
+                  onClick={(event) => handleLuckyDraw(event.currentTarget, 150)}
                 >
                   <Dices size={17} strokeWidth={1.75} aria-hidden="true" />
+                  {diceBurstKey > 0 && (
+                    <span key={diceBurstKey} className="dice-confetti-burst" aria-hidden="true">
+                      {DICE_CONFETTI_INDICES.map((idx) => (
+                        <span key={idx} className="dice-confetti-pixel" />
+                      ))}
+                    </span>
+                  )}
                 </button>
 
                 <button
@@ -1397,10 +1480,21 @@ export function App() {
             <div className="container">
               <section className="editorial-header">
                 <h1 className="editorial-title" onDoubleClick={() => handleLuckyDraw()}>
-                  {uiLang === "en"
-                    ? "Prompts for Building Better Software"
-                    : "面向软件开发的精选提示词"}
+                  <ScrambleTitle
+                    text={
+                      uiLang === "en"
+                        ? "Prompts for Building Better Software"
+                        : "面向软件开发的精选提示词"
+                    }
+                    lang={uiLang}
+                  />
                 </h1>
+                <HeroPixelPet
+                  uiLang={uiLang}
+                  paused={isModalOpen}
+                  onWalkerBoop={handleWalkerBoop}
+                  onLuckyDraw={() => handleLuckyDraw()}
+                />
               </section>
 
               <FilterBar

@@ -126,6 +126,58 @@
   color: var(--text-strong);
 }
 
+.brand-emblem-glyph {
+  transition: transform 240ms var(--ease-spring);
+}
+
+.brand-emblem-glyph[data-magnetic="true"] {
+  transition: transform 60ms linear;
+}
+
+@keyframes brandCursorBlink {
+  0%,
+  84%,
+  100% {
+    opacity: 1;
+  }
+  90%,
+  94% {
+    opacity: 0.14;
+  }
+}
+
+@keyframes brandChevronPulse {
+  0% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(2.5px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.brand-cursor-bar {
+  animation: brandCursorBlink 4.2s ease-in-out infinite;
+}
+
+.brand-chevron[data-pulsing="true"] {
+  animation: brandChevronPulse 200ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-emblem-glyph,
+  .brand-emblem-glyph[data-magnetic="true"] {
+    transition: none;
+  }
+
+  .brand-cursor-bar,
+  .brand-chevron[data-pulsing="true"] {
+    animation: none;
+  }
+}
+
 .brand-title {
   font-size: 1.0625rem;
   font-weight: 600;
@@ -786,15 +838,32 @@
   transform: scale(0.97);
 }
 
-@keyframes diceSpin {
+@keyframes diceToss {
   0% {
-    transform: rotate(0deg) scale(1);
+    transform: translateY(0) rotate(0deg) scale(1);
   }
-  45% {
-    transform: rotate(180deg) scale(1.08);
+  38% {
+    transform: translateY(-7px) rotate(185deg) scale(1.1);
+  }
+  78% {
+    transform: translateY(1px) rotate(360deg) scale(0.95);
   }
   100% {
-    transform: rotate(360deg) scale(1);
+    transform: translateY(0) rotate(360deg) scale(1);
+  }
+}
+
+@keyframes diceConfettiPop {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  65% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cx), var(--cy), 0) scale(0.4) rotate(var(--cr));
   }
 }
 
@@ -833,12 +902,89 @@
 }
 
 .lucky-draw-btn[data-spinning="true"] svg {
-  animation: diceSpin 320ms var(--ease-out);
+  animation: diceToss 360ms var(--ease-out);
+}
+
+.dice-confetti-burst {
+  position: absolute;
+  inset: 50%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dice-confetti-pixel {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  animation: diceConfettiPop 420ms var(--ease-out) forwards;
+}
+
+.dice-confetti-pixel:nth-child(1) {
+  --cx: -26px;
+  --cy: -18px;
+  --cr: -95deg;
+  background: var(--accent-blue);
+}
+
+.dice-confetti-pixel:nth-child(2) {
+  --cx: -6px;
+  --cy: -32px;
+  --cr: 75deg;
+  background: #38bdf8;
+}
+
+.dice-confetti-pixel:nth-child(3) {
+  --cx: 22px;
+  --cy: -24px;
+  --cr: 120deg;
+  background: #f59e0b;
+}
+
+.dice-confetti-pixel:nth-child(4) {
+  --cx: 32px;
+  --cy: -2px;
+  --cr: -60deg;
+  background: var(--heart-rose);
+}
+
+.dice-confetti-pixel:nth-child(5) {
+  --cx: 24px;
+  --cy: 24px;
+  --cr: 110deg;
+  background: var(--accent-blue);
+}
+
+.dice-confetti-pixel:nth-child(6) {
+  --cx: -2px;
+  --cy: 30px;
+  --cr: -85deg;
+  background: #38bdf8;
+}
+
+.dice-confetti-pixel:nth-child(7) {
+  --cx: -24px;
+  --cy: 22px;
+  --cr: 95deg;
+  background: #f59e0b;
+}
+
+.dice-confetti-pixel:nth-child(8) {
+  --cx: -32px;
+  --cy: 4px;
+  --cr: -120deg;
+  background: var(--heart-rose);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lucky-draw-btn[data-spinning="true"] svg {
     animation: none;
+  }
+
+  .dice-confetti-burst {
+    display: none;
   }
 }
 
@@ -923,17 +1069,24 @@
 }
 
 .editorial-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   padding: 14px 0 20px;
 }
 
 @media (max-width: 640px) {
   .editorial-header {
+    gap: 12px;
     padding: 10px 0 16px;
   }
 }
 
 .editorial-title {
   margin: 0;
+  flex: 1;
+  min-width: 0;
   font-size: clamp(1.75rem, 3vw, 2.375rem);
   line-height: 1.2;
   font-weight: 500;
@@ -941,6 +1094,130 @@
   color: var(--text-strong);
   overflow-wrap: anywhere;
   cursor: default;
+}
+
+.scramble-word {
+  position: relative;
+  display: inline-block;
+}
+
+.scramble-word[data-scrambling="true"] .scramble-word-sizer {
+  opacity: 0;
+}
+
+.scramble-word-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--accent-blue-text);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero-pet-slot {
+  position: relative;
+  width: 28px;
+  height: 32px;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+.hero-pet-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  border-radius: 6px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.hero-pet-btn::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.hero-pet-art {
+  transition: transform 140ms var(--ease-out);
+}
+
+.hero-pet-btn[data-dragging="true"] {
+  cursor: grabbing;
+  z-index: var(--z-header);
+}
+
+.hero-pet-btn[data-springing="true"] {
+  z-index: var(--z-header);
+}
+
+.hero-pet-btn[data-motion="jump"] .hero-pet-art {
+  animation: walkerJump 320ms var(--ease-out);
+}
+
+.hero-pet-btn[data-motion="flip"] .hero-pet-art {
+  animation: walkerFlip 420ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-pet-btn:not([data-dragging="true"]):not([data-springing="true"]):hover .hero-pet-art {
+    transform: scale(1.08);
+  }
+}
+
+.hero-pet-btn:not([data-dragging="true"]):not([data-springing="true"]):active .hero-pet-art {
+  transform: scale(0.95);
+}
+
+.hero-pet-bubble {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: var(--z-header);
+  max-width: min(240px, calc(100vw - 32px));
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-strong);
+  box-shadow: var(--shadow-modal);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: bottom right;
+  animation: walkerBubbleIn 160ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-pet-btn {
+    cursor: pointer;
+  }
+
+  .hero-pet-art {
+    transition: opacity 120ms ease;
+  }
+
+  .hero-pet-btn[data-motion="jump"] .hero-pet-art,
+  .hero-pet-btn[data-motion="flip"] .hero-pet-art {
+    animation: none;
+  }
+
+  .hero-pet-bubble {
+    animation-name: fadeOnly;
+    animation-duration: 120ms;
+    animation-timing-function: ease;
+  }
+}
+
+@media print {
+  .hero-pet-slot {
+    display: none;
+  }
 }
 
 .colophon-bar {
