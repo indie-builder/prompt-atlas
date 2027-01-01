@@ -1195,16 +1195,10 @@
 .hero-pet-anchor {
   position: absolute;
   left: 0;
-  top: -14px;
+  top: 0;
   width: 28px;
   height: 32px;
   pointer-events: none;
-}
-
-@media (max-width: 640px) {
-  .hero-pet-anchor {
-    top: -18px;
-  }
 }
 
 .hero-pet-btn {
@@ -1223,7 +1217,7 @@
 .hero-pet-btn::before {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: -8px -6px 0 -6px;
 }
 
 .hero-pet-art {
