@@ -29,6 +29,7 @@ interface AnimState {
 interface DragState {
   pointerId: number;
   startY: number;
+  grabOffsetY: number;
   dragged: boolean;
 }
 
@@ -277,7 +278,7 @@ export function RopeWalkerTrack({ uiLang }: RopeWalkerTrackProps) {
         return;
       }
 
-      if (!state.wideViewport || state.reducedMotion) {
+      if (!state.wideViewport || state.reducedMotion || dragRef.current?.dragged) {
         stopLoop();
         state.currentProgress = nextScroll.progress;
         state.sway = 0;
@@ -365,11 +366,25 @@ export function RopeWalkerTrack({ uiLang }: RopeWalkerTrackProps) {
     });
   }
 
-  function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleRailPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     dragRef.current = {
       pointerId: event.pointerId,
       startY: event.clientY,
+      grabOffsetY: 0,
+      dragged: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleWalkerPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const btnRect = event.currentTarget.getBoundingClientRect();
+    const walkerCenterY = btnRect.top + btnRect.height / 2;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      grabOffsetY: event.clientY - walkerCenterY,
       dragged: false,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -383,7 +398,7 @@ export function RopeWalkerTrack({ uiLang }: RopeWalkerTrackProps) {
       setDragging(true);
     }
     if (active.dragged) {
-      scrollToClientY(event.clientY, "auto");
+      scrollToClientY(event.clientY - active.grabOffsetY, "auto");
     }
   }
 
@@ -475,7 +490,7 @@ export function RopeWalkerTrack({ uiLang }: RopeWalkerTrackProps) {
         className="rope-rail-hit"
         tabIndex={-1}
         aria-label={uiLang === "en" ? "Jump to scroll position" : "跳转到对应阅读位置"}
-        onPointerDown={handlePointerDown}
+        onPointerDown={handleRailPointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishPointerDrag}
         onPointerCancel={finishPointerDrag}
@@ -519,7 +534,7 @@ export function RopeWalkerTrack({ uiLang }: RopeWalkerTrackProps) {
           data-hopping={hopping ? "true" : "false"}
           aria-label={walkerLabel}
           title={walkerLabel}
-          onPointerDown={handlePointerDown}
+          onPointerDown={handleWalkerPointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishPointerDrag}
           onPointerCancel={finishPointerDrag}

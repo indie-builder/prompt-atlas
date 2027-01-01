@@ -175,8 +175,30 @@ function PromptReaderSession({
   }
 
   function handleClearVariables() {
+    const snapshot: Record<string, string> = {};
+    declaredVarNames.forEach((name) => {
+      const existing = variableValues[name];
+      if (existing && existing.length > 0) {
+        snapshot[name] = existing;
+      }
+    });
     setVariableValues({});
     clearSessionVariables(declaredVarNames);
+    if (Object.keys(snapshot).length === 0) return;
+
+    toast(uiLang === "en" ? "Variables cleared" : "已清空变量", {
+      id: "clear-vars",
+      duration: 4000,
+      action: {
+        label: uiLang === "en" ? "Undo" : "撤销",
+        onClick: () => {
+          setVariableValues((prev) => ({ ...prev, ...snapshot }));
+          Object.entries(snapshot).forEach(([name, value]) => {
+            writeSessionVariable(name, value);
+          });
+        },
+      },
+    });
   }
 
   async function copyBlockWithToast(block: PromptBlock): Promise<boolean> {
@@ -264,7 +286,7 @@ function PromptReaderSession({
   async function handleExportPng(): Promise<void> {
     if (exportingPng) return;
     setExportingPng(true);
-    try {
+    const exportTask = (async () => {
       const { exportSpecimenPng } = await import("../lib/exportSpecimen");
       const ok = await exportSpecimenPng({
         item,
@@ -273,15 +295,22 @@ function PromptReaderSession({
         uiLang,
         activePairTitle: activePair?.title ?? null,
       });
-      if (ok) {
-        toast.success(uiLang === "en" ? "Specimen PNG saved" : "标本卡片图已保存", {
-          id: "export-png",
-        });
-      } else {
-        toast.error(uiLang === "en" ? "Could not export PNG" : "图片导出失败", {
-          id: "export-png-error",
-        });
+      if (!ok) {
+        throw new Error("PNG export failed");
       }
+    })();
+
+    toast.promise(exportTask, {
+      id: "export-png",
+      loading: uiLang === "en" ? "Rendering 2x specimen PNG..." : "正在生成 2x 标本图…",
+      success: uiLang === "en" ? "Specimen PNG saved" : "标本卡片图已保存",
+      error: uiLang === "en" ? "Could not export PNG" : "无法导出图片",
+    });
+
+    try {
+      await exportTask;
+    } catch {
+      return;
     } finally {
       setExportingPng(false);
     }
@@ -546,6 +575,7 @@ export function PromptReader({
     return (
       <Drawer.Root
         open={item !== null}
+        shouldScaleBackground={true}
         onOpenChange={(open) => {
           if (!open) onClose();
         }}

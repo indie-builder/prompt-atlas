@@ -316,6 +316,16 @@
   color: var(--accent-blue-text);
 }
 
+.card-bookmark-btn[data-saved="true"] svg {
+  animation: bookmarkPop 200ms var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-bookmark-btn[data-saved="true"] svg {
+    animation: none;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .card-bookmark-btn:hover {
     background-color: var(--accent-blue-soft);

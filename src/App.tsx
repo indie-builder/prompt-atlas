@@ -237,6 +237,9 @@ export function App() {
   );
   const [savedSlugs, setSavedSlugs] = useState<Set<string>>(() => loadBookmarks(VALID_SLUG_SET));
   const [savedOnly, setSavedOnly] = useState(false);
+  const [scrolled, setScrolled] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.scrollY > 12 : false,
+  );
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
   const [overdrive, setOverdrive] = useState(false);
@@ -244,6 +247,8 @@ export function App() {
   const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
 
   const pageShellRef = useRef<HTMLDivElement | null>(null);
+  const savedSlugsRef = useRef<Set<string>>(savedSlugs);
+  const savedOnlyRef = useRef<boolean>(savedOnly);
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -285,6 +290,24 @@ export function App() {
       shell.inert = false;
     };
   }, [isModalOpen]);
+
+  useEffect(() => {
+    savedSlugsRef.current = savedSlugs;
+  }, [savedSlugs]);
+
+  useEffect(() => {
+    savedOnlyRef.current = savedOnly;
+  }, [savedOnly]);
+
+  useEffect(() => {
+    function handleWindowScroll() {
+      const next = window.scrollY > 12;
+      setScrolled((prev) => (prev === next ? prev : next));
+    }
+    handleWindowScroll();
+    window.addEventListener("scroll", handleWindowScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleWindowScroll);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -437,35 +460,54 @@ export function App() {
     }
   }, []);
 
+  const restoreBookmark = useCallback((slug: string, restoreSavedOnly: boolean) => {
+    if (!VALID_SLUG_SET.has(slug)) return;
+    const next = new Set(savedSlugsRef.current);
+    next.add(slug);
+    savedSlugsRef.current = next;
+    setSavedSlugs(next);
+    saveBookmarks(next);
+    if (restoreSavedOnly) {
+      savedOnlyRef.current = true;
+      setSavedOnly(true);
+    }
+  }, []);
+
   const handleToggleBookmark = useCallback(
     (slug: string) => {
       if (!VALID_SLUG_SET.has(slug)) return;
-      setSavedSlugs((prev) => {
-        const next = new Set(prev);
-        const removing = next.has(slug);
-        if (removing) {
-          next.delete(slug);
-        } else {
-          next.add(slug);
-        }
-        saveBookmarks(next);
-        if (next.size === 0) {
-          setSavedOnly(false);
-        }
-        toast.success(
-          uiLang === "en"
-            ? removing
-              ? "Removed from saved"
-              : "Saved to bookmarks"
-            : removing
-              ? "已取消收藏"
-              : "已加入本地收藏",
-          { id: "bookmark-toggle" },
-        );
-        return next;
-      });
+      const wasSaved = savedSlugsRef.current.has(slug);
+      const wasViewingSavedOnly = savedOnlyRef.current;
+      const next = new Set(savedSlugsRef.current);
+      if (wasSaved) {
+        next.delete(slug);
+      } else {
+        next.add(slug);
+      }
+      savedSlugsRef.current = next;
+      setSavedSlugs(next);
+      saveBookmarks(next);
+      const exitedSavedOnly = wasViewingSavedOnly && next.size === 0;
+      if (exitedSavedOnly) {
+        savedOnlyRef.current = false;
+        setSavedOnly(false);
+      }
+      if (wasSaved) {
+        toast(uiLang === "en" ? "Removed from saved" : "已取消收藏", {
+          id: "bookmark-undo",
+          duration: 4000,
+          action: {
+            label: uiLang === "en" ? "Undo" : "撤销",
+            onClick: () => restoreBookmark(slug, exitedSavedOnly),
+          },
+        });
+      } else {
+        toast.success(uiLang === "en" ? "Saved to bookmarks" : "已加入本地收藏", {
+          id: "bookmark-toggle",
+        });
+      }
     },
-    [uiLang],
+    [uiLang, restoreBookmark],
   );
 
   const setOverdriveWithToast = useCallback(
@@ -958,405 +1000,413 @@ export function App() {
 
   return (
     <>
-      <AsciiAtmosphere theme={theme} paused={isModalOpen} overdrive={overdrive} />
+      <div data-vaul-drawer-wrapper="" className="vaul-drawer-wrapper">
+        <AsciiAtmosphere theme={theme} paused={isModalOpen} overdrive={overdrive} />
 
-      <div ref={pageShellRef} className="page-shell" data-overdrive={overdrive ? "true" : "false"}>
-        <header className="masthead">
-          <div className="container masthead-inner">
-            <button type="button" className="brand-button" onClick={handleBrandClick}>
-              <span className="brand-emblem" aria-hidden="true">
-                <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
-                  <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
-                  <path
-                    d="M11 11.5L15.5 16L11 20.5"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M16.5 20.5H21.5"
-                    stroke="var(--accent-blue)"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-              <span className="brand-title">{uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}</span>
-            </button>
-
-            <div className="masthead-actions">
-              <button
-                type="button"
-                className="search-trigger"
-                aria-label={uiLang === "en" ? "Search prompts" : "搜索提示词"}
-                onPointerEnter={preloadPalette}
-                onFocus={preloadPalette}
-                onClick={(event) => openPalette(event.currentTarget)}
-              >
-                <span className="search-trigger-left">
-                  <Search size={16} strokeWidth={1.6} aria-hidden="true" />
-                  <span>{uiLang === "en" ? "Search" : "搜索"}</span>
+        <div
+          ref={pageShellRef}
+          className="page-shell"
+          data-overdrive={overdrive ? "true" : "false"}
+        >
+          <header className="masthead" data-scrolled={scrolled ? "true" : "false"}>
+            <div className="container masthead-inner">
+              <button type="button" className="brand-button" onClick={handleBrandClick}>
+                <span className="brand-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+                    <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
+                    <path
+                      d="M11 11.5L15.5 16L11 20.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M16.5 20.5H21.5"
+                      stroke="var(--accent-blue)"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </span>
-                <kbd className="search-kbd">⌘K</kbd>
-              </button>
-
-              <button
-                type="button"
-                className="lang-toggle"
-                aria-label={uiLang === "zh" ? "Switch interface to English" : "切换界面为中文"}
-                aria-pressed={uiLang === "en"}
-                onClick={handleToggleLang}
-              >
-                <span className={uiLang === "zh" ? "lang-opt lang-opt-active" : "lang-opt"}>
-                  中
-                </span>
-                <span className="lang-sep" aria-hidden="true">
-                  /
-                </span>
-                <span className={uiLang === "en" ? "lang-opt lang-opt-active" : "lang-opt"}>
-                  EN
+                <span className="brand-title">
+                  {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
                 </span>
               </button>
 
-              <button
-                type="button"
-                className="theme-toggle-btn"
-                aria-label={
-                  uiLang === "en"
-                    ? theme === "dark"
-                      ? "Switch to light theme"
-                      : "Switch to dark theme"
-                    : theme === "dark"
-                      ? "切换到浅色模式"
-                      : "切换到深色模式"
-                }
-                onClick={handleToggleTheme}
-              >
-                {theme === "dark" ? (
-                  <Sun size={18} strokeWidth={1.6} aria-hidden="true" />
-                ) : (
-                  <Moon size={18} strokeWidth={1.6} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <main className="main-content">
-          <div className="container">
-            <section className="editorial-header">
-              <h1 className="editorial-title">
-                {uiLang === "en"
-                  ? "Prompts for Building Better Software"
-                  : "面向软件开发的精选提示词"}
-              </h1>
-            </section>
-
-            <section
-              className="filter-bar"
-              aria-label={uiLang === "en" ? "Filter prompts" : "筛选提示词"}
-            >
-              <div className="trigger-strip-wrap">
-                <div
-                  className="trigger-strip"
-                  role="tablist"
-                  aria-label={uiLang === "en" ? "Engineering moment" : "研发场景"}
-                  onScroll={hideTriggerTooltip}
-                  onPointerLeave={(event) => {
-                    if (event.pointerType === "mouse") hideTriggerTooltip();
-                  }}
+              <div className="masthead-actions">
+                <button
+                  type="button"
+                  className="search-trigger"
+                  aria-label={uiLang === "en" ? "Search prompts" : "搜索提示词"}
+                  onPointerEnter={preloadPalette}
+                  onFocus={preloadPalette}
+                  onClick={(event) => openPalette(event.currentTarget)}
                 >
-                  <SlidingPillIndicator
-                    activeKey={activeTrigger}
-                    measureKey={`${uiLang}:${filteredItems.length}`}
-                    className="trigger-pill-bg"
-                  />
-                  {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
-                    const selected = trigger === activeTrigger;
-                    const label = formatTriggerLabel(trigger, uiLang);
-                    return (
+                  <span className="search-trigger-left">
+                    <Search size={16} strokeWidth={1.6} aria-hidden="true" />
+                    <span>{uiLang === "en" ? "Search" : "搜索"}</span>
+                  </span>
+                  <kbd className="search-kbd">⌘K</kbd>
+                </button>
+
+                <button
+                  type="button"
+                  className="lang-toggle"
+                  aria-label={uiLang === "zh" ? "Switch interface to English" : "切换界面为中文"}
+                  aria-pressed={uiLang === "en"}
+                  onClick={handleToggleLang}
+                >
+                  <span className={uiLang === "zh" ? "lang-opt lang-opt-active" : "lang-opt"}>
+                    中
+                  </span>
+                  <span className="lang-sep" aria-hidden="true">
+                    /
+                  </span>
+                  <span className={uiLang === "en" ? "lang-opt lang-opt-active" : "lang-opt"}>
+                    EN
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="theme-toggle-btn"
+                  aria-label={
+                    uiLang === "en"
+                      ? theme === "dark"
+                        ? "Switch to light theme"
+                        : "Switch to dark theme"
+                      : theme === "dark"
+                        ? "切换到浅色模式"
+                        : "切换到深色模式"
+                  }
+                  onClick={handleToggleTheme}
+                >
+                  {theme === "dark" ? (
+                    <Sun size={18} strokeWidth={1.6} aria-hidden="true" />
+                  ) : (
+                    <Moon size={18} strokeWidth={1.6} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main className="main-content">
+            <div className="container">
+              <section className="editorial-header">
+                <h1 className="editorial-title">
+                  {uiLang === "en"
+                    ? "Prompts for Building Better Software"
+                    : "面向软件开发的精选提示词"}
+                </h1>
+              </section>
+
+              <section
+                className="filter-bar"
+                aria-label={uiLang === "en" ? "Filter prompts" : "筛选提示词"}
+              >
+                <div className="trigger-strip-wrap">
+                  <div
+                    className="trigger-strip"
+                    role="tablist"
+                    aria-label={uiLang === "en" ? "Engineering moment" : "研发场景"}
+                    onScroll={hideTriggerTooltip}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType === "mouse") hideTriggerTooltip();
+                    }}
+                  >
+                    <SlidingPillIndicator
+                      activeKey={activeTrigger}
+                      measureKey={`${uiLang}:${filteredItems.length}`}
+                      className="trigger-pill-bg"
+                    />
+                    {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
+                      const selected = trigger === activeTrigger;
+                      const label = formatTriggerLabel(trigger, uiLang);
+                      return (
+                        <button
+                          key={trigger}
+                          ref={(node) => {
+                            if (node) {
+                              tabButtonRefs.current.set(trigger, node);
+                            } else {
+                              tabButtonRefs.current.delete(trigger);
+                            }
+                          }}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          tabIndex={selected ? 0 : -1}
+                          className="trigger-pill"
+                          onPointerEnter={(event) => {
+                            if (event.pointerType === "mouse") {
+                              showTriggerTooltip(trigger, event.currentTarget, false);
+                            }
+                          }}
+                          onFocus={(event) => {
+                            if (event.currentTarget.matches(":focus-visible")) {
+                              showTriggerTooltip(trigger, event.currentTarget, true);
+                            }
+                          }}
+                          onBlur={hideTriggerTooltip}
+                          onClick={() => updateFilters(trigger, activeDomain)}
+                          onKeyDown={(event) => handleTriggerTabKeyDown(event, index)}
+                        >
+                          <span className="trigger-pill-label">
+                            {label}
+                            {selected && (
+                              <span className="trigger-pill-count tabular-nums">
+                                {filteredItems.length}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="filter-controls">
+                  <div className="filter-controls-left">
+                    <button
+                      type="button"
+                      className="creators-filter-btn tabular-nums"
+                      aria-expanded={directoryOpen}
+                      aria-controls="author-directory-panel"
+                      data-active={activeAuthorProfile !== null || directoryOpen ? "true" : "false"}
+                      onClick={() => setDirectoryOpen((prev) => !prev)}
+                    >
+                      {activeAuthorProfile ? (
+                        <>
+                          <AuthorAvatar
+                            src={activeAuthorProfile.avatar}
+                            name={activeAuthorProfile.name}
+                            handle={activeAuthorProfile.handle}
+                            size={18}
+                            eager={true}
+                          />
+                          <span className="creators-filter-handle">
+                            @{activeAuthorProfile.handle}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="creators-avatar-stack" aria-hidden="true">
+                            {TOP_CREATOR_PREVIEW.map((creator) => (
+                              <AuthorAvatar
+                                key={creator.handle}
+                                src={creator.avatar}
+                                name={creator.name}
+                                handle={creator.handle}
+                                size={18}
+                                eager={true}
+                                className="creators-stack-item"
+                              />
+                            ))}
+                          </span>
+                          <span>{uiLang === "en" ? "Creators" : "创作者"}</span>
+                          <span className="creators-filter-count">{orderedAuthors.length}</span>
+                        </>
+                      )}
+                      <ChevronDown
+                        size={13}
+                        strokeWidth={1.9}
+                        className="creators-filter-chevron"
+                        data-open={directoryOpen ? "true" : "false"}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    <div className="domain-select-wrap">
+                      <label htmlFor="domain-filter" className="sr-only">
+                        {uiLang === "en" ? "Filter by domain" : "按领域筛选"}
+                      </label>
+                      <select
+                        id="domain-filter"
+                        className="domain-select"
+                        value={activeDomain}
+                        onChange={(event) =>
+                          updateFilters(activeTrigger, event.target.value, activeSort)
+                        }
+                      >
+                        <option value="all">{uiLang === "en" ? "All domains" : "全部领域"}</option>
+                        {sortedDomains.map((domain) => (
+                          <option key={domain} value={domain}>
+                            {formatDomainLabel(domain, uiLang)}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        size={14}
+                        strokeWidth={1.8}
+                        className="domain-select-chevron"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    {savedSlugs.size > 0 && (
                       <button
-                        key={trigger}
-                        ref={(node) => {
-                          if (node) {
-                            tabButtonRefs.current.set(trigger, node);
-                          } else {
-                            tabButtonRefs.current.delete(trigger);
-                          }
-                        }}
                         type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        tabIndex={selected ? 0 : -1}
-                        className="trigger-pill"
+                        className="saved-filter-btn tabular-nums"
+                        aria-pressed={savedOnly}
+                        data-active={savedOnly ? "true" : "false"}
+                        onClick={() => {
+                          setAnimateInitialCards(false);
+                          setSavedOnly((prev) => !prev);
+                        }}
+                      >
+                        <Bookmark
+                          size={13}
+                          strokeWidth={2}
+                          fill={savedOnly ? "currentColor" : "none"}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {uiLang === "en"
+                            ? `Saved · ${savedSlugs.size}`
+                            : `已收藏 · ${savedSlugs.size}`}
+                        </span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className={
+                        hasActiveFilters
+                          ? "reset-filter-btn"
+                          : "reset-filter-btn reset-filter-btn-hidden"
+                      }
+                      disabled={!hasActiveFilters}
+                      aria-hidden={!hasActiveFilters}
+                      tabIndex={hasActiveFilters ? 0 : -1}
+                      onClick={handleResetFilters}
+                    >
+                      {uiLang === "en" ? "Reset" : "重置"}
+                    </button>
+                  </div>
+
+                  <div className="filter-controls-right">
+                    <div className="sort-select-wrap">
+                      <label htmlFor="sort-filter" className="sr-only">
+                        {uiLang === "en" ? "Sort prompts" : "排序方式"}
+                      </label>
+                      <select
+                        id="sort-filter"
+                        className="domain-select sort-select"
+                        value={activeSort}
                         onPointerEnter={(event) => {
                           if (event.pointerType === "mouse") {
-                            showTriggerTooltip(trigger, event.currentTarget, false);
+                            const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+                            showFloatingTooltip(
+                              `sort-${activeSort}`,
+                              formatSortLabel(activeSort, counterpartLang),
+                              event.currentTarget,
+                              false,
+                            );
                           }
+                        }}
+                        onPointerLeave={(event) => {
+                          if (event.pointerType === "mouse") hideTriggerTooltip();
                         }}
                         onFocus={(event) => {
                           if (event.currentTarget.matches(":focus-visible")) {
-                            showTriggerTooltip(trigger, event.currentTarget, true);
+                            const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
+                            showFloatingTooltip(
+                              `sort-${activeSort}`,
+                              formatSortLabel(activeSort, counterpartLang),
+                              event.currentTarget,
+                              true,
+                            );
                           }
                         }}
                         onBlur={hideTriggerTooltip}
-                        onClick={() => updateFilters(trigger, activeDomain)}
-                        onKeyDown={(event) => handleTriggerTabKeyDown(event, index)}
+                        onChange={(event) => {
+                          hideTriggerTooltip();
+                          const nextSort = event.target.value;
+                          if (isSortOrder(nextSort)) {
+                            updateFilters(activeTrigger, activeDomain, nextSort);
+                          }
+                        }}
                       >
-                        <span className="trigger-pill-label">
-                          {label}
-                          {selected && (
-                            <span className="trigger-pill-count tabular-nums">
-                              {filteredItems.length}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="filter-controls">
-                <div className="filter-controls-left">
-                  <button
-                    type="button"
-                    className="creators-filter-btn tabular-nums"
-                    aria-expanded={directoryOpen}
-                    aria-controls="author-directory-panel"
-                    data-active={activeAuthorProfile !== null || directoryOpen ? "true" : "false"}
-                    onClick={() => setDirectoryOpen((prev) => !prev)}
-                  >
-                    {activeAuthorProfile ? (
-                      <>
-                        <AuthorAvatar
-                          src={activeAuthorProfile.avatar}
-                          name={activeAuthorProfile.name}
-                          handle={activeAuthorProfile.handle}
-                          size={18}
-                          eager={true}
-                        />
-                        <span className="creators-filter-handle">
-                          @{activeAuthorProfile.handle}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="creators-avatar-stack" aria-hidden="true">
-                          {TOP_CREATOR_PREVIEW.map((creator) => (
-                            <AuthorAvatar
-                              key={creator.handle}
-                              src={creator.avatar}
-                              name={creator.name}
-                              handle={creator.handle}
-                              size={18}
-                              eager={true}
-                              className="creators-stack-item"
-                            />
-                          ))}
-                        </span>
-                        <span>{uiLang === "en" ? "Creators" : "创作者"}</span>
-                        <span className="creators-filter-count">{orderedAuthors.length}</span>
-                      </>
-                    )}
-                    <ChevronDown
-                      size={13}
-                      strokeWidth={1.9}
-                      className="creators-filter-chevron"
-                      data-open={directoryOpen ? "true" : "false"}
-                      aria-hidden="true"
-                    />
-                  </button>
-
-                  <div className="domain-select-wrap">
-                    <label htmlFor="domain-filter" className="sr-only">
-                      {uiLang === "en" ? "Filter by domain" : "按领域筛选"}
-                    </label>
-                    <select
-                      id="domain-filter"
-                      className="domain-select"
-                      value={activeDomain}
-                      onChange={(event) =>
-                        updateFilters(activeTrigger, event.target.value, activeSort)
-                      }
-                    >
-                      <option value="all">{uiLang === "en" ? "All domains" : "全部领域"}</option>
-                      {sortedDomains.map((domain) => (
-                        <option key={domain} value={domain}>
-                          {formatDomainLabel(domain, uiLang)}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      size={14}
-                      strokeWidth={1.8}
-                      className="domain-select-chevron"
-                      aria-hidden="true"
-                    />
-                  </div>
-
-                  {savedSlugs.size > 0 && (
-                    <button
-                      type="button"
-                      className="saved-filter-btn tabular-nums"
-                      aria-pressed={savedOnly}
-                      data-active={savedOnly ? "true" : "false"}
-                      onClick={() => {
-                        setAnimateInitialCards(false);
-                        setSavedOnly((prev) => !prev);
-                      }}
-                    >
-                      <Bookmark
-                        size={13}
-                        strokeWidth={2}
-                        fill={savedOnly ? "currentColor" : "none"}
+                        {SORT_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {formatSortLabel(option, uiLang)}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        size={14}
+                        strokeWidth={1.8}
+                        className="domain-select-chevron"
                         aria-hidden="true"
                       />
-                      <span>
-                        {uiLang === "en"
-                          ? `Saved · ${savedSlugs.size}`
-                          : `已收藏 · ${savedSlugs.size}`}
-                      </span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className={
-                      hasActiveFilters
-                        ? "reset-filter-btn"
-                        : "reset-filter-btn reset-filter-btn-hidden"
-                    }
-                    disabled={!hasActiveFilters}
-                    aria-hidden={!hasActiveFilters}
-                    tabIndex={hasActiveFilters ? 0 : -1}
-                    onClick={handleResetFilters}
-                  >
-                    {uiLang === "en" ? "Reset" : "重置"}
-                  </button>
-                </div>
-
-                <div className="filter-controls-right">
-                  <div className="sort-select-wrap">
-                    <label htmlFor="sort-filter" className="sr-only">
-                      {uiLang === "en" ? "Sort prompts" : "排序方式"}
-                    </label>
-                    <select
-                      id="sort-filter"
-                      className="domain-select sort-select"
-                      value={activeSort}
-                      onPointerEnter={(event) => {
-                        if (event.pointerType === "mouse") {
-                          const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-                          showFloatingTooltip(
-                            `sort-${activeSort}`,
-                            formatSortLabel(activeSort, counterpartLang),
-                            event.currentTarget,
-                            false,
-                          );
-                        }
-                      }}
-                      onPointerLeave={(event) => {
-                        if (event.pointerType === "mouse") hideTriggerTooltip();
-                      }}
-                      onFocus={(event) => {
-                        if (event.currentTarget.matches(":focus-visible")) {
-                          const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-                          showFloatingTooltip(
-                            `sort-${activeSort}`,
-                            formatSortLabel(activeSort, counterpartLang),
-                            event.currentTarget,
-                            true,
-                          );
-                        }
-                      }}
-                      onBlur={hideTriggerTooltip}
-                      onChange={(event) => {
-                        hideTriggerTooltip();
-                        const nextSort = event.target.value;
-                        if (isSortOrder(nextSort)) {
-                          updateFilters(activeTrigger, activeDomain, nextSort);
-                        }
-                      }}
-                    >
-                      {SORT_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {formatSortLabel(option, uiLang)}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      size={14}
-                      strokeWidth={1.8}
-                      className="domain-select-chevron"
-                      aria-hidden="true"
-                    />
+                    </div>
                   </div>
                 </div>
-              </div>
-            </section>
+              </section>
 
-            <AuthorDirectory
-              open={directoryOpen}
-              authors={orderedAuthors}
-              activeAuthor={activeAuthor}
-              uiLang={uiLang}
-              onSelectAuthor={handleSelectAuthor}
-              onClose={() => setDirectoryOpen(false)}
-            />
-
-            {activeAuthorProfile && (
-              <AuthorSpotlight
-                author={activeAuthorProfile}
-                visibleCount={filteredItems.length}
+              <AuthorDirectory
+                open={directoryOpen}
+                authors={orderedAuthors}
+                activeAuthor={activeAuthor}
                 uiLang={uiLang}
-                onClear={() => handleSelectAuthor("all")}
+                onSelectAuthor={handleSelectAuthor}
+                onClose={() => setDirectoryOpen(false)}
               />
-            )}
 
-            <section
-              className="prompt-grid"
-              aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
-            >
-              {filteredItems.length > 0 ? (
-                filteredItems.map((item, index) => (
-                  <PromptCard
-                    key={item.slug}
-                    item={item}
-                    index={index}
-                    animateInitial={animateInitialCards}
-                    uiLang={uiLang}
-                    activeSort={activeSort}
-                    isSaved={savedSlugs.has(item.slug)}
-                    onToggleBookmark={handleToggleBookmark}
-                    onSelectAuthor={handleSelectAuthor}
-                    onOpen={handleOpenPrompt}
-                    onPreload={preloadReader}
-                  />
-                ))
-              ) : (
-                <div className="empty-state">
-                  <p className="empty-state-title">
-                    {uiLang === "en"
-                      ? `No prompts match "${activeFilterSummary}"`
-                      : `未找到匹配「${activeFilterSummary}」的提示词`}
-                  </p>
-                  <p className="empty-state-copy">
-                    {uiLang === "en"
-                      ? "Try a broader moment or domain, or clear the active filters."
-                      : "可尝试放宽场景或领域条件，或清空当前筛选。"}
-                  </p>
-                  <button type="button" className="btn-secondary" onClick={handleResetFilters}>
-                    {uiLang === "en" ? "Clear filters" : "清空筛选"}
-                  </button>
-                </div>
+              {activeAuthorProfile && (
+                <AuthorSpotlight
+                  author={activeAuthorProfile}
+                  visibleCount={filteredItems.length}
+                  uiLang={uiLang}
+                  onClear={() => handleSelectAuthor("all")}
+                />
               )}
-            </section>
-          </div>
-        </main>
 
-        <RopeWalkerTrack uiLang={uiLang} />
+              <section
+                className="prompt-grid"
+                aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
+              >
+                {filteredItems.length > 0 ? (
+                  filteredItems.map((item, index) => (
+                    <PromptCard
+                      key={item.slug}
+                      item={item}
+                      index={index}
+                      animateInitial={animateInitialCards}
+                      uiLang={uiLang}
+                      activeSort={activeSort}
+                      isSaved={savedSlugs.has(item.slug)}
+                      onToggleBookmark={handleToggleBookmark}
+                      onSelectAuthor={handleSelectAuthor}
+                      onOpen={handleOpenPrompt}
+                      onPreload={preloadReader}
+                    />
+                  ))
+                ) : (
+                  <div className="empty-state">
+                    <p className="empty-state-title">
+                      {uiLang === "en"
+                        ? `No prompts match "${activeFilterSummary}"`
+                        : `未找到匹配「${activeFilterSummary}」的提示词`}
+                    </p>
+                    <p className="empty-state-copy">
+                      {uiLang === "en"
+                        ? "Try a broader moment or domain, or clear the active filters."
+                        : "可尝试放宽场景或领域条件，或清空当前筛选。"}
+                    </p>
+                    <button type="button" className="btn-secondary" onClick={handleResetFilters}>
+                      {uiLang === "en" ? "Clear filters" : "清空筛选"}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+          </main>
+
+          <RopeWalkerTrack uiLang={uiLang} />
+        </div>
       </div>
 
       {triggerTooltip && (
@@ -1423,10 +1473,11 @@ export function App() {
           right: "16px",
         }}
         toastOptions={{
-          duration: 2000,
-          style: {
-            fontFamily: "var(--font-sans)",
-            borderRadius: "10px",
+          duration: 2200,
+          classNames: {
+            toast: "atlas-toast",
+            actionButton: "atlas-toast-action",
+            cancelButton: "atlas-toast-cancel",
           },
         }}
       />
