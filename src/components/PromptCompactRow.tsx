@@ -2,7 +2,7 @@ import { Bookmark, Heart } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
-import { formatCopyToastMessage } from "../lib/easterEggs";
+import { getCopyComboEasterEgg } from "../lib/easterEggs";
 import {
   formatCompactCount,
   formatPopularityTitle,
@@ -102,17 +102,10 @@ export const PromptCompactRow = memo(function PromptCompactRow({
     const ok = await copyText(activeBlock.content);
     if (ok) {
       playCopy();
-      const baseMessage =
-        uiLang === "en"
-          ? activeBlock.language === "en"
-            ? "English prompt copied"
-            : "Chinese prompt copied"
-          : activeBlock.language === "en"
-            ? "已复制 English 原文"
-            : "已复制中文提示词";
-      toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
-        id: "copy-prompt",
-      });
+      const combo = getCopyComboEasterEgg(item.slug, uiLang);
+      if (combo) {
+        toast.success(combo, { id: "copy-prompt" });
+      }
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Drawer } from "vaul";
 import { copyText } from "../lib/clipboard";
 import { promptBySlug } from "../lib/dataset";
-import { formatCopyToastMessage } from "../lib/easterEggs";
+import { getCopyComboEasterEgg } from "../lib/easterEggs";
 import {
   buildBilingualPairs,
   extractExtraPatternMarkdown,
@@ -187,30 +187,8 @@ function PromptReaderSession({
   }
 
   function handleClearVariables() {
-    const snapshot: Record<string, string> = {};
-    declaredVarNames.forEach((name) => {
-      const existing = variableValues[name];
-      if (existing && existing.length > 0) {
-        snapshot[name] = existing;
-      }
-    });
     setVariableValues({});
     clearSessionVariables(declaredVarNames);
-    if (Object.keys(snapshot).length === 0) return;
-
-    toast(uiLang === "en" ? "Variables cleared" : "已清空变量", {
-      id: "clear-vars",
-      duration: 4000,
-      action: {
-        label: uiLang === "en" ? "Undo" : "撤销",
-        onClick: () => {
-          setVariableValues((prev) => ({ ...prev, ...snapshot }));
-          Object.entries(snapshot).forEach(([name, value]) => {
-            writeSessionVariable(name, value);
-          });
-        },
-      },
-    });
   }
 
   async function copyBlockWithToast(block: PromptBlock): Promise<boolean> {
@@ -218,17 +196,10 @@ function PromptReaderSession({
     const ok = await copyText(payload);
     if (ok) {
       playCopy();
-      const baseMessage =
-        uiLang === "en"
-          ? block.language === "en"
-            ? "English prompt copied"
-            : "Chinese prompt copied"
-          : block.language === "en"
-            ? "已复制 English 原文"
-            : "已复制中文提示词";
-      toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
-        id: "copy-prompt",
-      });
+      const combo = getCopyComboEasterEgg(item.slug, uiLang);
+      if (combo) {
+        toast.success(combo, { id: "copy-prompt" });
+      }
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
@@ -244,10 +215,10 @@ function PromptReaderSession({
     const ok = await copyText(item.bodyMarkdown);
     if (ok) {
       playCopy();
-      const baseMessage = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
-      toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
-        id: "copy-prompt",
-      });
+      const combo = getCopyComboEasterEgg(item.slug, uiLang);
+      if (combo) {
+        toast.success(combo, { id: "copy-prompt" });
+      }
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
@@ -260,9 +231,7 @@ function PromptReaderSession({
     const shareUrl = `${window.location.origin}${window.location.pathname}?prompt=${encodeURIComponent(item.slug)}`;
     const ok = await copyText(shareUrl);
     if (ok) {
-      toast.success(uiLang === "en" ? "Share link copied" : "链接已复制", {
-        id: "share-link",
-      });
+      playCopy();
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
@@ -286,9 +255,7 @@ function PromptReaderSession({
     const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     const ok = await copyText(shareUrl);
     if (ok) {
-      toast.success(uiLang === "en" ? "Parameterized link copied" : "已复制带参分享链接", {
-        id: "share-link-params",
-      });
+      playCopy();
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
