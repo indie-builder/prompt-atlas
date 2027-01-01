@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Bookmark } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copyText } from "../lib/clipboard";
@@ -29,6 +29,8 @@ interface PromptCardProps {
   animateInitial: boolean;
   uiLang: UiLang;
   activeSort: SortOrder;
+  isSaved: boolean;
+  onToggleBookmark: (slug: string) => void;
   onOpen: (slug: string, triggerEl: HTMLElement | null) => void;
   onPreload: () => void;
 }
@@ -41,6 +43,8 @@ export const PromptCard = memo(function PromptCard({
   animateInitial,
   uiLang,
   activeSort,
+  isSaved,
+  onToggleBookmark,
   onOpen,
   onPreload,
 }: PromptCardProps) {
@@ -186,6 +190,7 @@ export const PromptCard = memo(function PromptCard({
       className={animateInitial ? "prompt-card prompt-card-enter" : "prompt-card"}
       data-stagger={animateInitial ? String(staggerBucket) : undefined}
       data-card-lang={effectiveLang}
+      data-card-slug={item.slug}
       onPointerEnter={onPreload}
       onFocus={onPreload}
       onClick={() => onOpen(item.slug, openTriggerRef.current)}
@@ -256,6 +261,32 @@ export const PromptCard = memo(function PromptCard({
                 {counterpartLang === "en" ? "EN" : "中"}
               </span>
             )}
+            <button
+              type="button"
+              className="card-bookmark-btn"
+              aria-pressed={isSaved}
+              data-saved={isSaved ? "true" : "false"}
+              aria-label={
+                uiLang === "en"
+                  ? isSaved
+                    ? `Remove ${displayTitle} from saved`
+                    : `Save ${displayTitle}`
+                  : isSaved
+                    ? `取消收藏「${displayTitle}」`
+                    : `收藏「${displayTitle}」`
+              }
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleBookmark(item.slug);
+              }}
+            >
+              <Bookmark
+                size={15}
+                strokeWidth={1.9}
+                fill={isSaved ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+            </button>
             {activeBlock && (
               <CopyMorphButton
                 variant="icon"

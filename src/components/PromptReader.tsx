@@ -16,6 +16,11 @@ import {
   substituteTemplate,
   type UiLang,
 } from "../lib/labels";
+import {
+  clearSessionVariables,
+  resolveInitialVariables,
+  writeSessionVariable,
+} from "../lib/variableMemory";
 import type { PromptBlock, PromptItem } from "../types/prompt";
 import { MarkdownContent } from "./MarkdownContent";
 import { ReaderActions } from "./reader/ReaderActions";
@@ -25,7 +30,11 @@ import { ReaderTemplate, type ReaderViewMode } from "./reader/ReaderTemplate";
 interface PromptReaderProps {
   item: PromptItem | null;
   uiLang: UiLang;
+  initialVariant: number;
+  initialUrlVars: Readonly<Record<string, string>>;
+  isSaved: boolean;
   escapeDisabled: boolean;
+  onToggleBookmark: (slug: string) => void;
   onClose: () => void;
   onSelectSlug: (slug: string) => void;
 }
@@ -55,8 +64,12 @@ function useIsDesktop(): boolean {
 interface ReaderSessionProps {
   item: PromptItem;
   uiLang: UiLang;
+  initialVariant: number;
+  initialUrlVars: Readonly<Record<string, string>>;
+  isSaved: boolean;
   viewMode: ReaderViewMode;
   onViewModeChange: (mode: ReaderViewMode) => void;
+  onToggleBookmark: (slug: string) => void;
   onClose: () => void;
   onSelectSlug: (slug: string) => void;
   isDrawer: boolean;
@@ -65,15 +78,28 @@ interface ReaderSessionProps {
 function PromptReaderSession({
   item,
   uiLang,
+  initialVariant,
+  initialUrlVars,
+  isSaved,
   viewMode,
   onViewModeChange,
+  onToggleBookmark,
   onClose,
   onSelectSlug,
   isDrawer,
 }: ReaderSessionProps) {
   const pairs = useMemo(() => buildBilingualPairs(item.promptBlocks), [item.promptBlocks]);
-  const [activePairIndex, setActivePairIndex] = useState(0);
-  const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+  const declaredVarNames = useMemo(
+    () => item.variables.map((variable) => variable.name),
+    [item.variables],
+  );
+  const [activePairIndex, setActivePairIndex] = useState(() =>
+    pairs.length > 0 ? Math.max(0, Math.min(initialVariant, pairs.length - 1)) : 0,
+  );
+  const [variableValues, setVariableValues] = useState<Record<string, string>>(() =>
+    resolveInitialVariables(declaredVarNames, initialUrlVars),
+  );
+  const [exportingPng, setExportingPng] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -128,6 +154,10 @@ function PromptReaderSession({
     return [...new Set(combined)];
   }, [activePair, effectiveMode, activeSingleBlock]);
 
+  const hasAnyFilledValue = activeVariables.some(
+    (name) => (variableValues[name] ?? "").trim().length > 0,
+  );
+
   const extraPatternMarkdown = useMemo(
     () => (activePair ? extractExtraPatternMarkdown(item.bodyMarkdown) : ""),
     [activePair, item.bodyMarkdown],
@@ -140,6 +170,16 @@ function PromptReaderSession({
         .filter((entry): entry is PromptItem => entry !== undefined && entry.slug !== item.slug),
     [item.relatedSlugs, item.slug],
   );
+
+  function handleVariableChange(name: string, nextValue: string) {
+    setVariableValues((prev) => ({ ...prev, [name]: nextValue }));
+    writeSessionVariable(name, nextValue);
+  }
+
+  function handleClearVariables() {
+    setVariableValues({});
+    clearSessionVariables(declaredVarNames);
+  }
 
   async function copyBlockWithToast(block: PromptBlock): Promise<boolean> {
     const payload = substituteTemplate(block.content, variableValues);
@@ -197,6 +237,58 @@ function PromptReaderSession({
     return ok;
   }
 
+  async function handleCopyParameterizedLink(): Promise<boolean> {
+    const params = new URLSearchParams();
+    params.set("prompt", item.slug);
+    if (activePairIndex > 0) {
+      params.set("variant", String(activePairIndex));
+    }
+    activeVariables.forEach((name) => {
+      const val = (variableValues[name] ?? "").trim();
+      if (val.length > 0) {
+        params.set(`v.${name}`, val);
+      }
+    });
+    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    const ok = await copyText(shareUrl);
+    if (ok) {
+      toast.success(uiLang === "en" ? "Parameterized link copied" : "已复制带参分享链接", {
+        id: "share-link-params",
+      });
+    } else {
+      toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
+        id: "copy-error",
+      });
+    }
+    return ok;
+  }
+
+  async function handleExportPng(): Promise<void> {
+    if (exportingPng) return;
+    setExportingPng(true);
+    try {
+      const { exportSpecimenPng } = await import("../lib/exportSpecimen");
+      const ok = await exportSpecimenPng({
+        item,
+        block: primaryCopyBlock,
+        variableValues,
+        uiLang,
+        activePairTitle: activePair?.title ?? null,
+      });
+      if (ok) {
+        toast.success(uiLang === "en" ? "Specimen PNG saved" : "标本卡片图已保存", {
+          id: "export-png",
+        });
+      } else {
+        toast.error(uiLang === "en" ? "Could not export PNG" : "图片导出失败", {
+          id: "export-png-error",
+        });
+      }
+    } finally {
+      setExportingPng(false);
+    }
+  }
+
   const primaryIdleLabel = primaryCopyBlock
     ? primaryCopyBlock.language === "en"
       ? uiLang === "en"
@@ -218,7 +310,9 @@ function PromptReaderSession({
         uiLang={uiLang}
         originLang={originLang}
         isDrawer={isDrawer}
+        isSaved={isSaved}
         closeButtonRef={closeButtonRef}
+        onToggleBookmark={onToggleBookmark}
         onClose={onClose}
       />
 
@@ -239,10 +333,8 @@ function PromptReaderSession({
             variableValues={variableValues}
             onViewModeChange={onViewModeChange}
             onActivePairChange={setActivePairIndex}
-            onVariableChange={(name, nextValue) =>
-              setVariableValues((prev) => ({ ...prev, [name]: nextValue }))
-            }
-            onClearVariables={() => setVariableValues({})}
+            onVariableChange={handleVariableChange}
+            onClearVariables={handleClearVariables}
             onCopyBlock={copyBlockWithToast}
           />
         ) : (
@@ -321,9 +413,16 @@ function PromptReaderSession({
         slug={item.slug}
         blockKey={primaryCopyBlock?.id ?? "markdown"}
         uiLang={uiLang}
+        resolvedPayload={resolvedPayload}
+        destinationLang={primaryCopyBlock?.language ?? null}
+        showDestinationBadge={effectiveMode === "bilingual" && primaryCopyBlock !== null}
+        hasAnyFilledValue={hasAnyFilledValue}
         primaryIdleLabel={primaryIdleLabel}
         primaryCopiedLabel={primaryCopiedLabel}
+        exportingPng={exportingPng}
         onCopyShareLink={handleCopyShareLink}
+        onCopyParameterizedLink={handleCopyParameterizedLink}
+        onExportPng={handleExportPng}
         onCopyPrimary={handleCopyPrimary}
       />
     </>
@@ -333,7 +432,11 @@ function PromptReaderSession({
 export function PromptReader({
   item,
   uiLang,
+  initialVariant,
+  initialUrlVars,
+  isSaved,
   escapeDisabled,
+  onToggleBookmark,
   onClose,
   onSelectSlug,
 }: PromptReaderProps) {
@@ -427,8 +530,12 @@ export function PromptReader({
                 key={item.slug}
                 item={item}
                 uiLang={uiLang}
+                initialVariant={initialVariant}
+                initialUrlVars={initialUrlVars}
+                isSaved={isSaved}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
+                onToggleBookmark={onToggleBookmark}
                 onClose={onClose}
                 onSelectSlug={onSelectSlug}
                 isDrawer={true}
@@ -472,8 +579,12 @@ export function PromptReader({
             key={activeDialogItem.slug}
             item={activeDialogItem}
             uiLang={uiLang}
+            initialVariant={initialVariant}
+            initialUrlVars={initialUrlVars}
+            isSaved={isSaved}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
+            onToggleBookmark={onToggleBookmark}
             onClose={handleRequestClose}
             onSelectSlug={onSelectSlug}
             isDrawer={false}

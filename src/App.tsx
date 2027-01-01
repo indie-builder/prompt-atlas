@@ -1,9 +1,11 @@
-import { ChevronDown, Moon, Search, Sun } from "lucide-react";
+import { Bookmark, ChevronDown, Moon, Search, Sun } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { PromptCard } from "./components/PromptCard";
 import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
+import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
+import { copyText } from "./lib/clipboard";
 import {
   dataset,
   filterPrompts,
@@ -13,7 +15,7 @@ import {
   promptBySlug,
   sortPrompts,
 } from "./lib/dataset";
-import { pickLuckySlug, type SlashCommandId } from "./lib/easterEggs";
+import { formatCopyToastMessage, pickLuckySlug, type SlashCommandId } from "./lib/easterEggs";
 import {
   formatDomainLabel,
   formatSortLabel,
@@ -25,6 +27,7 @@ import {
   type SortOrder,
   type UiLang,
 } from "./lib/labels";
+import { parseAllowlistedUrlVars } from "./lib/variableMemory";
 
 let readerChunkPromise: Promise<{
   default: typeof import("./components/PromptReader").PromptReader;
@@ -52,8 +55,22 @@ function loadCommandPalette() {
   return paletteChunkPromise;
 }
 
+let shortcutHelpChunkPromise: Promise<{
+  default: typeof import("./components/ShortcutHelpDialog").ShortcutHelpDialog;
+}> | null = null;
+
+function loadShortcutHelp() {
+  if (!shortcutHelpChunkPromise) {
+    shortcutHelpChunkPromise = import("./components/ShortcutHelpDialog").then((mod) => ({
+      default: mod.ShortcutHelpDialog,
+    }));
+  }
+  return shortcutHelpChunkPromise;
+}
+
 const LazyPromptReader = lazy(loadPromptReader);
 const LazyCommandPalette = lazy(loadCommandPalette);
+const LazyShortcutHelpDialog = lazy(loadShortcutHelp);
 
 function preloadReader() {
   void loadPromptReader();
@@ -63,6 +80,9 @@ function preloadPalette() {
   void loadCommandPalette();
 }
 
+const SINGLE_KEY_STORAGE_KEY = "prompt-atlas-single-key-shortcuts";
+const VALID_SLUG_SET = new Set<string>(dataset.items.map((item) => item.slug));
+
 type ThemeMode = "light" | "dark";
 
 interface UrlState {
@@ -70,6 +90,8 @@ interface UrlState {
   domain: string;
   sort: SortOrder;
   slug: string | null;
+  variant: number;
+  urlVars: Record<string, string>;
 }
 
 interface FloatingTooltipState {
@@ -92,7 +114,7 @@ function isValidDomain(value: string | null): value is string {
 
 function readUrlState(): UrlState {
   if (typeof window === "undefined") {
-    return { trigger: "all", domain: "all", sort: "newest", slug: null };
+    return { trigger: "all", domain: "all", sort: "newest", slug: null, variant: 0, urlVars: {} };
   }
   const params = new URLSearchParams(window.location.search);
   const rawTrigger = params.get("trigger");
@@ -103,16 +125,28 @@ function readUrlState(): UrlState {
     ? new URLSearchParams(window.location.hash.slice(1)).get("prompt")
     : null;
   const candidateSlug = queryPrompt ?? hashPrompt;
+  const validItem = candidateSlug ? (promptBySlug.get(candidateSlug) ?? null) : null;
+  const rawVariant = Number.parseInt(params.get("variant") ?? "0", 10);
+  const variant = Number.isFinite(rawVariant) && rawVariant > 0 ? rawVariant : 0;
+  const allowedVarNames = validItem ? validItem.variables.map((variable) => variable.name) : [];
+  const urlVars = validItem ? parseAllowlistedUrlVars(params, allowedVarNames) : {};
 
   return {
     trigger: isValidTrigger(rawTrigger) ? rawTrigger : "all",
     domain: isValidDomain(rawDomain) ? rawDomain : "all",
     sort: isSortOrder(rawSort) ? rawSort : "newest",
-    slug: candidateSlug && promptBySlug.has(candidateSlug) ? candidateSlug : null,
+    slug: validItem ? validItem.slug : null,
+    variant,
+    urlVars,
   };
 }
 
-function buildUrl(state: UrlState): string {
+function buildUrl(state: {
+  trigger: string;
+  domain: string;
+  sort: SortOrder;
+  slug: string | null;
+}): string {
   const params = new URLSearchParams();
   if (state.trigger !== "all") params.set("trigger", state.trigger);
   if (state.domain !== "all") params.set("domain", state.domain);
@@ -130,6 +164,15 @@ function readInitialTheme(): ThemeMode {
 function readInitialLang(): UiLang {
   if (typeof document === "undefined") return "zh";
   return document.documentElement.dataset.lang === "en" ? "en" : "zh";
+}
+
+function readInitialSingleKeyEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(SINGLE_KEY_STORAGE_KEY) !== "false";
+  } catch {
+    return true;
+  }
 }
 
 function applyThemeToDocument(theme: ThemeMode): void {
@@ -159,8 +202,18 @@ export function App() {
   const [activeDomain, setActiveDomain] = useState<string>(initialUrl.domain);
   const [activeSort, setActiveSort] = useState<SortOrder>(initialUrl.sort);
   const [activeSlug, setActiveSlug] = useState<string | null>(initialUrl.slug);
+  const [readerInitialVariant, setReaderInitialVariant] = useState<number>(initialUrl.variant);
+  const [readerInitialUrlVars, setReaderInitialUrlVars] = useState<Record<string, string>>(
+    initialUrl.urlVars,
+  );
   const [readerActivated, setReaderActivated] = useState<boolean>(initialUrl.slug !== null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  const [singleKeyEnabled, setSingleKeyEnabled] = useState<boolean>(() =>
+    readInitialSingleKeyEnabled(),
+  );
+  const [savedSlugs, setSavedSlugs] = useState<Set<string>>(() => loadBookmarks(VALID_SLUG_SET));
+  const [savedOnly, setSavedOnly] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
   const [overdrive, setOverdrive] = useState(false);
@@ -171,22 +224,23 @@ export function App() {
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
+  const shortcutReturnFocusRef = useRef<HTMLElement | null>(null);
   const tooltipOpenTimerRef = useRef<number | null>(null);
   const tooltipWarmUntilRef = useRef<number>(0);
   const brandClickTimesRef = useRef<number[]>([]);
   const lastLuckySlugRef = useRef<string | null>(null);
 
-  const filteredItems = useMemo(
-    () =>
-      sortPrompts(filterPrompts(dataset.items, activeTrigger, activeDomain), activeSort, uiLang),
-    [activeTrigger, activeDomain, activeSort, uiLang],
-  );
+  const filteredItems = useMemo(() => {
+    const base = filterPrompts(dataset.items, activeTrigger, activeDomain);
+    const scoped = savedOnly ? base.filter((item) => savedSlugs.has(item.slug)) : base;
+    return sortPrompts(scoped, activeSort, uiLang);
+  }, [activeTrigger, activeDomain, activeSort, uiLang, savedOnly, savedSlugs]);
 
   const sortedDomains = useMemo(() => getOrderedDomains(uiLang), [uiLang]);
   const activeItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
-  const isModalOpen = activeItem !== null || paletteOpen;
+  const isModalOpen = activeItem !== null || paletteOpen || shortcutHelpOpen;
   const hasActiveFilters =
-    activeTrigger !== "all" || activeDomain !== "all" || activeSort !== "newest";
+    activeTrigger !== "all" || activeDomain !== "all" || activeSort !== "newest" || savedOnly;
 
   useEffect(() => {
     if (initialUrl.slug !== null) {
@@ -219,12 +273,31 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      if (event.key === BOOKMARKS_STORAGE_KEY || event.key === null) {
+        const nextSaved = loadBookmarks(VALID_SLUG_SET);
+        setSavedSlugs(nextSaved);
+        if (nextSaved.size === 0) {
+          setSavedOnly(false);
+        }
+      }
+      if (event.key === SINGLE_KEY_STORAGE_KEY || event.key === null) {
+        setSingleKeyEnabled(readInitialSingleKeyEnabled());
+      }
+    }
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  useEffect(() => {
     function handlePopState() {
       const next = readUrlState();
       setActiveTrigger(next.trigger);
       setActiveDomain(next.domain);
       setActiveSort(next.sort);
       setActiveSlug(next.slug);
+      setReaderInitialVariant(next.variant);
+      setReaderInitialUrlVars(next.urlVars);
       if (next.slug !== null) {
         setReaderActivated(true);
         preloadReader();
@@ -306,6 +379,65 @@ export function App() {
     }
   }, []);
 
+  const openShortcutHelp = useCallback(
+    (returnFocusEl: HTMLElement | null) => {
+      hideTriggerTooltip();
+      void loadShortcutHelp();
+      shortcutReturnFocusRef.current = returnFocusEl;
+      setShortcutHelpOpen(true);
+    },
+    [hideTriggerTooltip],
+  );
+
+  const closeShortcutHelp = useCallback(() => {
+    setShortcutHelpOpen(false);
+    const target = shortcutReturnFocusRef.current;
+    shortcutReturnFocusRef.current = null;
+    if (target?.isConnected) {
+      window.requestAnimationFrame(() => target.focus());
+    }
+  }, []);
+
+  const handleToggleSingleKey = useCallback((next: boolean) => {
+    setSingleKeyEnabled(next);
+    try {
+      window.localStorage.setItem(SINGLE_KEY_STORAGE_KEY, next ? "true" : "false");
+    } catch {
+      return;
+    }
+  }, []);
+
+  const handleToggleBookmark = useCallback(
+    (slug: string) => {
+      if (!VALID_SLUG_SET.has(slug)) return;
+      setSavedSlugs((prev) => {
+        const next = new Set(prev);
+        const removing = next.has(slug);
+        if (removing) {
+          next.delete(slug);
+        } else {
+          next.add(slug);
+        }
+        saveBookmarks(next);
+        if (next.size === 0) {
+          setSavedOnly(false);
+        }
+        toast.success(
+          uiLang === "en"
+            ? removing
+              ? "Removed from saved"
+              : "Saved to bookmarks"
+            : removing
+              ? "已取消收藏"
+              : "已加入本地收藏",
+          { id: "bookmark-toggle" },
+        );
+        return next;
+      });
+    },
+    [uiLang],
+  );
+
   const setOverdriveWithToast = useCallback(
     (next: boolean) => {
       setOverdrive(next);
@@ -325,13 +457,17 @@ export function App() {
 
   useEffect(() => {
     function handleGlobalKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !paletteOpen && activeItem === null && overdrive) {
+      if (event.isComposing || event.defaultPrevented) return;
+      if (event.key === "Escape" && !isModalOpen && overdrive) {
         event.preventDefault();
         setOverdriveWithToast(false);
         return;
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        if (shortcutHelpOpen) {
+          setShortcutHelpOpen(false);
+        }
         if (paletteOpen) {
           closePalette();
         } else {
@@ -341,23 +477,105 @@ export function App() {
         }
         return;
       }
+
       if (
-        event.key === "/" &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !paletteOpen &&
-        !isEditableElement(event.target)
+        !singleKeyEnabled ||
+        isModalOpen ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isEditableElement(event.target)
       ) {
+        return;
+      }
+
+      if (event.key === "/") {
         event.preventDefault();
         const active =
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
         openPalette(active);
+        return;
+      }
+
+      if (event.key === "?" && !event.repeat) {
+        event.preventDefault();
+        const active =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        openShortcutHelp(active);
+        return;
+      }
+
+      if (event.shiftKey) return;
+
+      const lower = event.key.toLowerCase();
+      if (lower === "j" || lower === "k") {
+        const triggers = Array.from(
+          document.querySelectorAll<HTMLButtonElement>(".prompt-card .card-open-trigger"),
+        );
+        if (triggers.length === 0) return;
+        event.preventDefault();
+        const activeTriggerBtn =
+          document.activeElement instanceof HTMLButtonElement &&
+          document.activeElement.classList.contains("card-open-trigger")
+            ? document.activeElement
+            : null;
+        const currentIdx = activeTriggerBtn ? triggers.indexOf(activeTriggerBtn) : -1;
+        let nextIdx = 0;
+        if (lower === "j") {
+          nextIdx = currentIdx < 0 ? 0 : Math.min(triggers.length - 1, currentIdx + 1);
+        } else {
+          nextIdx = currentIdx < 0 ? triggers.length - 1 : Math.max(0, currentIdx - 1);
+        }
+        const targetBtn = triggers[nextIdx];
+        if (targetBtn) {
+          targetBtn.focus();
+          targetBtn.scrollIntoView({ block: "nearest" });
+        }
+        return;
+      }
+
+      if (lower === "c" && !event.repeat) {
+        const activeEl = document.activeElement;
+        if (!(activeEl instanceof HTMLElement)) return;
+        const focusedCard = activeEl.closest<HTMLElement>(".prompt-card");
+        if (!focusedCard) return;
+        event.preventDefault();
+        const quickCopyBtn = focusedCard.querySelector<HTMLButtonElement>(".card-quick-copy");
+        if (quickCopyBtn) {
+          quickCopyBtn.click();
+          return;
+        }
+        const slug = focusedCard.dataset.cardSlug;
+        const focusedItem = slug ? promptBySlug.get(slug) : undefined;
+        if (!focusedItem) return;
+        void copyText(focusedItem.bodyMarkdown).then((ok) => {
+          if (ok) {
+            const baseMsg = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
+            toast.success(formatCopyToastMessage(focusedItem.slug, baseMsg, uiLang), {
+              id: "copy-prompt",
+            });
+          } else {
+            toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
+              id: "copy-error",
+            });
+          }
+        });
       }
     }
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [paletteOpen, activeItem, overdrive, openPalette, closePalette, setOverdriveWithToast]);
+  }, [
+    isModalOpen,
+    paletteOpen,
+    shortcutHelpOpen,
+    singleKeyEnabled,
+    overdrive,
+    uiLang,
+    openPalette,
+    closePalette,
+    openShortcutHelp,
+    setOverdriveWithToast,
+  ]);
 
   function updateFilters(
     nextTrigger: string,
@@ -381,6 +599,7 @@ export function App() {
   }
 
   function handleResetFilters() {
+    setSavedOnly(false);
     updateFilters("all", "all", "newest");
   }
 
@@ -408,6 +627,8 @@ export function App() {
       hideTriggerTooltip();
       preloadReader();
       setReaderActivated(true);
+      setReaderInitialVariant(0);
+      setReaderInitialUrlVars({});
       if (triggerEl) {
         readerReturnFocusRef.current = triggerEl;
       }
@@ -428,6 +649,8 @@ export function App() {
 
   const handleCloseReader = useCallback(() => {
     setActiveSlug(null);
+    setReaderInitialVariant(0);
+    setReaderInitialUrlVars({});
     window.history.pushState(
       null,
       "",
@@ -448,6 +671,8 @@ export function App() {
   const handleSelectFromReader = useCallback(
     (slug: string) => {
       if (!promptBySlug.has(slug)) return;
+      setReaderInitialVariant(0);
+      setReaderInitialUrlVars({});
       setActiveSlug(slug);
       window.history.pushState(
         null,
@@ -469,6 +694,8 @@ export function App() {
       if (!promptBySlug.has(slug)) return;
       preloadReader();
       setReaderActivated(true);
+      setReaderInitialVariant(0);
+      setReaderInitialUrlVars({});
       readerReturnFocusRef.current = paletteReturnFocusRef.current;
       paletteReturnFocusRef.current = null;
       setActiveSlug(slug);
@@ -523,6 +750,8 @@ export function App() {
         lastLuckySlugRef.current = pickedSlug;
         preloadReader();
         setReaderActivated(true);
+        setReaderInitialVariant(0);
+        setReaderInitialUrlVars({});
         readerReturnFocusRef.current = paletteReturnFocusRef.current;
         paletteReturnFocusRef.current = null;
         setActiveSlug(pickedSlug);
@@ -551,6 +780,8 @@ export function App() {
         if (promptBySlug.has(targetSlug)) {
           preloadReader();
           setReaderActivated(true);
+          setReaderInitialVariant(0);
+          setReaderInitialUrlVars({});
           readerReturnFocusRef.current = paletteReturnFocusRef.current;
           paletteReturnFocusRef.current = null;
           setActiveSlug(targetSlug);
@@ -621,6 +852,9 @@ export function App() {
 
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
+    if (savedOnly) {
+      parts.push(uiLang === "en" ? "Saved" : "已收藏");
+    }
     if (activeTrigger !== "all") {
       parts.push(formatTriggerLabel(activeTrigger, uiLang));
     }
@@ -628,7 +862,7 @@ export function App() {
       parts.push(formatDomainLabel(activeDomain, uiLang));
     }
     return parts.join(" / ");
-  }, [activeTrigger, activeDomain, uiLang]);
+  }, [savedOnly, activeTrigger, activeDomain, uiLang]);
 
   return (
     <>
@@ -813,6 +1047,31 @@ export function App() {
                   {uiLang === "en" ? "Reset" : "重置"}
                 </button>
 
+                {savedSlugs.size > 0 && (
+                  <button
+                    type="button"
+                    className="saved-filter-btn tabular-nums"
+                    aria-pressed={savedOnly}
+                    data-active={savedOnly ? "true" : "false"}
+                    onClick={() => {
+                      setAnimateInitialCards(false);
+                      setSavedOnly((prev) => !prev);
+                    }}
+                  >
+                    <Bookmark
+                      size={13}
+                      strokeWidth={2}
+                      fill={savedOnly ? "currentColor" : "none"}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {uiLang === "en"
+                        ? `Saved · ${savedSlugs.size}`
+                        : `已收藏 · ${savedSlugs.size}`}
+                    </span>
+                  </button>
+                )}
+
                 <div className="domain-select-wrap">
                   <label htmlFor="domain-filter" className="sr-only">
                     {uiLang === "en" ? "Filter by domain" : "按领域筛选"}
@@ -911,6 +1170,8 @@ export function App() {
                     animateInitial={animateInitialCards}
                     uiLang={uiLang}
                     activeSort={activeSort}
+                    isSaved={savedSlugs.has(item.slug)}
+                    onToggleBookmark={handleToggleBookmark}
                     onOpen={handleOpenPrompt}
                     onPreload={preloadReader}
                   />
@@ -953,7 +1214,11 @@ export function App() {
           <LazyPromptReader
             item={activeItem}
             uiLang={uiLang}
-            escapeDisabled={paletteOpen}
+            initialVariant={readerInitialVariant}
+            initialUrlVars={readerInitialUrlVars}
+            isSaved={activeItem ? savedSlugs.has(activeItem.slug) : false}
+            escapeDisabled={paletteOpen || shortcutHelpOpen}
+            onToggleBookmark={handleToggleBookmark}
             onClose={handleCloseReader}
             onSelectSlug={handleSelectFromReader}
           />
@@ -969,6 +1234,18 @@ export function App() {
             onClose={closePalette}
             onSelect={handleSelectFromPalette}
             onSlashCommand={handleSlashCommand}
+          />
+        </Suspense>
+      )}
+
+      {shortcutHelpOpen && (
+        <Suspense fallback={null}>
+          <LazyShortcutHelpDialog
+            open={shortcutHelpOpen}
+            uiLang={uiLang}
+            singleKeyEnabled={singleKeyEnabled}
+            onToggleSingleKey={handleToggleSingleKey}
+            onClose={closeShortcutHelp}
           />
         </Suspense>
       )}

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Bookmark, X } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { Drawer } from "vaul";
 import {
@@ -18,7 +18,9 @@ interface ReaderHeaderProps {
   uiLang: UiLang;
   originLang: PromptLanguage;
   isDrawer: boolean;
+  isSaved: boolean;
   closeButtonRef: RefObject<HTMLButtonElement | null>;
+  onToggleBookmark: (slug: string) => void;
   onClose: () => void;
 }
 
@@ -27,7 +29,9 @@ export function ReaderHeader({
   uiLang,
   originLang,
   isDrawer,
+  isSaved,
   closeButtonRef,
+  onToggleBookmark,
   onClose,
 }: ReaderHeaderProps) {
   const [headerLangOverride, setHeaderLangOverride] = useState<PromptLanguage | null>(null);
@@ -208,15 +212,40 @@ export function ReaderHeader({
           </section>
         )}
       </div>
-      <button
-        ref={closeButtonRef}
-        type="button"
-        className="icon-button"
-        aria-label={uiLang === "en" ? "Close" : "关闭"}
-        onClick={onClose}
-      >
-        <X size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
+      <div className="reader-header-actions">
+        <button
+          type="button"
+          className="icon-button reader-bookmark-btn"
+          aria-pressed={isSaved}
+          data-saved={isSaved ? "true" : "false"}
+          aria-label={
+            uiLang === "en"
+              ? isSaved
+                ? `Remove ${displayTitle} from saved`
+                : `Save ${displayTitle}`
+              : isSaved
+                ? `取消收藏「${displayTitle}」`
+                : `收藏「${displayTitle}」`
+          }
+          onClick={() => onToggleBookmark(item.slug)}
+        >
+          <Bookmark
+            size={15}
+            strokeWidth={1.9}
+            fill={isSaved ? "currentColor" : "none"}
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          ref={closeButtonRef}
+          type="button"
+          className="icon-button"
+          aria-label={uiLang === "en" ? "Close" : "关闭"}
+          onClick={onClose}
+        >
+          <X size={16} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }
