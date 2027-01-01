@@ -6,6 +6,7 @@ interface PixelWalkerStageProps {
   uiLang: UiLang;
   patrolActive: boolean;
   paused: boolean;
+  dockVisible: boolean;
 }
 
 type ClickTagKind = "top" | "wave" | null;
@@ -38,7 +39,12 @@ function getHomeX(): number {
   return Math.max(EDGE_MARGIN, window.innerWidth - HOME_RIGHT_OFFSET);
 }
 
-export function PixelWalkerStage({ uiLang, patrolActive, paused }: PixelWalkerStageProps) {
+export function PixelWalkerStage({
+  uiLang,
+  patrolActive,
+  paused,
+  dockVisible,
+}: PixelWalkerStageProps) {
   const [atBottom, setAtBottom] = useState(false);
   const [scrolledDown, setScrolledDown] = useState(false);
   const [facing, setFacing] = useState<WalkerDirection>("left");
@@ -313,7 +319,11 @@ export function PixelWalkerStage({ uiLang, patrolActive, paused }: PixelWalkerSt
     clickTag === "top" ? (uiLang === "en" ? "Top" : "↑ 顶部") : clickTag === "wave" ? ">_" : null;
 
   return (
-    <div className="pixel-walker-stage" data-mode={patrolActive ? "patrol" : "bottom"}>
+    <div
+      className="pixel-walker-stage"
+      data-mode={patrolActive ? "patrol" : "bottom"}
+      data-dock-visible={dockVisible ? "true" : "false"}
+    >
       <div ref={anchorRef} className="pixel-walker-anchor">
         <button
           type="button"
