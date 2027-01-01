@@ -13,6 +13,7 @@ import {
   formatPopularityTitle,
   formatPublishDate,
   formatPublishDateTitle,
+  getHeatTier,
   getItemTitle,
   getOriginLanguage,
   substituteTemplate,
@@ -30,6 +31,8 @@ import { ReaderActions } from "./reader/ReaderActions";
 import { ReaderHeader } from "./reader/ReaderHeader";
 import { ReaderTemplate, type ReaderViewMode } from "./reader/ReaderTemplate";
 
+export type ReaderNavDirection = "prev" | "next" | null;
+
 interface PromptReaderProps {
   item: PromptItem | null;
   uiLang: UiLang;
@@ -37,10 +40,20 @@ interface PromptReaderProps {
   initialUrlVars: Readonly<Record<string, string>>;
   isSaved: boolean;
   escapeDisabled: boolean;
+  currentIndex: number;
+  totalCount: number;
+  navDirection: ReaderNavDirection;
   onToggleBookmark: (slug: string) => void;
   onSelectAuthor: (handle: string) => void;
+  onStep: (direction: "prev" | "next") => void;
   onClose: () => void;
   onSelectSlug: (slug: string) => void;
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 }
 
 const DESKTOP_MEDIA = "(min-width: 768px)";
@@ -71,10 +84,14 @@ interface ReaderSessionProps {
   initialVariant: number;
   initialUrlVars: Readonly<Record<string, string>>;
   isSaved: boolean;
+  currentIndex: number;
+  totalCount: number;
+  navDirection: ReaderNavDirection;
   viewMode: ReaderViewMode;
   onViewModeChange: (mode: ReaderViewMode) => void;
   onToggleBookmark: (slug: string) => void;
   onSelectAuthor: (handle: string) => void;
+  onStep: (direction: "prev" | "next") => void;
   onClose: () => void;
   onSelectSlug: (slug: string) => void;
   isDrawer: boolean;
@@ -86,10 +103,14 @@ function PromptReaderSession({
   initialVariant,
   initialUrlVars,
   isSaved,
+  currentIndex,
+  totalCount,
+  navDirection,
   viewMode,
   onViewModeChange,
   onToggleBookmark,
   onSelectAuthor,
+  onStep,
   onClose,
   onSelectSlug,
   isDrawer,
@@ -114,9 +135,13 @@ function PromptReaderSession({
       bodyRef.current.scrollTop = 0;
     }
     if (!isDrawer) {
-      closeButtonRef.current?.focus();
+      if (navDirection === null) {
+        closeButtonRef.current?.focus();
+      } else {
+        bodyRef.current?.focus({ preventScroll: true });
+      }
     }
-  }, [isDrawer]);
+  }, [isDrawer, navDirection]);
 
   const activePair = pairs[activePairIndex] ?? pairs[0] ?? null;
   const hasBothLanguages = Boolean(activePair?.en && activePair?.zh);
@@ -335,140 +360,144 @@ function PromptReaderSession({
       <ReaderHeader
         item={item}
         uiLang={uiLang}
-        originLang={originLang}
         isDrawer={isDrawer}
         isSaved={isSaved}
+        currentIndex={currentIndex}
+        totalCount={totalCount}
         closeButtonRef={closeButtonRef}
         onToggleBookmark={onToggleBookmark}
         onSelectAuthor={onSelectAuthor}
+        onStep={onStep}
         onClose={onClose}
       />
 
-      <div ref={bodyRef} className="reader-body">
-        {activePair ? (
-          <ReaderTemplate
-            item={item}
-            uiLang={uiLang}
-            pairs={pairs}
-            activePairIndex={activePairIndex}
-            activePair={activePair}
-            hasBothLanguages={hasBothLanguages}
-            originLang={originLang}
-            effectiveMode={effectiveMode}
-            activeSingleBlock={activeSingleBlock}
-            counterpartSingleBlock={counterpartSingleBlock}
-            activeVariables={activeVariables}
-            variableValues={variableValues}
-            onViewModeChange={onViewModeChange}
-            onActivePairChange={setActivePairIndex}
-            onVariableChange={handleVariableChange}
-            onClearVariables={handleClearVariables}
-            onCopyBlock={copyBlockWithToast}
-          />
-        ) : (
-          <MarkdownContent markdown={item.bodyMarkdown} onSelectSlug={onSelectSlug} />
-        )}
+      <div ref={bodyRef} tabIndex={-1} className="reader-body">
+        <div className="reader-body-stage" data-nav-dir={navDirection ?? "none"}>
+          {activePair ? (
+            <ReaderTemplate
+              item={item}
+              uiLang={uiLang}
+              pairs={pairs}
+              activePairIndex={activePairIndex}
+              activePair={activePair}
+              hasBothLanguages={hasBothLanguages}
+              originLang={originLang}
+              effectiveMode={effectiveMode}
+              activeSingleBlock={activeSingleBlock}
+              counterpartSingleBlock={counterpartSingleBlock}
+              activeVariables={activeVariables}
+              variableValues={variableValues}
+              onViewModeChange={onViewModeChange}
+              onActivePairChange={setActivePairIndex}
+              onVariableChange={handleVariableChange}
+              onClearVariables={handleClearVariables}
+              onCopyBlock={copyBlockWithToast}
+            />
+          ) : (
+            <MarkdownContent markdown={item.bodyMarkdown} onSelectSlug={onSelectSlug} />
+          )}
 
-        {activePair && item.triggerScene && (
-          <section className="context-section">
-            <h3 className="section-label">{uiLang === "en" ? "When to use" : "触发场景"}</h3>
-            <p className="context-text">{item.triggerScene}</p>
-          </section>
-        )}
+          {activePair && item.triggerScene && (
+            <section className="context-section">
+              <h3 className="section-label">{uiLang === "en" ? "When to use" : "触发场景"}</h3>
+              <p className="context-text">{item.triggerScene}</p>
+            </section>
+          )}
 
-        {activePair && extraPatternMarkdown.length > 0 && (
-          <MarkdownContent markdown={extraPatternMarkdown} onSelectSlug={onSelectSlug} />
-        )}
+          {activePair && extraPatternMarkdown.length > 0 && (
+            <MarkdownContent markdown={extraPatternMarkdown} onSelectSlug={onSelectSlug} />
+          )}
 
-        {(relatedItems.length > 0 || item.sources.length > 0) && (
-          <div className="reader-links-section">
-            {relatedItems.length > 0 && (
-              <div className="context-section">
-                <h3 className="section-label">{uiLang === "en" ? "Related" : "相关推荐"}</h3>
-                <div className="related-chips">
-                  {relatedItems.map((related) => (
-                    <button
-                      key={related.slug}
-                      type="button"
-                      className="related-chip"
-                      onClick={() => onSelectSlug(related.slug)}
-                    >
-                      {getItemTitle(related, uiLang)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {item.sources.length > 0 && (
-              <div className="context-section">
-                <h3 className="section-label">{uiLang === "en" ? "Source" : "原始出处"}</h3>
-                <div className="sources-list">
-                  {item.sources.map((source) => {
-                    const sourceDate = formatPublishDate(source.publishedAt);
-                    const sourceDateTitle = formatPublishDateTitle(source.publishedAt, uiLang);
-                    const hasHeat = source.likeCount > 0 || source.bookmarkCount > 0;
-                    const sourceHeatTitle = hasHeat
-                      ? formatPopularityTitle(source.likeCount, source.bookmarkCount, uiLang)
-                      : "";
-                    const isHotSource =
-                      source.bookmarkCount >= 10_000 || source.likeCount >= 10_000;
-                    return (
-                      <a
-                        key={source.id}
-                        href={source.xUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="source-link"
+          {(relatedItems.length > 0 || item.sources.length > 0) && (
+            <div className="reader-links-section">
+              {relatedItems.length > 0 && (
+                <div className="context-section">
+                  <h3 className="section-label">{uiLang === "en" ? "Related" : "相关推荐"}</h3>
+                  <div className="related-chips">
+                    {relatedItems.map((related) => (
+                      <button
+                        key={related.slug}
+                        type="button"
+                        className="related-chip"
+                        onClick={() => onSelectSlug(related.slug)}
                       >
-                        <AuthorAvatar
-                          src={source.authorAvatar}
-                          name={source.authorName}
-                          handle={source.authorHandle}
-                          size={20}
-                          eager={true}
-                        />
-                        <span className="source-handle">@{source.authorHandle}</span>
-                        <span className="source-author-name">{source.authorName}</span>
-                        {sourceDate && (
-                          <time
-                            className="source-date tabular-nums"
-                            dateTime={source.publishedAt}
-                            title={sourceDateTitle}
-                          >
-                            {sourceDate}
-                          </time>
-                        )}
-                        {hasHeat && (
-                          <span
-                            className="source-heat-stats tabular-nums"
-                            data-hot={isHotSource ? "true" : "false"}
-                            title={sourceHeatTitle}
-                          >
-                            <span className="sr-only">{sourceHeatTitle}</span>
-                            {source.likeCount > 0 && (
-                              <span className="heat-metric" aria-hidden="true">
-                                <Heart size={11} strokeWidth={1.9} className="heat-icon" />
-                                <span>{formatCompactCount(source.likeCount)}</span>
-                              </span>
-                            )}
-                            {source.bookmarkCount > 0 && (
-                              <span className="heat-metric" aria-hidden="true">
-                                <Bookmark size={11} strokeWidth={1.9} className="heat-icon" />
-                                <span>{formatCompactCount(source.bookmarkCount)}</span>
-                              </span>
-                            )}
-                          </span>
-                        )}
-                        <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden="true" />
-                      </a>
-                    );
-                  })}
+                        {getItemTitle(related, uiLang)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+
+              {item.sources.length > 0 && (
+                <div className="context-section">
+                  <h3 className="section-label">{uiLang === "en" ? "Source" : "原始出处"}</h3>
+                  <div className="sources-list">
+                    {item.sources.map((source) => {
+                      const sourceDate = formatPublishDate(source.publishedAt);
+                      const sourceDateTitle = formatPublishDateTitle(source.publishedAt, uiLang);
+                      const hasHeat = source.likeCount > 0 || source.bookmarkCount > 0;
+                      const sourceHeatTitle = hasHeat
+                        ? formatPopularityTitle(source.likeCount, source.bookmarkCount, uiLang)
+                        : "";
+                      const sourceTier = getHeatTier(source.likeCount, source.bookmarkCount);
+                      return (
+                        <a
+                          key={source.id}
+                          href={source.xUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="source-link"
+                        >
+                          <AuthorAvatar
+                            src={source.authorAvatar}
+                            name={source.authorName}
+                            handle={source.authorHandle}
+                            size={20}
+                            eager={true}
+                          />
+                          <span className="source-handle">@{source.authorHandle}</span>
+                          <span className="source-author-name">{source.authorName}</span>
+                          {sourceDate && (
+                            <time
+                              className="source-date tabular-nums"
+                              dateTime={source.publishedAt}
+                              title={sourceDateTitle}
+                            >
+                              {sourceDate}
+                            </time>
+                          )}
+                          {hasHeat && (
+                            <span
+                              className="source-heat-stats tabular-nums"
+                              data-hot={sourceTier === "hot" ? "true" : "false"}
+                              data-heat-tier={sourceTier}
+                              title={sourceHeatTitle}
+                            >
+                              <span className="sr-only">{sourceHeatTitle}</span>
+                              {source.likeCount > 0 && (
+                                <span className="heat-metric" aria-hidden="true">
+                                  <Heart size={11} strokeWidth={1.9} className="heat-icon" />
+                                  <span>{formatCompactCount(source.likeCount)}</span>
+                                </span>
+                              )}
+                              {source.bookmarkCount > 0 && (
+                                <span className="heat-metric" aria-hidden="true">
+                                  <Bookmark size={11} strokeWidth={1.9} className="heat-icon" />
+                                  <span>{formatCompactCount(source.bookmarkCount)}</span>
+                                </span>
+                              )}
+                            </span>
+                          )}
+                          <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden="true" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <ReaderActions
@@ -495,8 +524,12 @@ export function PromptReader({
   initialUrlVars,
   isSaved,
   escapeDisabled,
+  currentIndex,
+  totalCount,
+  navDirection,
   onToggleBookmark,
   onSelectAuthor,
+  onStep,
   onClose,
   onSelectSlug,
 }: PromptReaderProps) {
@@ -566,6 +599,36 @@ export function PromptReader({
     };
   }, [item, isDesktop, escapeDisabled, onClose]);
 
+  useEffect(() => {
+    if (!item || totalCount <= 1 || currentIndex < 0) return;
+    function handleStepKeyDown(event: KeyboardEvent) {
+      if (
+        escapeDisabled ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        isEditableTarget(event.target)
+      ) {
+        return;
+      }
+      if (event.target instanceof HTMLElement && event.target.getAttribute("role") === "tab") {
+        return;
+      }
+      if (event.key === "ArrowLeft" && currentIndex > 0) {
+        event.preventDefault();
+        onStep("prev");
+      } else if (event.key === "ArrowRight" && currentIndex < totalCount - 1) {
+        event.preventDefault();
+        onStep("next");
+      }
+    }
+    window.addEventListener("keydown", handleStepKeyDown);
+    return () => window.removeEventListener("keydown", handleStepKeyDown);
+  }, [item, escapeDisabled, currentIndex, totalCount, onStep]);
+
   const activeDialogItem = item ?? renderedItem;
   const isWideDialog = Boolean(
     activeDialogItem && activeDialogItem.promptBlocks.length > 1 && viewMode === "bilingual",
@@ -594,10 +657,14 @@ export function PromptReader({
                 initialVariant={initialVariant}
                 initialUrlVars={initialUrlVars}
                 isSaved={isSaved}
+                currentIndex={currentIndex}
+                totalCount={totalCount}
+                navDirection={navDirection}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
                 onToggleBookmark={onToggleBookmark}
                 onSelectAuthor={onSelectAuthor}
+                onStep={onStep}
                 onClose={onClose}
                 onSelectSlug={onSelectSlug}
                 isDrawer={true}
@@ -644,10 +711,14 @@ export function PromptReader({
             initialVariant={initialVariant}
             initialUrlVars={initialUrlVars}
             isSaved={isSaved}
+            currentIndex={currentIndex}
+            totalCount={totalCount}
+            navDirection={navDirection}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
             onToggleBookmark={onToggleBookmark}
             onSelectAuthor={onSelectAuthor}
+            onStep={onStep}
             onClose={handleRequestClose}
             onSelectSlug={onSelectSlug}
             isDrawer={false}

@@ -31,6 +31,7 @@ interface PromptCardProps {
   animateInitial: boolean;
   uiLang: UiLang;
   activeSort: SortOrder;
+  hideMomentMeta: boolean;
   isSaved: boolean;
   onToggleBookmark: (slug: string) => void;
   onSelectAuthor: (handle: string) => void;
@@ -46,6 +47,7 @@ export const PromptCard = memo(function PromptCard({
   animateInitial,
   uiLang,
   activeSort,
+  hideMomentMeta,
   isSaved,
   onToggleBookmark,
   onSelectAuthor,
@@ -190,7 +192,9 @@ export const PromptCard = memo(function PromptCard({
 
   return (
     <article
-      className={animateInitial ? "prompt-card prompt-card-enter" : "prompt-card"}
+      className={
+        animateInitial ? "prompt-entry prompt-card prompt-card-enter" : "prompt-entry prompt-card"
+      }
       data-stagger={animateInitial ? String(staggerBucket) : undefined}
       data-card-lang={effectiveLang}
       data-card-slug={item.slug}
@@ -246,15 +250,11 @@ export const PromptCard = memo(function PromptCard({
       <div className="card-preview" data-hover-peek={previewHoverPeek ? "true" : "false"}>
         <div className="plate-top-bar">
           <div className="plate-top-meta">
-            <span className="plate-lang-tag">
-              {bilingual
-                ? originLang === "zh"
-                  ? "中文 / EN"
-                  : "EN / 中文"
-                : effectiveLang === "en"
-                  ? "Guide"
-                  : "参考指南"}
-            </span>
+            {!bilingual && (
+              <span className="plate-lang-tag">
+                {effectiveLang === "en" ? "Guide" : "参考指南"}
+              </span>
+            )}
             {variantPairCount > 1 && (
               <span className="plate-meta-detail tabular-nums">
                 {effectiveLang === "en"
@@ -344,7 +344,7 @@ export const PromptCard = memo(function PromptCard({
       </div>
 
       <div className="card-footer">
-        <div className="card-footer-meta">
+        <div className="card-footer-meta" data-moment-hidden={hideMomentMeta ? "true" : "false"}>
           {primarySource && (
             <button
               type="button"
@@ -373,11 +373,12 @@ export const PromptCard = memo(function PromptCard({
               <span className="card-author-handle">@{primarySource.authorHandle}</span>
             </button>
           )}
-          <span className="card-meta-moment tabular-nums">{primaryMeta}</span>
+          {!hideMomentMeta && <span className="card-meta-moment tabular-nums">{primaryMeta}</span>}
           {popularity && (
             <span
               className="card-heat-stats tabular-nums"
               data-hot={popularity.isHot ? "true" : "false"}
+              data-heat-tier={popularity.tier}
               data-sort-emphasis={
                 activeSort === "likes" || activeSort === "bookmarks" || activeSort === "popular"
                   ? activeSort
