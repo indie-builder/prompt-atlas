@@ -211,6 +211,7 @@ export function App() {
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
 
   const pageShellRef = useRef<HTMLDivElement | null>(null);
+  const editorialTitleRef = useRef<HTMLHeadingElement | null>(null);
   const filterSentinelRef = useRef<HTMLDivElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
   const themeToggleRef = useRef<HTMLButtonElement | null>(null);
@@ -1549,7 +1550,11 @@ export function App() {
           <main className="main-content">
             <div className="container">
               <section className="editorial-header">
-                <h1 className="editorial-title" onDoubleClick={() => handleLuckyDraw()}>
+                <h1
+                  ref={editorialTitleRef}
+                  className="editorial-title"
+                  onDoubleClick={() => handleLuckyDraw()}
+                >
                   <ScrambleTitle
                     text={
                       uiLang === "en"
@@ -1562,6 +1567,7 @@ export function App() {
                 {heroPetMounted && (
                   <HeroPixelPet
                     uiLang={uiLang}
+                    titleRef={editorialTitleRef}
                     paused={isModalOpen}
                     exiting={!heroPetActive}
                     onRequestDismiss={dismissHeroPet}
