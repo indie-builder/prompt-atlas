@@ -46,6 +46,7 @@ interface FilterBarProps {
   onSelectDomain: (domain: string) => void;
   onSelectSort: (sort: SortOrder) => void;
   onToggleDirectory: () => void;
+  onClearAuthor: () => void;
   onOpenPalette: (returnFocusEl: HTMLElement | null) => void;
   onClearQuery: () => void;
   onToggleSavedOnly: () => void;
@@ -77,6 +78,7 @@ export function FilterBar({
   onSelectDomain,
   onSelectSort,
   onToggleDirectory,
+  onClearAuthor,
   onOpenPalette,
   onClearQuery,
   onToggleSavedOnly,
@@ -275,52 +277,67 @@ export function FilterBar({
 
         <div className="filter-controls">
           <div className="filter-controls-left">
-            <button
-              type="button"
-              className="creators-filter-btn tabular-nums"
-              aria-expanded={directoryOpen}
-              aria-controls="author-directory-panel"
-              data-active={activeAuthorProfile !== null || directoryOpen ? "true" : "false"}
-              onClick={onToggleDirectory}
+            <div
+              className="filter-pill-group"
+              data-has-clear={activeAuthorProfile !== null ? "true" : "false"}
             >
-              {activeAuthorProfile ? (
-                <>
-                  <AuthorAvatar
-                    src={activeAuthorProfile.avatar}
-                    name={activeAuthorProfile.name}
-                    handle={activeAuthorProfile.handle}
-                    size={18}
-                    eager={true}
-                  />
-                  <span className="creators-filter-handle">@{activeAuthorProfile.handle}</span>
-                </>
-              ) : (
-                <>
-                  <span className="creators-avatar-stack" aria-hidden="true">
-                    {topCreators.map((creator) => (
-                      <AuthorAvatar
-                        key={creator.handle}
-                        src={creator.avatar}
-                        name={creator.name}
-                        handle={creator.handle}
-                        size={18}
-                        eager={true}
-                        className="creators-stack-item"
-                      />
-                    ))}
-                  </span>
-                  <span>{uiLang === "en" ? "Creators" : "创作者"}</span>
-                  <span className="creators-filter-count">{totalAuthorsCount}</span>
-                </>
+              <button
+                type="button"
+                className="creators-filter-btn tabular-nums"
+                aria-expanded={directoryOpen}
+                aria-controls="author-directory-panel"
+                data-active={activeAuthorProfile !== null || directoryOpen ? "true" : "false"}
+                onClick={onToggleDirectory}
+              >
+                {activeAuthorProfile ? (
+                  <>
+                    <AuthorAvatar
+                      src={activeAuthorProfile.avatar}
+                      name={activeAuthorProfile.name}
+                      handle={activeAuthorProfile.handle}
+                      size={18}
+                      eager={true}
+                    />
+                    <span className="creators-filter-handle">@{activeAuthorProfile.handle}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="creators-avatar-stack" aria-hidden="true">
+                      {topCreators.map((creator) => (
+                        <AuthorAvatar
+                          key={creator.handle}
+                          src={creator.avatar}
+                          name={creator.name}
+                          handle={creator.handle}
+                          size={18}
+                          eager={true}
+                          className="creators-stack-item"
+                        />
+                      ))}
+                    </span>
+                    <span>{uiLang === "en" ? "Creators" : "创作者"}</span>
+                    <span className="creators-filter-count">{totalAuthorsCount}</span>
+                  </>
+                )}
+                <ChevronDown
+                  size={13}
+                  strokeWidth={1.9}
+                  className="creators-filter-chevron"
+                  data-open={directoryOpen ? "true" : "false"}
+                  aria-hidden="true"
+                />
+              </button>
+              {activeAuthorProfile && (
+                <button
+                  type="button"
+                  className="filter-pill-clear"
+                  aria-label={uiLang === "en" ? "Clear creator filter" : "清除创作者筛选"}
+                  onClick={onClearAuthor}
+                >
+                  <X size={13} strokeWidth={2.2} aria-hidden="true" />
+                </button>
               )}
-              <ChevronDown
-                size={13}
-                strokeWidth={1.9}
-                className="creators-filter-chevron"
-                data-open={directoryOpen ? "true" : "false"}
-                aria-hidden="true"
-              />
-            </button>
+            </div>
 
             <DomainPopover
               domains={sortedDomains}
