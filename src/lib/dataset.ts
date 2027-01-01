@@ -16,6 +16,125 @@ export const promptBySlug = new Map<string, PromptItem>(
   dataset.items.map((item) => [item.slug, item]),
 );
 
+export interface AuthorProfile {
+  handle: string;
+  name: string;
+  avatar: string | null;
+  xProfileUrl: string;
+  promptSlugs: string[];
+  promptCount: number;
+  totalLikes: number;
+  totalBookmarks: number;
+  latestPublishedAt: string;
+}
+
+interface AuthorAccumulator {
+  handle: string;
+  name: string;
+  avatar: string | null;
+  slugSet: Set<string>;
+  sourceIdSet: Set<string>;
+  totalLikes: number;
+  totalBookmarks: number;
+  latestPublishedAt: string;
+  latestTime: number;
+}
+
+function buildAuthorDirectory(items: readonly PromptItem[]): {
+  ordered: AuthorProfile[];
+  byHandle: Map<string, AuthorProfile>;
+  byLowerHandle: Map<string, AuthorProfile>;
+} {
+  const accMap = new Map<string, AuthorAccumulator>();
+
+  items.forEach((item) => {
+    const itemTime = publishedTimeValue(item.publishedAt);
+    item.sources.forEach((source) => {
+      const key = source.authorHandle.toLowerCase();
+      const sourceTime = publishedTimeValue(source.publishedAt) || itemTime;
+      const sourceIso = source.publishedAt || item.publishedAt;
+      let acc = accMap.get(key);
+      if (!acc) {
+        acc = {
+          handle: source.authorHandle,
+          name: source.authorName || source.authorHandle,
+          avatar: source.authorAvatar,
+          slugSet: new Set<string>(),
+          sourceIdSet: new Set<string>(),
+          totalLikes: 0,
+          totalBookmarks: 0,
+          latestPublishedAt: sourceIso,
+          latestTime: sourceTime,
+        };
+        accMap.set(key, acc);
+      }
+      acc.slugSet.add(item.slug);
+      if (!acc.avatar && source.authorAvatar) {
+        acc.avatar = source.authorAvatar;
+      }
+      if (source.authorName.length > acc.name.length) {
+        acc.name = source.authorName;
+      }
+      if (sourceTime > acc.latestTime) {
+        acc.latestTime = sourceTime;
+        acc.latestPublishedAt = sourceIso;
+      }
+      if (!acc.sourceIdSet.has(source.id)) {
+        acc.sourceIdSet.add(source.id);
+        acc.totalLikes += source.likeCount;
+        acc.totalBookmarks += source.bookmarkCount;
+      }
+    });
+  });
+
+  const ordered: AuthorProfile[] = Array.from(accMap.values())
+    .map((acc) => {
+      const promptSlugs = Array.from(acc.slugSet);
+      return {
+        handle: acc.handle,
+        name: acc.name,
+        avatar: acc.avatar,
+        xProfileUrl: `https://x.com/${encodeURIComponent(acc.handle)}`,
+        promptSlugs,
+        promptCount: promptSlugs.length,
+        totalLikes: acc.totalLikes,
+        totalBookmarks: acc.totalBookmarks,
+        latestPublishedAt: acc.latestPublishedAt,
+      };
+    })
+    .sort((a, b) => {
+      if (b.promptCount !== a.promptCount) return b.promptCount - a.promptCount;
+      const scoreDiff =
+        b.totalBookmarks + b.totalLikes * 0.5 - (a.totalBookmarks + a.totalLikes * 0.5);
+      if (scoreDiff !== 0) return scoreDiff;
+      return a.handle.localeCompare(b.handle, "en");
+    });
+
+  const byHandle = new Map<string, AuthorProfile>(
+    ordered.map((profile) => [profile.handle, profile]),
+  );
+  const byLowerHandle = new Map<string, AuthorProfile>(
+    ordered.map((profile) => [profile.handle.toLowerCase(), profile]),
+  );
+
+  return { ordered, byHandle, byLowerHandle };
+}
+
+const authorIndex = buildAuthorDirectory(dataset.items);
+
+export const orderedAuthors: AuthorProfile[] = authorIndex.ordered;
+
+export const authorByHandle: Map<string, AuthorProfile> = authorIndex.byHandle;
+
+export function resolveAuthorHandle(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim().replace(/^@/, "");
+  if (trimmed.length === 0) return null;
+  const exact = authorIndex.byHandle.get(trimmed);
+  if (exact) return exact.handle;
+  return authorIndex.byLowerHandle.get(trimmed.toLowerCase())?.handle ?? null;
+}
+
 export const orderedTriggers: string[] = [
   ...TRIGGER_ORDER.filter((trigger) => dataset.triggers.includes(trigger)),
   ...dataset.triggers.filter((trigger) => !TRIGGER_ORDER.includes(trigger)),
@@ -114,7 +233,9 @@ export function filterPrompts(
   items: readonly PromptItem[],
   trigger: string,
   domain: string,
+  author = "all",
 ): PromptItem[] {
+  const authorLower = author === "all" ? null : author.toLowerCase();
   return items.filter((item) => {
     const matchesTrigger =
       trigger === "all"
@@ -123,7 +244,11 @@ export function filterPrompts(
           ? item.promptBlocks.length === 0
           : item.triggers.includes(trigger);
     const matchesDomain = domain === "all" ? true : item.domains.includes(domain);
-    return matchesTrigger && matchesDomain;
+    const matchesAuthor =
+      authorLower === null
+        ? true
+        : item.sources.some((source) => source.authorHandle.toLowerCase() === authorLower);
+    return matchesTrigger && matchesDomain && matchesAuthor;
   });
 }
 

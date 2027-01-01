@@ -223,6 +223,58 @@
   color: var(--text-muted);
 }
 
+.reader-author-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 2px 8px 2px 3px;
+  margin-left: -3px;
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms var(--ease-out);
+}
+
+.reader-author-chip::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.reader-author-name {
+  font-weight: 500;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.reader-author-handle {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reader-author-chip:hover {
+    background-color: var(--accent-blue-soft);
+    color: var(--accent-blue-text);
+  }
+
+  .reader-author-chip:hover .reader-author-name,
+  .reader-author-chip:hover .reader-author-handle {
+    color: var(--accent-blue-text);
+  }
+}
+
+.reader-author-chip:active {
+  background-color: var(--bg-active);
+  transform: scale(0.97);
+}
+
 .reader-meta-date {
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);

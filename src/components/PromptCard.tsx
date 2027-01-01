@@ -22,6 +22,7 @@ import {
   type UiLang,
 } from "../lib/labels";
 import type { PromptItem, PromptLanguage } from "../types/prompt";
+import { AuthorAvatar } from "./AuthorAvatar";
 import { CopyMorphButton } from "./CopyMorphButton";
 import { PromptText } from "./PromptText";
 
@@ -33,6 +34,7 @@ interface PromptCardProps {
   activeSort: SortOrder;
   isSaved: boolean;
   onToggleBookmark: (slug: string) => void;
+  onSelectAuthor: (handle: string) => void;
   onOpen: (slug: string, triggerEl: HTMLElement | null) => void;
   onPreload: () => void;
 }
@@ -47,6 +49,7 @@ export const PromptCard = memo(function PromptCard({
   activeSort,
   isSaved,
   onToggleBookmark,
+  onSelectAuthor,
   onOpen,
   onPreload,
 }: PromptCardProps) {
@@ -390,7 +393,34 @@ export const PromptCard = memo(function PromptCard({
               )}
             </span>
           )}
-          {primarySource && <span className="card-meta-mono">@{primarySource.authorHandle}</span>}
+          {primarySource && (
+            <button
+              type="button"
+              className="card-author-chip"
+              title={
+                effectiveLang === "en"
+                  ? `${primarySource.authorName} — Filter by @${primarySource.authorHandle}`
+                  : `${primarySource.authorName} — 筛选 @${primarySource.authorHandle} 的提示词`
+              }
+              aria-label={
+                effectiveLang === "en"
+                  ? `Filter prompts by ${primarySource.authorName} (@${primarySource.authorHandle})`
+                  : `筛选 ${primarySource.authorName}（@${primarySource.authorHandle}）的提示词`
+              }
+              onClick={(event) => {
+                event.stopPropagation();
+                onSelectAuthor(primarySource.authorHandle);
+              }}
+            >
+              <AuthorAvatar
+                src={primarySource.authorAvatar}
+                name={primarySource.authorName}
+                handle={primarySource.authorHandle}
+                size={18}
+              />
+              <span className="card-author-handle">@{primarySource.authorHandle}</span>
+            </button>
+          )}
         </div>
 
         <button

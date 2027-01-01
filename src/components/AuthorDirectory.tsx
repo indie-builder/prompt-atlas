@@ -1,0 +1,267 @@
+import { ArrowUpRight, Bookmark, Heart, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { AuthorProfile } from "../lib/dataset";
+import { formatCompactCount, formatPopularityTitle, type UiLang } from "../lib/labels";
+import { AuthorAvatar } from "./AuthorAvatar";
+
+interface AuthorDirectoryProps {
+  open: boolean;
+  authors: readonly AuthorProfile[];
+  activeAuthor: string;
+  uiLang: UiLang;
+  onSelectAuthor: (handle: string) => void;
+  onClose: () => void;
+}
+
+export function AuthorDirectory({
+  open,
+  authors,
+  activeAuthor,
+  uiLang,
+  onSelectAuthor,
+  onClose,
+}: AuthorDirectoryProps) {
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setQuery("");
+      return;
+    }
+    const panelInput = inputRef.current;
+    if (panelInput && window.matchMedia("(min-width: 768px) and (pointer: fine)").matches) {
+      panelInput.focus();
+    }
+  }, [open]);
+
+  const filteredAuthors = useMemo(() => {
+    const trimmed = query.trim().toLowerCase().replace(/^@/, "");
+    if (trimmed.length === 0) return authors;
+    return authors.filter(
+      (author) =>
+        author.handle.toLowerCase().includes(trimmed) ||
+        author.name.toLowerCase().includes(trimmed),
+    );
+  }, [authors, query]);
+
+  if (!open) return null;
+
+  const isFiltered = query.trim().length > 0;
+
+  return (
+    <section
+      id="author-directory-panel"
+      className="author-directory"
+      aria-label={uiLang === "en" ? "Creators directory" : "创作者目录"}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <div className="author-directory-header">
+        <div className="author-directory-heading">
+          <h2 className="author-directory-title">{uiLang === "en" ? "Creators" : "创作者"}</h2>
+          <span className="author-directory-count tabular-nums">
+            {isFiltered ? `${filteredAuthors.length} / ${authors.length}` : authors.length}
+          </span>
+        </div>
+
+        <div className="author-directory-tools">
+          <div className="author-search-wrap">
+            <Search size={14} strokeWidth={1.9} className="author-search-icon" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              type="text"
+              className="author-search-input"
+              placeholder={uiLang === "en" ? "Filter creators..." : "搜索创作者..."}
+              aria-label={uiLang === "en" ? "Filter creators" : "搜索创作者"}
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {isFiltered && (
+              <button
+                type="button"
+                className="author-search-clear"
+                aria-label={uiLang === "en" ? "Clear creator search" : "清空创作者搜索"}
+                onClick={() => {
+                  setQuery("");
+                  inputRef.current?.focus();
+                }}
+              >
+                <X size={13} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="author-directory-close"
+            aria-label={uiLang === "en" ? "Close creators directory" : "收起创作者目录"}
+            onClick={onClose}
+          >
+            <X size={15} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {filteredAuthors.length > 0 ? (
+        <div className="author-directory-grid">
+          {filteredAuthors.map((author) => {
+            const selected = activeAuthor.toLowerCase() === author.handle.toLowerCase();
+            const isHot = author.totalBookmarks >= 10_000 || author.totalLikes >= 10_000;
+            const popTitle = formatPopularityTitle(
+              author.totalLikes,
+              author.totalBookmarks,
+              uiLang,
+            );
+            const countLabel =
+              uiLang === "en"
+                ? `${author.promptCount} ${author.promptCount === 1 ? "prompt" : "prompts"}`
+                : `${author.promptCount} 篇`;
+            return (
+              <button
+                key={author.handle}
+                type="button"
+                className="author-dir-item"
+                aria-pressed={selected}
+                data-active={selected ? "true" : "false"}
+                title={popTitle ? `${author.name} (@${author.handle}) · ${popTitle}` : author.name}
+                onClick={() => onSelectAuthor(selected ? "all" : author.handle)}
+              >
+                <AuthorAvatar
+                  src={author.avatar}
+                  name={author.name}
+                  handle={author.handle}
+                  size={24}
+                  eager={true}
+                />
+                <span className="author-dir-body">
+                  <span className="author-dir-top">
+                    <span className="author-dir-name">{author.name}</span>
+                    <span className="author-dir-count tabular-nums">{countLabel}</span>
+                  </span>
+                  <span className="author-dir-sub">
+                    <span className="author-dir-handle">@{author.handle}</span>
+                    {(author.totalBookmarks > 0 || author.totalLikes > 0) && (
+                      <span
+                        className="author-dir-heat tabular-nums"
+                        data-hot={isHot ? "true" : "false"}
+                        aria-hidden="true"
+                      >
+                        {author.totalLikes > 0 && (
+                          <span className="heat-metric">
+                            <Heart size={11} strokeWidth={1.9} className="heat-icon" />
+                            <span>{formatCompactCount(author.totalLikes)}</span>
+                          </span>
+                        )}
+                        {author.totalBookmarks > 0 && (
+                          <span className="heat-metric">
+                            <Bookmark size={11} strokeWidth={1.9} className="heat-icon" />
+                            <span>{formatCompactCount(author.totalBookmarks)}</span>
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="author-directory-empty">
+          <span>{uiLang === "en" ? "No matching creators" : "未找到匹配的创作者"}</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+interface AuthorSpotlightProps {
+  author: AuthorProfile;
+  visibleCount: number;
+  uiLang: UiLang;
+  onClear: () => void;
+}
+
+export function AuthorSpotlight({ author, visibleCount, uiLang, onClear }: AuthorSpotlightProps) {
+  const isHot = author.totalBookmarks >= 10_000 || author.totalLikes >= 10_000;
+  const heatTitle = formatPopularityTitle(author.totalLikes, author.totalBookmarks, uiLang);
+  const countText =
+    visibleCount !== author.promptCount
+      ? uiLang === "en"
+        ? `Showing ${visibleCount} of ${author.promptCount} curated`
+        : `当前显示 ${visibleCount} / 共收录 ${author.promptCount} 篇`
+      : uiLang === "en"
+        ? `${author.promptCount} curated ${author.promptCount === 1 ? "prompt" : "prompts"}`
+        : `共收录 ${author.promptCount} 篇`;
+
+  return (
+    <section
+      className="author-spotlight"
+      aria-label={
+        uiLang === "en" ? `Creator spotlight: ${author.name}` : `创作者聚焦：${author.name}`
+      }
+    >
+      <div className="author-spotlight-main">
+        <AuthorAvatar
+          src={author.avatar}
+          name={author.name}
+          handle={author.handle}
+          size={44}
+          eager={true}
+        />
+        <div className="author-spotlight-copy">
+          <div className="author-spotlight-identity">
+            <h2 className="author-spotlight-name">{author.name}</h2>
+            <span className="author-spotlight-handle">@{author.handle}</span>
+          </div>
+          <div className="author-spotlight-stats tabular-nums">
+            <span>{countText}</span>
+            {(author.totalLikes > 0 || author.totalBookmarks > 0) && (
+              <span
+                className="author-spotlight-heat"
+                data-hot={isHot ? "true" : "false"}
+                title={heatTitle}
+              >
+                <span className="sr-only">{heatTitle}</span>
+                {author.totalLikes > 0 && (
+                  <span className="heat-metric" aria-hidden="true">
+                    <Heart size={13} strokeWidth={1.9} className="heat-icon" />
+                    <span>{formatCompactCount(author.totalLikes)}</span>
+                  </span>
+                )}
+                {author.totalBookmarks > 0 && (
+                  <span className="heat-metric" aria-hidden="true">
+                    <Bookmark size={13} strokeWidth={1.9} className="heat-icon" />
+                    <span>{formatCompactCount(author.totalBookmarks)}</span>
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="author-spotlight-actions">
+        <a
+          href={author.xProfileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-secondary author-spotlight-link"
+        >
+          <span>{uiLang === "en" ? "X Profile" : "X 主页"}</span>
+          <ArrowUpRight size={14} strokeWidth={1.9} aria-hidden="true" />
+        </a>
+        <button type="button" className="btn-secondary author-spotlight-clear" onClick={onClear}>
+          {uiLang === "en" ? "All creators" : "全部创作者"}
+        </button>
+      </div>
+    </section>
+  );
+}

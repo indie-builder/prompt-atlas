@@ -14,6 +14,7 @@ import {
   type UiLang,
 } from "../lib/labels";
 import type { PromptItem } from "../types/prompt";
+import { AuthorAvatar } from "./AuthorAvatar";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -372,8 +373,17 @@ export function CommandPalette({
                             </span>
                           )}
                           {primarySource && (
-                            <span className="palette-option-handle">
-                              @{primarySource.authorHandle}
+                            <span className="palette-option-author">
+                              <AuthorAvatar
+                                src={primarySource.authorAvatar}
+                                name={primarySource.authorName}
+                                handle={primarySource.authorHandle}
+                                size={16}
+                                eager={true}
+                              />
+                              <span className="palette-option-handle">
+                                @{primarySource.authorHandle}
+                              </span>
                             </span>
                           )}
                         </span>

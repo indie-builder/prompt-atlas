@@ -108,7 +108,12 @@
 }
 
 .prompt-card:active:not(
-  :has(.card-quick-copy:active, .card-bookmark-btn:active, .card-lang-toggle:active)
+  :has(
+    .card-quick-copy:active,
+    .card-bookmark-btn:active,
+    .card-lang-toggle:active,
+    .card-author-chip:active
+  )
 ) {
   transform: scale(0.992);
 }
@@ -571,11 +576,46 @@
   background: #38bdf8;
 }
 
-.card-meta-mono {
+.card-author-chip {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 6px 2px 2px;
+  margin-left: -2px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms var(--ease-out);
+}
+
+.card-author-chip::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.card-author-handle {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-author-chip:hover {
+    background-color: var(--accent-blue-soft);
+    color: var(--accent-blue-text);
+  }
+}
+
+.card-author-chip:active {
+  background-color: var(--bg-active);
+  transform: scale(0.97);
 }
 
 .card-lang-toggle {

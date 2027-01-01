@@ -15,6 +15,7 @@ import {
   type UiLang,
 } from "../../lib/labels";
 import type { PromptItem, PromptLanguage } from "../../types/prompt";
+import { AuthorAvatar } from "../AuthorAvatar";
 
 interface ReaderHeaderProps {
   item: PromptItem;
@@ -24,6 +25,7 @@ interface ReaderHeaderProps {
   isSaved: boolean;
   closeButtonRef: RefObject<HTMLButtonElement | null>;
   onToggleBookmark: (slug: string) => void;
+  onSelectAuthor: (handle: string) => void;
   onClose: () => void;
 }
 
@@ -35,6 +37,7 @@ export function ReaderHeader({
   isSaved,
   closeButtonRef,
   onToggleBookmark,
+  onSelectAuthor,
   onClose,
 }: ReaderHeaderProps) {
   const [headerLangOverride, setHeaderLangOverride] = useState<PromptLanguage | null>(null);
@@ -81,6 +84,7 @@ export function ReaderHeader({
   const popularityTitle = popularity
     ? formatPopularityTitle(popularity.likes, popularity.bookmarks, headerLang)
     : "";
+  const primarySource = item.sources[0] ?? null;
 
   const headerToggleLabel =
     headerLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
@@ -144,6 +148,28 @@ export function ReaderHeader({
           <p className="reader-description">{displayDescription}</p>
         )}
         <div className="reader-meta-row">
+          {primarySource && (
+            <button
+              type="button"
+              className="reader-author-chip"
+              title={
+                headerLang === "en"
+                  ? `Filter prompts by @${primarySource.authorHandle}`
+                  : `筛选 @${primarySource.authorHandle} 的提示词`
+              }
+              onClick={() => onSelectAuthor(primarySource.authorHandle)}
+            >
+              <AuthorAvatar
+                src={primarySource.authorAvatar}
+                name={primarySource.authorName}
+                handle={primarySource.authorHandle}
+                size={20}
+                eager={true}
+              />
+              <span className="reader-author-name">{primarySource.authorName}</span>
+              <span className="reader-author-handle">@{primarySource.authorHandle}</span>
+            </button>
+          )}
           {publishDate && (
             <time
               className="reader-meta-date tabular-nums"

@@ -24,6 +24,7 @@ import {
   writeSessionVariable,
 } from "../lib/variableMemory";
 import type { PromptBlock, PromptItem } from "../types/prompt";
+import { AuthorAvatar } from "./AuthorAvatar";
 import { MarkdownContent } from "./MarkdownContent";
 import { ReaderActions } from "./reader/ReaderActions";
 import { ReaderHeader } from "./reader/ReaderHeader";
@@ -37,6 +38,7 @@ interface PromptReaderProps {
   isSaved: boolean;
   escapeDisabled: boolean;
   onToggleBookmark: (slug: string) => void;
+  onSelectAuthor: (handle: string) => void;
   onClose: () => void;
   onSelectSlug: (slug: string) => void;
 }
@@ -72,6 +74,7 @@ interface ReaderSessionProps {
   viewMode: ReaderViewMode;
   onViewModeChange: (mode: ReaderViewMode) => void;
   onToggleBookmark: (slug: string) => void;
+  onSelectAuthor: (handle: string) => void;
   onClose: () => void;
   onSelectSlug: (slug: string) => void;
   isDrawer: boolean;
@@ -86,6 +89,7 @@ function PromptReaderSession({
   viewMode,
   onViewModeChange,
   onToggleBookmark,
+  onSelectAuthor,
   onClose,
   onSelectSlug,
   isDrawer,
@@ -307,6 +311,7 @@ function PromptReaderSession({
         isSaved={isSaved}
         closeButtonRef={closeButtonRef}
         onToggleBookmark={onToggleBookmark}
+        onSelectAuthor={onSelectAuthor}
         onClose={onClose}
       />
 
@@ -387,6 +392,13 @@ function PromptReaderSession({
                         rel="noopener noreferrer"
                         className="source-link"
                       >
+                        <AuthorAvatar
+                          src={source.authorAvatar}
+                          name={source.authorName}
+                          handle={source.authorHandle}
+                          size={20}
+                          eager={true}
+                        />
                         <span className="source-handle">@{source.authorHandle}</span>
                         <span className="source-author-name">{source.authorName}</span>
                         {sourceDate && (
@@ -455,6 +467,7 @@ export function PromptReader({
   isSaved,
   escapeDisabled,
   onToggleBookmark,
+  onSelectAuthor,
   onClose,
   onSelectSlug,
 }: PromptReaderProps) {
@@ -554,6 +567,7 @@ export function PromptReader({
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
                 onToggleBookmark={onToggleBookmark}
+                onSelectAuthor={onSelectAuthor}
                 onClose={onClose}
                 onSelectSlug={onSelectSlug}
                 isDrawer={true}
@@ -603,6 +617,7 @@ export function PromptReader({
             viewMode={viewMode}
             onViewModeChange={setViewMode}
             onToggleBookmark={onToggleBookmark}
+            onSelectAuthor={onSelectAuthor}
             onClose={handleRequestClose}
             onSelectSlug={onSelectSlug}
             isDrawer={false}
