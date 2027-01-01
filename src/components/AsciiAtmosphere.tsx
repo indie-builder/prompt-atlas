@@ -10,6 +10,7 @@ interface RainColumn {
   speed: number;
   tailLength: number;
   mutateAccum: number;
+  accentBlue: boolean;
   glyphs: string[];
 }
 
@@ -43,10 +44,36 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
     let lastTime = 0;
     let mutateCounter = 1;
 
-    function inkRgba(alpha: number): string {
+    function headFill(accentBlue: boolean): string {
+      if (accentBlue) {
+        return theme === "dark"
+          ? "rgba(147, 197, 253, 0.44)"
+          : "rgba(59, 130, 246, 0.36)";
+      }
       return theme === "dark"
-        ? `rgba(250, 250, 250, ${alpha.toFixed(3)})`
-        : `rgba(32, 32, 32, ${alpha.toFixed(3)})`;
+        ? "rgba(250, 250, 250, 0.26)"
+        : "rgba(32, 32, 32, 0.22)";
+    }
+
+    function trailFill(accentBlue: boolean, decay: number): string {
+      const curve = decay * decay;
+      if (accentBlue) {
+        if (theme === "dark") {
+          const alpha = 0.05 + 0.15 * curve;
+          return `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
+        }
+        const alpha = 0.05 + 0.13 * curve;
+        const r = Math.round(96 - 37 * decay);
+        const g = Math.round(165 - 35 * decay);
+        const b = Math.round(250 - 4 * decay);
+        return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+      }
+      if (theme === "dark") {
+        const alpha = 0.025 + 0.115 * curve;
+        return `rgba(250, 250, 250, ${alpha.toFixed(3)})`;
+      }
+      const alpha = 0.02 + 0.10 * curve;
+      return `rgba(32, 32, 32, ${alpha.toFixed(3)})`;
     }
 
     function initStreams(width: number, height: number) {
@@ -59,6 +86,7 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
         const tailLength = 7 + Math.floor(seeded(col, 2) * 10);
         const speed = 2.4 + seeded(col, 3) * 4.4;
         const headRow = seeded(col, 4) * (rowCount + tailLength) - tailLength * 0.4;
+        const accentBlue = seeded(col, 29) < 0.4;
         const glyphs = Array.from({ length: rowCount }, (_, row) =>
           pickGlyph(seeded(col * 31 + row, 5)),
         );
@@ -68,6 +96,7 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
           speed,
           tailLength,
           mutateAccum: seeded(col, 6),
+          accentBlue,
           glyphs,
         });
       }
@@ -100,9 +129,8 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
       context.font = '400 12px ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace';
       context.textBaseline = "top";
 
-      const headAlpha = theme === "dark" ? 0.28 : 0.24;
-      const maxTrailAlpha = theme === "dark" ? 0.14 : 0.12;
-      const minTrailAlpha = theme === "dark" ? 0.025 : 0.02;
+      const monoHead = headFill(false);
+      const blueHead = headFill(true);
 
       for (const stream of columns) {
         const headInt = Math.floor(stream.headRow);
@@ -113,11 +141,10 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
           if (!glyph) continue;
           const y = row * ROW_HEIGHT + 2;
           if (offset === 0) {
-            context.fillStyle = inkRgba(headAlpha);
+            context.fillStyle = stream.accentBlue ? blueHead : monoHead;
           } else {
             const decay = 1 - offset / (stream.tailLength + 1);
-            const alpha = minTrailAlpha + (maxTrailAlpha - minTrailAlpha) * decay * decay;
-            context.fillStyle = inkRgba(alpha);
+            context.fillStyle = trailFill(stream.accentBlue, decay);
           }
           context.fillText(glyph, stream.x, y);
         }
@@ -136,7 +163,8 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
         stream.mutateAccum += dtSeconds;
         if (stream.mutateAccum > 0.35) {
           stream.mutateAccum = 0;
-          const flickerRow = Math.floor(stream.headRow) - Math.floor(seeded(mutateCounter, 9) * stream.tailLength);
+          const flickerRow =
+            Math.floor(stream.headRow) - Math.floor(seeded(mutateCounter, 9) * stream.tailLength);
           if (flickerRow >= 0 && flickerRow < rowCount) {
             mutateCounter += 1;
             stream.glyphs[flickerRow] = pickGlyph(seeded(flickerRow, mutateCounter));
@@ -147,6 +175,7 @@ export function AsciiAtmosphere({ theme }: AsciiAtmosphereProps) {
           stream.headRow = -seeded(mutateCounter, 13) * 6;
           stream.speed = 2.4 + seeded(mutateCounter, 17) * 4.4;
           stream.tailLength = 7 + Math.floor(seeded(mutateCounter, 23) * 10);
+          stream.accentBlue = seeded(mutateCounter, 31) < 0.4;
         }
       }
     }

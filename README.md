@@ -1,12 +1,12 @@
 # Prompt Atlas / 提示词图谱
 
-A monochrome editorial bilingual prompt platform for AI software engineering. Styled with a living top-half monochrome Digital Rain canvas, borderless masthead, and a clean vertical responsive prompt card grid; hover any control, card, or prompt block to reveal its counterpart language in place with zero layout shift, toggle individual cards (`显示原文` / `查看中文`) or the global `中 / EN` switch, read side-by-side in `双语对照`, fill `{{variables}}` live, copy in one click, and share direct links.
+A clean editorial bilingual prompt platform for AI software engineering. Styled with a living top-half Digital Rain canvas blending monochrome ink and soft pale-blue streams, borderless masthead, and a clean vertical responsive prompt card grid; hover any control, card, or prompt block to reveal its counterpart language in place with zero layout shift, toggle individual cards (`显示原文` / `查看中文`) or the global `中 / EN` switch, read side-by-side in `双语对照`, fill `{{variables}}` live, copy in one click, and share direct links.
 
-面向软件开发的极简黑白双语提示词图谱。顶部配备柔和下落的低对比度数字雨氛围画布与无边界通栏导航，主体为清晰易扫的响应式双栏卡片网格；同时提供**原地悬停即时查看对照释义（零布局偏移）**与**全局 `中 / EN`、卡片「显示原文 / 查看中文」、详情页「English 原文 / 中文对照 / 双语对照」一键切换**，支持实时 `{{variable}}` 变量填参、一键复制与直达链接分享。
+面向软件开发的极简双语提示词图谱。顶部配备柔和下落的灰黑与淡蓝色交织数字雨氛围画布与无边界通栏导航，主体为清晰易扫的响应式双栏卡片网格；同时提供**原地悬停即时查看对照释义（零布局偏移）**与**全局 `中 / EN`、卡片「显示原文 / 查看中文」、详情页「English 原文 / 中文对照 / 双语对照」一键切换**，支持实时 `{{variable}}` 变量填参、一键复制与直达链接分享。
 
 ## Features
 
-- **Living monochrome Digital Rain & architectural tokens**: Smooth cascading monospace digital rain canvas across the top `48dvh` (static snapshot under `prefers-reduced-motion`, pauses when hidden), pure `#FFFFFF` / `#202020` canvases, `#FAFAFA` / `#353535` matte specimen preview plates, hairline borders, and `Albert Sans` (`display=optional`, `0.000` CLS) + `PingFang SC` typography.
+- **Living monochrome + pale-blue Digital Rain & architectural tokens**: Smooth cascading monospace digital rain canvas blending ~60% quiet monochrome ink with ~40% soft pale-blue accent streams across the top `48dvh` (static snapshot under `prefers-reduced-motion`, pauses when hidden), pure `#FFFFFF` / `#202020` canvases, `#FAFAFA` / `#353535` matte specimen preview plates, hairline borders, and `Albert Sans` (`display=optional`, `0.000` CLS) + `PingFang SC` typography.
 - **In-place Hover-to-Reveal bilingual glosses (0px CLS)**:
   - **Trigger pills**: Hovering or keyboard-focusing any trigger pill (`立项起手` / `Kickoff`, `UI 质感` / `UI Polish`, etc.) reveals its counterpart language in a non-clipped floating tooltip with instant adjacent handoff.
   - **Prompt cards**: Hovering a card's title/description or matte specimen plate crossfades smoothly in place to peek the counterpart language (0px height shift, zero text occlusion).
