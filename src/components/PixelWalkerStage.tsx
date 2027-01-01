@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { WALKER_QUIPS } from "../lib/easterEggs";
 import type { UiLang } from "../lib/labels";
 import { PixelWalkerSprite, type WalkerDirection, type WalkerStep } from "./PixelWalkerSprite";
 
@@ -7,9 +8,11 @@ interface PixelWalkerStageProps {
   patrolActive: boolean;
   paused: boolean;
   dockVisible: boolean;
+  onWalkerBoop: () => void;
+  onLuckyDraw: () => void;
 }
 
-type ClickTagKind = "top" | "wave" | null;
+type WalkerMotionKind = "idle" | "jump" | "flip";
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 const WALKER_WIDTH = 28;
@@ -21,17 +24,17 @@ const TROT_SPEED = 115;
 const PATROL_SPEED = 66;
 const STEP_STRIDE_PX = 14;
 const TURN_PAUSE_MS = 850;
+const TRIPLE_CLICK_WINDOW_MS = 1200;
+const BUBBLE_DURATION_MS = 2600;
 
-function readScrollStatus(): { atBottom: boolean; scrolledDown: boolean } {
-  if (typeof window === "undefined") {
-    return { atBottom: false, scrolledDown: false };
-  }
+function readScrollStatus(): boolean {
+  if (typeof window === "undefined") return false;
   const docHeight = document.documentElement.scrollHeight;
   const maxScroll = Math.max(0, docHeight - window.innerHeight);
-  const atBottom =
+  return (
     maxScroll > MIN_SCROLLABLE_PX &&
-    window.scrollY + window.innerHeight >= docHeight - BOTTOM_THRESHOLD_PX;
-  return { atBottom, scrolledDown: window.scrollY > MIN_SCROLLABLE_PX };
+    window.scrollY + window.innerHeight >= docHeight - BOTTOM_THRESHOLD_PX
+  );
 }
 
 function getHomeX(): number {
@@ -44,13 +47,15 @@ export function PixelWalkerStage({
   patrolActive,
   paused,
   dockVisible,
+  onWalkerBoop,
+  onLuckyDraw,
 }: PixelWalkerStageProps) {
   const [atBottom, setAtBottom] = useState(false);
-  const [scrolledDown, setScrolledDown] = useState(false);
   const [facing, setFacing] = useState<WalkerDirection>("left");
   const [step, setStep] = useState<WalkerStep>(0);
-  const [hopping, setHopping] = useState(false);
-  const [clickTag, setClickTag] = useState<ClickTagKind>(null);
+  const [motionKind, setMotionKind] = useState<WalkerMotionKind>("idle");
+  const [speechText, setSpeechText] = useState<string | null>(null);
+  const [bubbleSide, setBubbleSide] = useState<"left" | "right">("right");
 
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const xRef = useRef<number>(getHomeX());
@@ -58,15 +63,17 @@ export function PixelWalkerStage({
   const stepRef = useRef<WalkerStep>(0);
   const stridePxRef = useRef<number>(0);
   const pauseUntilRef = useRef<number>(0);
-  const tagTimerRef = useRef<number | null>(null);
-  const hopTimerRef = useRef<number | null>(null);
+  const quipIndexRef = useRef<number>(0);
+  const clickStampsRef = useRef<number[]>([]);
+  const speechTimerRef = useRef<number | null>(null);
+  const motionTimerRef = useRef<number | null>(null);
+  const luckyTimerRef = useRef<number | null>(null);
   const wasActiveRef = useRef<boolean>(false);
 
   useEffect(() => {
     function syncScroll() {
       const next = readScrollStatus();
-      setAtBottom((prev) => (prev === next.atBottom ? prev : next.atBottom));
-      setScrolledDown((prev) => (prev === next.scrolledDown ? prev : next.scrolledDown));
+      setAtBottom((prev) => (prev === next ? prev : next));
     }
     syncScroll();
     window.addEventListener("scroll", syncScroll, { passive: true });
@@ -90,7 +97,13 @@ export function PixelWalkerStage({
     const reduced = window.matchMedia(REDUCED_QUERY).matches;
     if (!wasActiveRef.current) {
       wasActiveRef.current = true;
-      const startX = reduced ? getHomeX() : window.innerWidth + 12;
+      const startX = reduced
+        ? getHomeX()
+        : patrolActive
+          ? window.innerWidth >= 768
+            ? Math.max(EDGE_MARGIN, window.innerWidth - 420)
+            : getHomeX()
+          : window.innerWidth + 12;
       xRef.current = startX;
       dirRef.current = "left";
       stepRef.current = 0;
@@ -102,7 +115,7 @@ export function PixelWalkerStage({
     if (anchorRef.current) {
       anchorRef.current.style.transform = `translate3d(${xRef.current.toFixed(1)}px, 0, 0)`;
     }
-  }, [active]);
+  }, [active, patrolActive]);
 
   useEffect(() => {
     if (!active) return;
@@ -267,56 +280,65 @@ export function PixelWalkerStage({
 
   useEffect(() => {
     return () => {
-      if (tagTimerRef.current !== null) window.clearTimeout(tagTimerRef.current);
-      if (hopTimerRef.current !== null) window.clearTimeout(hopTimerRef.current);
+      if (speechTimerRef.current !== null) window.clearTimeout(speechTimerRef.current);
+      if (motionTimerRef.current !== null) window.clearTimeout(motionTimerRef.current);
+      if (luckyTimerRef.current !== null) window.clearTimeout(luckyTimerRef.current);
     };
   }, []);
 
   if (!active) return null;
 
+  function triggerMotion(kind: "jump" | "flip", durationMs: number) {
+    if (window.matchMedia(REDUCED_QUERY).matches) return;
+    if (motionTimerRef.current !== null) window.clearTimeout(motionTimerRef.current);
+    setMotionKind("idle");
+    window.requestAnimationFrame(() => {
+      setMotionKind(kind);
+      motionTimerRef.current = window.setTimeout(() => {
+        setMotionKind("idle");
+        motionTimerRef.current = null;
+      }, durationMs);
+    });
+  }
+
+  function showBubble(message: string) {
+    if (speechTimerRef.current !== null) window.clearTimeout(speechTimerRef.current);
+    setSpeechText(message);
+    speechTimerRef.current = window.setTimeout(() => {
+      setSpeechText(null);
+      speechTimerRef.current = null;
+    }, BUBBLE_DURATION_MS);
+  }
+
   function handleWalkerClick() {
-    const reduced = window.matchMedia(REDUCED_QUERY).matches;
-    const isScrolled = window.scrollY > MIN_SCROLLABLE_PX;
+    onWalkerBoop();
+    setBubbleSide(xRef.current < 260 ? "left" : "right");
+    const now = performance.now();
+    const recent = clickStampsRef.current.filter((stamp) => now - stamp <= TRIPLE_CLICK_WINDOW_MS);
+    recent.push(now);
 
-    if (tagTimerRef.current !== null) window.clearTimeout(tagTimerRef.current);
-    setClickTag(isScrolled ? "top" : "wave");
-    tagTimerRef.current = window.setTimeout(() => {
-      setClickTag(null);
-      tagTimerRef.current = null;
-    }, 800);
-
-    if (isScrolled) {
-      window.scrollTo({
-        top: 0,
-        behavior: reduced ? "auto" : "smooth",
-      });
+    if (recent.length >= 3) {
+      clickStampsRef.current = [];
+      triggerMotion("flip", 440);
+      showBubble(uiLang === "en" ? "Flip bonus! Rolling a gem →" : "翻跟头成功！送你一条精选 →");
+      if (luckyTimerRef.current !== null) window.clearTimeout(luckyTimerRef.current);
+      luckyTimerRef.current = window.setTimeout(() => {
+        luckyTimerRef.current = null;
+        onLuckyDraw();
+      }, 280);
       return;
     }
 
-    if (!reduced) {
-      if (hopTimerRef.current !== null) window.clearTimeout(hopTimerRef.current);
-      setHopping(false);
-      window.requestAnimationFrame(() => {
-        setHopping(true);
-        hopTimerRef.current = window.setTimeout(() => {
-          setHopping(false);
-          hopTimerRef.current = null;
-        }, 340);
-      });
+    clickStampsRef.current = recent;
+    triggerMotion("jump", 340);
+    const quip = WALKER_QUIPS[quipIndexRef.current % WALKER_QUIPS.length];
+    quipIndexRef.current += 1;
+    if (quip) {
+      showBubble(uiLang === "en" ? quip.en : quip.zh);
     }
   }
 
-  const buttonLabel = scrolledDown
-    ? uiLang === "en"
-      ? "Back to top"
-      : "回到顶部"
-    : uiLang === "en"
-      ? "Pixel walker"
-      : "方块像素小人";
-
-  const hoverTagText = scrolledDown ? (uiLang === "en" ? "Top" : "↑ 顶部") : ">_";
-  const activeBubbleText =
-    clickTag === "top" ? (uiLang === "en" ? "Top" : "↑ 顶部") : clickTag === "wave" ? ">_" : null;
+  const buttonLabel = uiLang === "en" ? "Boop the pixel walker mascot" : "戳一戳方块像素小人";
 
   return (
     <div
@@ -327,20 +349,23 @@ export function PixelWalkerStage({
       <div ref={anchorRef} className="pixel-walker-anchor">
         <button
           type="button"
-          className="pixel-walker-btn"
-          data-hopping={hopping ? "true" : "false"}
+          className="pixel-walker-hit"
+          data-motion={motionKind}
           aria-label={buttonLabel}
           title={buttonLabel}
           onClick={handleWalkerClick}
         >
           <PixelWalkerSprite facing={facing} step={step} className="pixel-walker-art" />
-          <span
-            className="pixel-walker-tag"
-            data-visible={activeBubbleText !== null ? "true" : "false"}
-            aria-hidden="true"
-          >
-            {activeBubbleText ?? hoverTagText}
-          </span>
+          {speechText && (
+            <span
+              className="walker-speech-bubble"
+              data-side={bubbleSide}
+              role="status"
+              aria-live="polite"
+            >
+              {speechText}
+            </span>
+          )}
         </button>
       </div>
     </div>
