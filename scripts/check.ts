@@ -21,6 +21,10 @@ const GOOGLE_FONTS_REGEX = new RegExp("fonts\\.(googleapis|gstatic)\\.com");
 const LOCAL_FONT_URL_REGEX = new RegExp("url\\([\"']?(/fonts/[^\"')]+\\.woff2)[\"']?\\)", "g");
 const INLINE_SCRIPT_REGEX = new RegExp("<script>([\\s\\S]*?)</script>");
 const CSP_HASH_REGEX = new RegExp("'sha256-([A-Za-z0-9+/=]+)'");
+const CJK_REGEX = /[\u4e00-\u9fff]/;
+const CSS_CLASS_REGEX = /\.([a-z][a-z0-9_-]*)(?=[\s,.:{[>+~)])/g;
+const EXPORT_SYMBOL_REGEX =
+  /export\s+(?:async\s+)?(?:function|const|type|interface)\s+([A-Za-z0-9_]+)/g;
 
 function isValidIsoTimestamp(value: string): boolean {
   return value.length >= 10 && !Number.isNaN(Date.parse(value));
@@ -146,6 +150,12 @@ async function main(): Promise<void> {
         failures.push(`Pattern ${item.slug} is missing bilingual promptBlocks`);
       }
     }
+    if (item.titleEn.trim().length === 0 || CJK_REGEX.test(item.titleEn)) {
+      failures.push(`Invalid or untranslated titleEn on ${item.slug}`);
+    }
+    if (item.descriptionEn.trim().length === 0 || CJK_REGEX.test(item.descriptionEn)) {
+      failures.push(`Invalid or untranslated descriptionEn on ${item.slug}`);
+    }
   });
 
   PRIVACY_PATTERNS.forEach(({ label, regex }) => {
@@ -199,6 +209,63 @@ async function main(): Promise<void> {
   if (GOOGLE_FONTS_REGEX.test(indexHtml)) {
     failures.push("index.html still references external Google Fonts");
   }
+  if (!indexHtml.includes('<html lang="en">')) {
+    failures.push('index.html must keep <html lang="en"> for default public language');
+  }
+
+  const codeEntries = await Promise.all(
+    [...srcFiles.filter((rel) => !rel.endsWith(".css")), ...scriptFiles].map(async (relPath) => ({
+      relPath,
+      text: await Bun.file(resolve(ROOT, relPath)).text(),
+    })),
+  );
+  const fullCodeCorpus = [...codeEntries.map((entry) => entry.text), indexHtml].join("\n");
+
+  const srcTsEntries = codeEntries.filter(
+    (entry) =>
+      entry.relPath.startsWith("src/") &&
+      entry.relPath !== "src/main.tsx" &&
+      entry.relPath !== "src/env.d.ts",
+  );
+  srcTsEntries.forEach(({ relPath, text }) => {
+    const baseName = relPath
+      .split("/")
+      .pop()
+      ?.replace(/\.(ts|tsx)$/, "");
+    if (baseName) {
+      const importRegex = new RegExp(`["'/]${baseName}["']`);
+      if (!importRegex.test(fullCodeCorpus)) {
+        failures.push(`Orphaned unimported source file: ${relPath}`);
+      }
+    }
+    const otherCorpus = codeEntries
+      .filter((entry) => entry.relPath !== relPath)
+      .map((entry) => entry.text)
+      .join("\n");
+    for (const match of text.matchAll(EXPORT_SYMBOL_REGEX)) {
+      const sym = match[1];
+      if (!sym) continue;
+      if (!new RegExp(`\\b${sym}\\b`).test(otherCorpus)) {
+        failures.push(`Unused export ${sym} in ${relPath}`);
+      }
+    }
+  });
+
+  const cssFiles = srcFiles.filter((rel) => rel.endsWith(".css"));
+  const seenCssClasses = new Set<string>();
+  await Promise.all(
+    cssFiles.map(async (relPath) => {
+      const cssText = await Bun.file(resolve(ROOT, relPath)).text();
+      for (const match of cssText.matchAll(CSS_CLASS_REGEX)) {
+        const cls = match[1];
+        if (!cls || seenCssClasses.has(cls)) continue;
+        seenCssClasses.add(cls);
+        if (!new RegExp(`(^|[^a-zA-Z0-9_-])${cls}([^a-zA-Z0-9_-]|$)`).test(fullCodeCorpus)) {
+          failures.push(`Unused CSS class .${cls} in ${relPath}`);
+        }
+      }
+    }),
+  );
 
   const inlineMatch = indexHtml.match(INLINE_SCRIPT_REGEX);
   const inlineBody = inlineMatch?.[1];
@@ -335,6 +402,14 @@ async function main(): Promise<void> {
       }
     }),
   );
+
+  const diskAvatars = await scanFiles(["public", "avatars", "*"].join("/"));
+  const usedAvatarRelSet = new Set(avatarPaths.map((avatarUrl) => `public${avatarUrl}`));
+  diskAvatars.forEach((relPath) => {
+    if (!usedAvatarRelSet.has(relPath)) {
+      failures.push(`Orphaned avatar file not referenced in dataset: ${relPath}`);
+    }
+  });
 
   const sitemapFile = Bun.file(resolve(ROOT, "public/sitemap.xml"));
   if (!(await sitemapFile.exists())) {
