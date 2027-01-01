@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AuthorProfile } from "../lib/dataset";
 import { formatTriggerLabel, type UiLang } from "../lib/labels";
@@ -7,11 +7,10 @@ import { AuthorAvatar } from "./AuthorAvatar";
 import { AuthorListItem, filterAuthors } from "./AuthorDirectory";
 import { PixelWalkerSprite } from "./PixelWalkerSprite";
 
-type MastheadPopoverKind = "category" | "creators" | null;
+type DockPopoverKind = "category" | "creators" | null;
 
-interface MastheadScrollNavProps {
+interface FloatingDockProps {
   uiLang: UiLang;
-  isModalOpen: boolean;
   activeTrigger: string;
   filteredCount: number;
   triggerCounts: ReadonlyMap<string, number>;
@@ -21,11 +20,13 @@ interface MastheadScrollNavProps {
   topCreators: readonly AuthorProfile[];
   onSelectTrigger: (trigger: string) => void;
   onSelectAuthor: (handle: string) => void;
+  onOpenPalette: (returnFocusEl: HTMLElement | null) => void;
+  onPreloadPalette: () => void;
+  onScrollTop: () => void;
 }
 
-export function MastheadScrollNav({
+export function FloatingDock({
   uiLang,
-  isModalOpen,
   activeTrigger,
   filteredCount,
   triggerCounts,
@@ -35,19 +36,16 @@ export function MastheadScrollNav({
   topCreators,
   onSelectTrigger,
   onSelectAuthor,
-}: MastheadScrollNavProps) {
-  const [openPopover, setOpenPopover] = useState<MastheadPopoverKind>(null);
+  onOpenPalette,
+  onPreloadPalette,
+  onScrollTop,
+}: FloatingDockProps) {
+  const [openPopover, setOpenPopover] = useState<DockPopoverKind>(null);
   const [authorQuery, setAuthorQuery] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const categoryTriggerRef = useRef<HTMLButtonElement | null>(null);
   const creatorsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const authorInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (isModalOpen) {
-      setOpenPopover(null);
-    }
-  }, [isModalOpen]);
 
   useEffect(() => {
     if (openPopover !== "creators") {
@@ -107,44 +105,14 @@ export function MastheadScrollNav({
   }
 
   return (
-    <nav
-      ref={containerRef}
-      className="masthead-scroll-nav"
-      aria-label={uiLang === "en" ? "Quick filter navigation" : "快速筛选导航"}
-    >
-      <div className="masthead-nav-slot">
-        <button
-          ref={categoryTriggerRef}
-          type="button"
-          className="masthead-nav-pill tabular-nums"
-          aria-haspopup="listbox"
-          aria-expanded={openPopover === "category"}
-          aria-controls="masthead-category-popover"
-          aria-label={
-            uiLang === "en"
-              ? `Category: ${activeCategoryLabel} (${filteredCount})`
-              : `类别：${activeCategoryLabel}（${filteredCount}）`
-          }
-          data-active={activeTrigger !== "all" || openPopover === "category" ? "true" : "false"}
-          onClick={() => setOpenPopover((prev) => (prev === "category" ? null : "category"))}
-        >
-          <span className="masthead-nav-label">{activeCategoryLabel}</span>
-          <span className="masthead-nav-count">{filteredCount}</span>
-          <ChevronDown
-            size={13}
-            strokeWidth={1.9}
-            className="masthead-nav-chevron"
-            data-open={openPopover === "category" ? "true" : "false"}
-            aria-hidden="true"
-          />
-        </button>
-
-        {openPopover === "category" && (
+    <div ref={containerRef} className="floating-dock-anchor">
+      {openPopover === "category" && (
+        <div className="dock-popover-pos dock-category-pos">
           <div
-            id="masthead-category-popover"
+            id="dock-category-popover"
             role="listbox"
             aria-label={uiLang === "en" ? "Filter by category" : "按类别筛选"}
-            className="masthead-popover masthead-category-popover"
+            className="dock-popover dock-category-popover"
           >
             {ALL_TRIGGER_OPTIONS.map((trigger) => {
               const selected = trigger === activeTrigger;
@@ -175,79 +143,19 @@ export function MastheadScrollNav({
               );
             })}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="masthead-nav-slot">
-        <button
-          ref={creatorsTriggerRef}
-          type="button"
-          className="masthead-nav-pill masthead-creators-pill tabular-nums"
-          aria-haspopup="dialog"
-          aria-expanded={openPopover === "creators"}
-          aria-controls="masthead-creators-popover"
-          aria-label={
-            activeAuthorProfile
-              ? uiLang === "en"
-                ? `Creator: @${activeAuthorProfile.handle}`
-                : `用户：@${activeAuthorProfile.handle}`
-              : uiLang === "en"
-                ? `Creators (${authors.length})`
-                : `用户（${authors.length}）`
-          }
-          data-active={
-            activeAuthorProfile !== null || openPopover === "creators" ? "true" : "false"
-          }
-          onClick={() => setOpenPopover((prev) => (prev === "creators" ? null : "creators"))}
-        >
-          {activeAuthorProfile ? (
-            <>
-              <AuthorAvatar
-                src={activeAuthorProfile.avatar}
-                name={activeAuthorProfile.name}
-                handle={activeAuthorProfile.handle}
-                size={18}
-                eager={true}
-              />
-              <span className="masthead-nav-handle">@{activeAuthorProfile.handle}</span>
-            </>
-          ) : (
-            <>
-              <span className="masthead-avatar-stack" aria-hidden="true">
-                {compactAvatarPreview.map((creator) => (
-                  <AuthorAvatar
-                    key={creator.handle}
-                    src={creator.avatar}
-                    name={creator.name}
-                    handle={creator.handle}
-                    size={16}
-                    eager={true}
-                    className="creators-stack-item"
-                  />
-                ))}
-              </span>
-              <span className="masthead-nav-label">{uiLang === "en" ? "Creators" : "创作者"}</span>
-              <span className="masthead-nav-count">{authors.length}</span>
-            </>
-          )}
-          <ChevronDown
-            size={13}
-            strokeWidth={1.9}
-            className="masthead-nav-chevron"
-            data-open={openPopover === "creators" ? "true" : "false"}
-            aria-hidden="true"
-          />
-        </button>
-
-        {openPopover === "creators" && (
+      {openPopover === "creators" && (
+        <div className="dock-popover-pos dock-creators-pos">
           <div
-            id="masthead-creators-popover"
+            id="dock-creators-popover"
             role="dialog"
             aria-label={uiLang === "en" ? "Filter by creator" : "按创作者筛选"}
-            className="masthead-popover masthead-creators-popover"
+            className="dock-popover dock-creators-popover"
           >
-            <div className="masthead-creators-header">
-              <div className="masthead-creators-search">
+            <div className="dock-creators-header">
+              <div className="dock-creators-search">
                 <Search
                   size={14}
                   strokeWidth={1.9}
@@ -283,7 +191,7 @@ export function MastheadScrollNav({
               {activeAuthorProfile ? (
                 <button
                   type="button"
-                  className="masthead-creators-clear"
+                  className="dock-creators-clear"
                   onClick={() => handlePickAuthor("all")}
                 >
                   {uiLang === "en" ? "All" : "全部"}
@@ -298,7 +206,7 @@ export function MastheadScrollNav({
             </div>
 
             {filteredAuthors.length > 0 ? (
-              <div className="masthead-creators-list">
+              <div className="dock-creators-list">
                 {filteredAuthors.map((author, index) => (
                   <AuthorListItem
                     key={author.handle}
@@ -317,8 +225,133 @@ export function MastheadScrollNav({
               </div>
             )}
           </div>
-        )}
-      </div>
-    </nav>
+        </div>
+      )}
+
+      <nav
+        className="floating-dock"
+        aria-label={uiLang === "en" ? "Quick filter dock" : "底部快捷筛选栏"}
+      >
+        <button
+          ref={categoryTriggerRef}
+          type="button"
+          className="dock-segment dock-segment-category tabular-nums"
+          aria-haspopup="listbox"
+          aria-expanded={openPopover === "category"}
+          aria-controls="dock-category-popover"
+          aria-label={
+            uiLang === "en"
+              ? `Category: ${activeCategoryLabel} (${filteredCount})`
+              : `类别：${activeCategoryLabel}（${filteredCount}）`
+          }
+          data-active={activeTrigger !== "all" || openPopover === "category" ? "true" : "false"}
+          onClick={() => setOpenPopover((prev) => (prev === "category" ? null : "category"))}
+        >
+          <span className="dock-segment-label">{activeCategoryLabel}</span>
+          <span className="dock-segment-count">{filteredCount}</span>
+          <ChevronDown
+            size={13}
+            strokeWidth={1.9}
+            className="dock-chevron"
+            data-open={openPopover === "category" ? "true" : "false"}
+            aria-hidden="true"
+          />
+        </button>
+
+        <span className="dock-divider" aria-hidden="true" />
+
+        <button
+          ref={creatorsTriggerRef}
+          type="button"
+          className="dock-segment dock-segment-creators tabular-nums"
+          aria-haspopup="dialog"
+          aria-expanded={openPopover === "creators"}
+          aria-controls="dock-creators-popover"
+          aria-label={
+            activeAuthorProfile
+              ? uiLang === "en"
+                ? `Creator: @${activeAuthorProfile.handle}`
+                : `用户：@${activeAuthorProfile.handle}`
+              : uiLang === "en"
+                ? `Creators (${authors.length})`
+                : `用户（${authors.length}）`
+          }
+          data-active={
+            activeAuthorProfile !== null || openPopover === "creators" ? "true" : "false"
+          }
+          onClick={() => setOpenPopover((prev) => (prev === "creators" ? null : "creators"))}
+        >
+          {activeAuthorProfile ? (
+            <>
+              <AuthorAvatar
+                src={activeAuthorProfile.avatar}
+                name={activeAuthorProfile.name}
+                handle={activeAuthorProfile.handle}
+                size={18}
+                eager={true}
+              />
+              <span className="dock-segment-handle">@{activeAuthorProfile.handle}</span>
+            </>
+          ) : (
+            <>
+              <span className="dock-avatar-stack" aria-hidden="true">
+                {compactAvatarPreview.map((creator) => (
+                  <AuthorAvatar
+                    key={creator.handle}
+                    src={creator.avatar}
+                    name={creator.name}
+                    handle={creator.handle}
+                    size={16}
+                    eager={true}
+                    className="creators-stack-item"
+                  />
+                ))}
+              </span>
+              <span className="dock-segment-label">{uiLang === "en" ? "Creators" : "创作者"}</span>
+              <span className="dock-segment-count">{authors.length}</span>
+            </>
+          )}
+          <ChevronDown
+            size={13}
+            strokeWidth={1.9}
+            className="dock-chevron"
+            data-open={openPopover === "creators" ? "true" : "false"}
+            aria-hidden="true"
+          />
+        </button>
+
+        <span className="dock-divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="dock-segment dock-segment-search"
+          aria-label={uiLang === "en" ? "Search prompts" : "搜索提示词"}
+          onPointerEnter={onPreloadPalette}
+          onFocus={onPreloadPalette}
+          onClick={(event) => {
+            setOpenPopover(null);
+            onOpenPalette(event.currentTarget);
+          }}
+        >
+          <Search size={15} strokeWidth={1.85} aria-hidden="true" />
+          <kbd className="dock-kbd">⌘K</kbd>
+        </button>
+
+        <span className="dock-divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="dock-segment dock-segment-top"
+          aria-label={uiLang === "en" ? "Back to top" : "返回顶部"}
+          title={uiLang === "en" ? "Back to top" : "返回顶部"}
+          onClick={() => {
+            setOpenPopover(null);
+            onScrollTop();
+          }}
+        >
+          <ArrowUp size={15} strokeWidth={1.95} aria-hidden="true" />
+        </button>
+      </nav>
+    </div>
   );
 }

@@ -5,7 +5,10 @@
   --bg-hover: #edf1f7;
   --bg-active: #e2e8f0;
   --bg-glass: rgba(255, 255, 255, 0.84);
-  --masthead-glass: rgba(247, 249, 252, 0.78);
+  --dock-glass: rgba(255, 255, 255, 0.78);
+  --dock-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 0 1px rgba(15, 23, 42, 0.08),
+    0 10px 28px -6px rgba(15, 23, 42, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
   --bg-scrim: rgba(15, 23, 42, 0.34);
   --text-strong: #1e2024;
   --text-primary: #454952;
@@ -109,7 +112,10 @@
   --bg-hover: #292d36;
   --bg-active: #343946;
   --bg-glass: rgba(32, 35, 42, 0.82);
-  --masthead-glass: rgba(24, 26, 31, 0.78);
+  --dock-glass: rgba(30, 33, 41, 0.76);
+  --dock-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 14px 34px -6px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.36);
   --bg-scrim: rgba(0, 0, 0, 0.64);
   --text-strong: #f8fafc;
   --text-primary: #e2e8f0;
@@ -175,14 +181,15 @@
   :root,
   :root[data-theme="dark"] {
     --bg-glass: var(--bg-canvas);
-    --masthead-glass: var(--bg-canvas);
+    --dock-glass: var(--bg-surface);
   }
 }
 
 @media (prefers-contrast: more) {
   :root {
     --bg-glass: var(--bg-surface);
-    --masthead-glass: var(--bg-canvas);
+    --dock-glass: var(--bg-surface);
+    --dock-shadow: 0 0 0 1.5px var(--hairline-strong), 0 8px 20px -4px rgba(15, 23, 42, 0.18);
     --divider: #b8c4d4;
     --hairline-strong: #64748b;
     --border-hover: #334155;
@@ -193,7 +200,8 @@
 
   :root[data-theme="dark"] {
     --bg-glass: var(--bg-surface);
-    --masthead-glass: var(--bg-canvas);
+    --dock-glass: var(--bg-surface);
+    --dock-shadow: 0 0 0 1.5px var(--hairline-strong), 0 10px 24px rgba(0, 0, 0, 0.65);
     --divider: #4b5563;
     --hairline-strong: #94a3b8;
     --border-hover: #cbd5e1;

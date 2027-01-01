@@ -4,7 +4,7 @@ import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
 import { FilterBar } from "./components/FilterBar";
-import { MastheadScrollNav } from "./components/MastheadScrollNav";
+import { FloatingDock } from "./components/FloatingDock";
 import { PixelWalkerSprite } from "./components/PixelWalkerSprite";
 import { PixelWalkerStage } from "./components/PixelWalkerStage";
 import { PromptCard } from "./components/PromptCard";
@@ -139,9 +139,6 @@ export function App() {
   );
   const [savedSlugs, setSavedSlugs] = useState<Set<string>>(() => loadBookmarks(VALID_SLUG_SET));
   const [savedOnly, setSavedOnly] = useState(false);
-  const [scrolled, setScrolled] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.scrollY > 12 : false,
-  );
   const [scrolledPastFilters, setScrolledPastFilters] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
@@ -262,26 +259,16 @@ export function App() {
   }, [savedOnly]);
 
   useEffect(() => {
-    function handleWindowScroll() {
-      const next = window.scrollY > 12;
-      setScrolled((prev) => (prev === next ? prev : next));
-    }
-    handleWindowScroll();
-    window.addEventListener("scroll", handleWindowScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleWindowScroll);
-  }, []);
-
-  useEffect(() => {
     const sentinel = filterSentinelRef.current;
     if (!sentinel || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-        const past = !entry.isIntersecting && entry.boundingClientRect.top < 72;
+        const past = !entry.isIntersecting && entry.boundingClientRect.top <= 0;
         setScrolledPastFilters((prev) => (prev === past ? prev : past));
       },
-      { rootMargin: "-68px 0px 0px 0px", threshold: 0 },
+      { rootMargin: "0px", threshold: 0 },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -694,11 +681,16 @@ export function App() {
       window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
       return;
     }
-    const targetTop = Math.max(0, window.scrollY + anchor.getBoundingClientRect().top - 76);
+    const targetTop = Math.max(0, window.scrollY + anchor.getBoundingClientRect().top - 16);
     window.scrollTo({ top: targetTop, behavior: reduced ? "auto" : "smooth" });
   }, []);
 
-  const handleSelectTriggerFromMasthead = useCallback(
+  const handleScrollTop = useCallback(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }, []);
+
+  const handleSelectTriggerFromDock = useCallback(
     (nextTrigger: string) => {
       updateFilters(nextTrigger, activeDomain);
       window.requestAnimationFrame(scrollToResults);
@@ -706,7 +698,7 @@ export function App() {
     [activeDomain, updateFilters, scrollToResults],
   );
 
-  const handleSelectAuthorFromMasthead = useCallback(
+  const handleSelectAuthorFromDock = useCallback(
     (rawHandle: string) => {
       const nextAuthor = rawHandle === "all" ? "all" : (resolveAuthorHandle(rawHandle) ?? "all");
       setDirectoryOpen(false);
@@ -730,12 +722,7 @@ export function App() {
       setOverdriveWithToast(false);
       return;
     }
-    if (scrolledPastFilters) {
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-    } else {
-      handleResetFilters();
-    }
+    handleResetFilters();
     const now = performance.now();
     const recent = brandClickTimesRef.current.filter((stamp) => now - stamp <= 1800);
     recent.push(now);
@@ -1062,24 +1049,9 @@ export function App() {
           className="page-shell"
           data-overdrive={overdrive ? "true" : "false"}
         >
-          <header
-            className="masthead"
-            data-scrolled={scrolled ? "true" : "false"}
-            data-compact-nav={scrolledPastFilters ? "true" : "false"}
-          >
+          <header className="masthead">
             <div className="container masthead-inner">
-              <button
-                type="button"
-                className="brand-button"
-                aria-label={
-                  scrolledPastFilters
-                    ? uiLang === "en"
-                      ? "Prompt Atlas — Back to top"
-                      : "提示词图谱 — 返回顶部"
-                    : undefined
-                }
-                onClick={handleBrandClick}
-              >
+              <button type="button" className="brand-button" onClick={handleBrandClick}>
                 <span className="brand-emblem" aria-hidden="true">
                   <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
                     <circle cx="16" cy="16" r="15" stroke="currentColor" strokeWidth="1.5" />
@@ -1102,22 +1074,6 @@ export function App() {
                   {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
                 </span>
               </button>
-
-              {scrolledPastFilters && (
-                <MastheadScrollNav
-                  uiLang={uiLang}
-                  isModalOpen={isModalOpen}
-                  activeTrigger={activeTrigger}
-                  filteredCount={filteredItems.length}
-                  triggerCounts={triggerCounts}
-                  authors={orderedAuthors}
-                  activeAuthor={activeAuthor}
-                  activeAuthorProfile={activeAuthorProfile}
-                  topCreators={TOP_CREATOR_PREVIEW}
-                  onSelectTrigger={handleSelectTriggerFromMasthead}
-                  onSelectAuthor={handleSelectAuthorFromMasthead}
-                />
-              )}
 
               <div className="masthead-actions">
                 <button
@@ -1313,9 +1269,28 @@ export function App() {
             uiLang={uiLang}
             patrolActive={walkerPatrol || overdrive}
             paused={isModalOpen}
+            dockVisible={scrolledPastFilters && !isModalOpen}
           />
         </div>
       </div>
+
+      {scrolledPastFilters && !isModalOpen && (
+        <FloatingDock
+          uiLang={uiLang}
+          activeTrigger={activeTrigger}
+          filteredCount={filteredItems.length}
+          triggerCounts={triggerCounts}
+          authors={orderedAuthors}
+          activeAuthor={activeAuthor}
+          activeAuthorProfile={activeAuthorProfile}
+          topCreators={TOP_CREATOR_PREVIEW}
+          onSelectTrigger={handleSelectTriggerFromDock}
+          onSelectAuthor={handleSelectAuthorFromDock}
+          onOpenPalette={openPalette}
+          onPreloadPalette={preloadPalette}
+          onScrollTop={handleScrollTop}
+        />
+      )}
 
       {readerActivated && (
         <Suspense fallback={null}>
@@ -1371,7 +1346,10 @@ export function App() {
         visibleToasts={2}
         style={{ zIndex: 70 }}
         mobileOffset={{
-          bottom: "calc(16px + env(safe-area-inset-bottom))",
+          bottom:
+            scrolledPastFilters && !isModalOpen
+              ? "calc(76px + env(safe-area-inset-bottom))"
+              : "calc(16px + env(safe-area-inset-bottom))",
           left: "16px",
           right: "16px",
         }}
