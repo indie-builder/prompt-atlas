@@ -1,5 +1,5 @@
 import "../styles/palette.css";
-import { Bookmark, Heart, Search } from "lucide-react";
+import { Bookmark, Heart, ListFilter, Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { searchPrompts } from "../lib/dataset";
 import { filterSlashCommands, type SlashCommandId } from "../lib/easterEggs";
@@ -21,8 +21,10 @@ interface CommandPaletteProps {
   open: boolean;
   items: readonly PromptItem[];
   uiLang: UiLang;
+  initialQuery: string;
   onClose: () => void;
   onSelect: (slug: string) => void;
+  onCommitQuery: (query: string) => void;
   onSlashCommand: (commandId: SlashCommandId) => void;
 }
 
@@ -62,16 +64,19 @@ export function CommandPalette({
   open,
   items,
   uiLang,
+  initialQuery,
   onClose,
   onSelect,
+  onCommitQuery,
   onSlashCommand,
 }: CommandPaletteProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const isSlashMode = query.trim().startsWith("/");
+  const trimmedQuery = query.trim();
 
   const highlightTokens = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -89,22 +94,29 @@ export function CommandPalette({
     [isSlashMode, items, query, uiLang],
   );
 
+  const canCommitToMainList = !isSlashMode && trimmedQuery.length > 0 && promptResults.length > 0;
   const resultCount = isSlashMode ? slashResults.length : promptResults.length;
   const safeActiveIndex = resultCount > 0 ? Math.min(activeIndex, resultCount - 1) : -1;
 
   useEffect(() => {
     if (!open) return;
-    setQuery("");
+    setQuery(initialQuery);
     setActiveIndex(0);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
+      const inputEl = inputRef.current;
+      if (inputEl) {
+        inputEl.focus();
+        if (initialQuery.length > 0) {
+          inputEl.select();
+        }
+      }
     });
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [open]);
+  }, [open, initialQuery]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,6 +134,11 @@ export function CommandPalette({
       if (event.key === "ArrowUp") {
         event.preventDefault();
         setActiveIndex((prev) => (resultCount === 0 ? 0 : (prev - 1 + resultCount) % resultCount));
+        return;
+      }
+      if (event.key === "Enter" && event.shiftKey && canCommitToMainList) {
+        event.preventDefault();
+        onCommitQuery(trimmedQuery);
         return;
       }
       if (event.key === "Enter" && safeActiveIndex >= 0) {
@@ -146,8 +163,11 @@ export function CommandPalette({
     open,
     onClose,
     onSelect,
+    onCommitQuery,
     onSlashCommand,
     isSlashMode,
+    canCommitToMainList,
+    trimmedQuery,
     slashResults,
     promptResults,
     resultCount,
@@ -304,6 +324,23 @@ export function CommandPalette({
               )
             ) : promptResults.length > 0 ? (
               <>
+                {canCommitToMainList && (
+                  <button
+                    type="button"
+                    className="palette-commit-row"
+                    onClick={() => onCommitQuery(trimmedQuery)}
+                  >
+                    <span className="palette-commit-left">
+                      <ListFilter size={14} strokeWidth={2} aria-hidden="true" />
+                      <span>
+                        {uiLang === "en"
+                          ? `Filter main list (${promptResults.length} ${promptResults.length === 1 ? "match" : "matches"})`
+                          : `在主列表中筛选全部 ${promptResults.length} 条匹配`}
+                      </span>
+                    </span>
+                    <kbd className="palette-kbd palette-commit-kbd">⇧↵</kbd>
+                  </button>
+                )}
                 <div className="palette-group-label tabular-nums">{groupHeading}</div>
                 {promptResults.map((item, index) => {
                   const isSelected = index === safeActiveIndex;
@@ -348,6 +385,7 @@ export function CommandPalette({
                             <span
                               className="palette-option-heat tabular-nums"
                               data-hot={popularity.isHot ? "true" : "false"}
+                              data-heat-tier={popularity.tier}
                               title={popularityTitle}
                             >
                               {popularity.bookmarks >= popularity.likes ? (
@@ -429,6 +467,12 @@ export function CommandPalette({
               <kbd className="palette-kbd">↵</kbd>
               <span>{uiLang === "en" ? "Open" : "打开"}</span>
             </span>
+            {canCommitToMainList && (
+              <span className="palette-kbd-item">
+                <kbd className="palette-kbd">⇧↵</kbd>
+                <span>{uiLang === "en" ? "Filter list" : "筛选主列表"}</span>
+              </span>
+            )}
             <span className="palette-kbd-item">
               <kbd className="palette-kbd">Esc</kbd>
               <span>{uiLang === "en" ? "Close" : "关闭"}</span>

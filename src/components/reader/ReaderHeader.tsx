@@ -1,4 +1,4 @@
-import { Bookmark, Heart, X } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, Heart, X } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Drawer } from "vaul";
 import {
@@ -20,37 +20,33 @@ import { AuthorAvatar } from "../AuthorAvatar";
 interface ReaderHeaderProps {
   item: PromptItem;
   uiLang: UiLang;
-  originLang: PromptLanguage;
   isDrawer: boolean;
   isSaved: boolean;
+  currentIndex: number;
+  totalCount: number;
   closeButtonRef: RefObject<HTMLButtonElement | null>;
   onToggleBookmark: (slug: string) => void;
   onSelectAuthor: (handle: string) => void;
+  onStep: (direction: "prev" | "next") => void;
   onClose: () => void;
 }
 
 export function ReaderHeader({
   item,
   uiLang,
-  originLang,
   isDrawer,
   isSaved,
+  currentIndex,
+  totalCount,
   closeButtonRef,
   onToggleBookmark,
   onSelectAuthor,
+  onStep,
   onClose,
 }: ReaderHeaderProps) {
-  const [headerLangOverride, setHeaderLangOverride] = useState<PromptLanguage | null>(null);
   const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
-  const [prevUiLang, setPrevUiLang] = useState(uiLang);
   const headerOpenTimerRef = useRef<number | null>(null);
   const headerCloseTimerRef = useRef<number | null>(null);
-
-  if (prevUiLang !== uiLang) {
-    setPrevUiLang(uiLang);
-    setHeaderLangOverride(null);
-    setHeaderHoverPeek(false);
-  }
 
   useEffect(() => {
     return () => {
@@ -59,15 +55,14 @@ export function ReaderHeader({
     };
   }, []);
 
-  const headerLang: PromptLanguage = headerLangOverride ?? uiLang;
-  const headerCounterpartLang: PromptLanguage = headerLang === "zh" ? "en" : "zh";
-  const displayTitle = getItemTitle(item, headerLang);
-  const displayDescription = getItemDescription(item, headerLang);
+  const headerCounterpartLang: PromptLanguage = uiLang === "zh" ? "en" : "zh";
+  const displayTitle = getItemTitle(item, uiLang);
+  const displayDescription = getItemDescription(item, uiLang);
   const counterpartTitle = getItemTitle(item, headerCounterpartLang);
   const counterpartDescription = getItemDescription(item, headerCounterpartLang);
 
-  const triggerLabels = item.triggers.map((trigger) => formatTriggerLabel(trigger, headerLang));
-  const domainLabels = item.domains.map((domain) => formatDomainLabel(domain, headerLang));
+  const triggerLabels = item.triggers.map((trigger) => formatTriggerLabel(trigger, uiLang));
+  const domainLabels = item.domains.map((domain) => formatDomainLabel(domain, uiLang));
   const counterpartTriggerLabels = item.triggers.map((trigger) =>
     formatTriggerLabel(trigger, headerCounterpartLang),
   );
@@ -75,19 +70,17 @@ export function ReaderHeader({
     formatDomainLabel(domain, headerCounterpartLang),
   );
   const publishDate = formatPublishDate(item.publishedAt);
-  const publishDateTitle = formatPublishDateTitle(item.publishedAt, headerLang);
+  const publishDateTitle = formatPublishDateTitle(item.publishedAt, uiLang);
   const counterpartPublishDateTitle = formatPublishDateTitle(
     item.publishedAt,
     headerCounterpartLang,
   );
   const popularity = useMemo(() => getPrimaryPopularity(item), [item]);
   const popularityTitle = popularity
-    ? formatPopularityTitle(popularity.likes, popularity.bookmarks, headerLang)
+    ? formatPopularityTitle(popularity.likes, popularity.bookmarks, uiLang)
     : "";
   const primarySource = item.sources[0] ?? null;
-
-  const headerToggleLabel =
-    headerLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
+  const showPager = totalCount > 1 && currentIndex >= 0;
 
   function openHeaderPeek(delayMs: number) {
     if (headerCloseTimerRef.current !== null) {
@@ -153,7 +146,7 @@ export function ReaderHeader({
               type="button"
               className="reader-author-chip"
               title={
-                headerLang === "en"
+                uiLang === "en"
                   ? `Filter prompts by @${primarySource.authorHandle}`
                   : `筛选 @${primarySource.authorHandle} 的提示词`
               }
@@ -182,7 +175,7 @@ export function ReaderHeader({
           {triggerLabels.length > 0 ? (
             triggerLabels.map((label) => <span key={`t-${label}`}>{label}</span>)
           ) : (
-            <span>{formatSectionLabel(item.section, headerLang)}</span>
+            <span>{formatSectionLabel(item.section, uiLang)}</span>
           )}
           {domainLabels.map((label) => (
             <span key={`d-${label}`}>{label}</span>
@@ -191,6 +184,7 @@ export function ReaderHeader({
             <span
               className="reader-heat-stats tabular-nums"
               data-hot={popularity.isHot ? "true" : "false"}
+              data-heat-tier={popularity.tier}
               title={popularityTitle}
             >
               <span className="sr-only">{popularityTitle}</span>
@@ -208,26 +202,6 @@ export function ReaderHeader({
               )}
             </span>
           )}
-          <button
-            type="button"
-            className="reader-lang-toggle"
-            aria-label={
-              headerLang === "zh"
-                ? originLang === "en"
-                  ? "显示标题与简介英文原文"
-                  : "切换标题与简介为英文"
-                : "查看标题与简介中文"
-            }
-            onPointerEnter={(event) => {
-              if (event.pointerType === "mouse") openHeaderPeek(0);
-            }}
-            onClick={() => {
-              setHeaderHoverPeek(false);
-              setHeaderLangOverride(headerLang === "zh" ? "en" : "zh");
-            }}
-          >
-            {headerToggleLabel}
-          </button>
         </div>
 
         {headerHoverPeek && (
@@ -266,7 +240,36 @@ export function ReaderHeader({
           </section>
         )}
       </div>
+
       <div className="reader-header-actions">
+        {showPager && (
+          <nav
+            className="reader-pager"
+            aria-label={uiLang === "en" ? "Browse prompts" : "切换提示词"}
+          >
+            <button
+              type="button"
+              className="reader-pager-btn"
+              disabled={currentIndex <= 0}
+              aria-label={uiLang === "en" ? "Previous prompt" : "上一条提示词"}
+              onClick={() => onStep("prev")}
+            >
+              <ChevronLeft size={15} strokeWidth={2} aria-hidden="true" />
+            </button>
+            <span className="reader-pager-count tabular-nums">
+              {currentIndex + 1} / {totalCount}
+            </span>
+            <button
+              type="button"
+              className="reader-pager-btn"
+              disabled={currentIndex >= totalCount - 1}
+              aria-label={uiLang === "en" ? "Next prompt" : "下一条提示词"}
+              onClick={() => onStep("next")}
+            >
+              <ChevronRight size={15} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </nav>
+        )}
         <button
           type="button"
           className="icon-button reader-bookmark-btn"

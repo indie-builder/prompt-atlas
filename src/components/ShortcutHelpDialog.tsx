@@ -43,6 +43,12 @@ const SHORTCUT_ROWS: readonly ShortcutRow[] = [
     singleKey: true,
   },
   {
+    keys: ["←", "→"],
+    labelZh: "在详情弹窗中切换上一条 / 下一条",
+    labelEn: "Previous / next prompt in reader",
+    singleKey: false,
+  },
+  {
     keys: ["Esc"],
     labelZh: "关闭弹窗或退出超频数字雨",
     labelEn: "Close overlay or calm rain",

@@ -1,12 +1,15 @@
-import { Bookmark, ChevronDown, Moon, Search, Sun } from "lucide-react";
+import { Bookmark, ChevronDown, LayoutGrid, List, Moon, Search, Sun, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { AuthorAvatar } from "./components/AuthorAvatar";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
+import { DomainPopover } from "./components/DomainPopover";
 import { PixelWalkerSprite } from "./components/PixelWalkerSprite";
 import { PixelWalkerStage } from "./components/PixelWalkerStage";
 import { PromptCard } from "./components/PromptCard";
+import { PromptCompactRow } from "./components/PromptCompactRow";
+import type { ReaderNavDirection } from "./components/PromptReader";
 import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
 import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
@@ -20,17 +23,19 @@ import {
   orderedTriggers,
   promptBySlug,
   resolveAuthorHandle,
+  searchPrompts,
   sortPrompts,
 } from "./lib/dataset";
 import { formatCopyToastMessage, pickLuckySlug, type SlashCommandId } from "./lib/easterEggs";
 import {
+  DEFAULT_SORT,
   formatDomainLabel,
-  formatSortLabel,
+  formatSegmentedSortLabel,
   formatTriggerLabel,
   GUIDES_FILTER,
   getItemTitle,
   isSortOrder,
-  SORT_OPTIONS,
+  SEGMENTED_SORT_OPTIONS,
   type SortOrder,
   type UiLang,
 } from "./lib/labels";
@@ -88,17 +93,21 @@ function preloadPalette() {
 }
 
 const SINGLE_KEY_STORAGE_KEY = "prompt-atlas-single-key-shortcuts";
+const VIEW_MODE_STORAGE_KEY = "prompt-atlas-view-mode";
 const VALID_SLUG_SET = new Set<string>(dataset.items.map((item) => item.slug));
 
 const TOP_CREATOR_PREVIEW = orderedAuthors.slice(0, 3);
 
 type ThemeMode = "light" | "dark";
+type ViewMode = "grid" | "compact";
 
 interface UrlState {
   trigger: string;
   domain: string;
   sort: SortOrder;
   author: string;
+  query: string;
+  view: ViewMode | null;
   slug: string | null;
   variant: number;
   urlVars: Record<string, string>;
@@ -122,13 +131,24 @@ function isValidDomain(value: string | null): value is string {
   return value !== null && (value === "all" || orderedDomains.includes(value));
 }
 
+function readStoredViewMode(): ViewMode {
+  if (typeof window === "undefined") return "grid";
+  try {
+    return window.localStorage.getItem(VIEW_MODE_STORAGE_KEY) === "compact" ? "compact" : "grid";
+  } catch {
+    return "grid";
+  }
+}
+
 function readUrlState(): UrlState {
   if (typeof window === "undefined") {
     return {
       trigger: "all",
       domain: "all",
-      sort: "newest",
+      sort: DEFAULT_SORT,
       author: "all",
+      query: "",
+      view: null,
       slug: null,
       variant: 0,
       urlVars: {},
@@ -138,6 +158,10 @@ function readUrlState(): UrlState {
   const rawTrigger = params.get("trigger");
   const rawDomain = params.get("domain");
   const rawSort = params.get("sort");
+  const rawQuery = (params.get("q") ?? "").trim();
+  const rawView = params.get("view");
+  const view: ViewMode | null =
+    rawView === "compact" ? "compact" : rawView === "grid" ? "grid" : null;
   const resolvedAuthor = resolveAuthorHandle(params.get("author"));
   const queryPrompt = params.get("prompt");
   const hashPrompt = window.location.hash.startsWith("#")
@@ -153,8 +177,10 @@ function readUrlState(): UrlState {
   return {
     trigger: isValidTrigger(rawTrigger) ? rawTrigger : "all",
     domain: isValidDomain(rawDomain) ? rawDomain : "all",
-    sort: isSortOrder(rawSort) ? rawSort : "newest",
+    sort: isSortOrder(rawSort) ? rawSort : DEFAULT_SORT,
     author: resolvedAuthor ?? "all",
+    query: rawQuery,
+    view,
     slug: validItem ? validItem.slug : null,
     variant,
     urlVars,
@@ -166,13 +192,17 @@ function buildUrl(state: {
   domain: string;
   sort: SortOrder;
   author: string;
+  query: string;
+  view: ViewMode;
   slug: string | null;
 }): string {
   const params = new URLSearchParams();
   if (state.trigger !== "all") params.set("trigger", state.trigger);
   if (state.domain !== "all") params.set("domain", state.domain);
-  if (state.sort !== "newest") params.set("sort", state.sort);
+  if (state.sort !== DEFAULT_SORT) params.set("sort", state.sort);
   if (state.author !== "all") params.set("author", state.author);
+  if (state.query.length > 0) params.set("q", state.query);
+  if (state.view === "compact") params.set("view", "compact");
   if (state.slug) params.set("prompt", state.slug);
   const query = params.toString();
   return query ? `${window.location.pathname}?${query}` : window.location.pathname;
@@ -224,8 +254,11 @@ export function App() {
   const [activeDomain, setActiveDomain] = useState<string>(initialUrl.domain);
   const [activeSort, setActiveSort] = useState<SortOrder>(initialUrl.sort);
   const [activeAuthor, setActiveAuthor] = useState<string>(initialUrl.author);
+  const [activeQuery, setActiveQuery] = useState<string>(initialUrl.query);
+  const [viewMode, setViewMode] = useState<ViewMode>(() => initialUrl.view ?? readStoredViewMode());
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [activeSlug, setActiveSlug] = useState<string | null>(initialUrl.slug);
+  const [readerNavDirection, setReaderNavDirection] = useState<ReaderNavDirection>(null);
   const [readerInitialVariant, setReaderInitialVariant] = useState<number>(initialUrl.variant);
   const [readerInitialUrlVars, setReaderInitialUrlVars] = useState<Record<string, string>>(
     initialUrl.urlVars,
@@ -252,6 +285,7 @@ export function App() {
   const savedSlugsRef = useRef<Set<string>>(savedSlugs);
   const savedOnlyRef = useRef<boolean>(savedOnly);
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const sortButtonRefs = useRef<Map<SortOrder, HTMLButtonElement>>(new Map());
   const readerReturnFocusRef = useRef<HTMLElement | null>(null);
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
   const shortcutReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -260,22 +294,62 @@ export function App() {
   const brandClickTimesRef = useRef<number[]>([]);
   const lastLuckySlugRef = useRef<string | null>(null);
 
+  const scopedBaseItems = useMemo(() => {
+    const searched =
+      activeQuery.length > 0 ? searchPrompts(dataset.items, activeQuery, uiLang) : dataset.items;
+    const byAuthor =
+      activeAuthor === "all" ? searched : filterPrompts(searched, "all", "all", activeAuthor);
+    return savedOnly ? byAuthor.filter((item) => savedSlugs.has(item.slug)) : byAuthor;
+  }, [activeQuery, activeAuthor, uiLang, savedOnly, savedSlugs]);
+
   const filteredItems = useMemo(() => {
-    const base = filterPrompts(dataset.items, activeTrigger, activeDomain, activeAuthor);
-    const scoped = savedOnly ? base.filter((item) => savedSlugs.has(item.slug)) : base;
-    return sortPrompts(scoped, activeSort, uiLang);
-  }, [activeTrigger, activeDomain, activeAuthor, activeSort, uiLang, savedOnly, savedSlugs]);
+    const matched = filterPrompts(scopedBaseItems, activeTrigger, activeDomain);
+    return sortPrompts(matched, activeSort, uiLang);
+  }, [scopedBaseItems, activeTrigger, activeDomain, activeSort, uiLang]);
+
+  const domainIntersection = useMemo(() => {
+    const forDomains = filterPrompts(scopedBaseItems, activeTrigger, "all");
+    const counts = new Map<string, number>();
+    forDomains.forEach((item) => {
+      item.domains.forEach((domain) => {
+        counts.set(domain, (counts.get(domain) ?? 0) + 1);
+      });
+    });
+    return { counts, total: forDomains.length };
+  }, [scopedBaseItems, activeTrigger]);
+
+  const triggerCounts = useMemo(() => {
+    const forTriggers = filterPrompts(scopedBaseItems, "all", activeDomain);
+    const counts = new Map<string, number>();
+    counts.set("all", forTriggers.length);
+    let guidesCount = 0;
+    forTriggers.forEach((item) => {
+      if (item.promptBlocks.length === 0) {
+        guidesCount += 1;
+      }
+      item.triggers.forEach((trigger) => {
+        counts.set(trigger, (counts.get(trigger) ?? 0) + 1);
+      });
+    });
+    counts.set(GUIDES_FILTER, guidesCount);
+    return counts;
+  }, [scopedBaseItems, activeDomain]);
 
   const sortedDomains = useMemo(() => getOrderedDomains(uiLang), [uiLang]);
   const activeAuthorProfile =
     activeAuthor !== "all" ? (authorByHandle.get(activeAuthor) ?? null) : null;
   const activeItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
+  const activeItemIndex = useMemo(
+    () => (activeSlug ? filteredItems.findIndex((entry) => entry.slug === activeSlug) : -1),
+    [filteredItems, activeSlug],
+  );
   const isModalOpen = activeItem !== null || paletteOpen || shortcutHelpOpen;
   const hasActiveFilters =
     activeTrigger !== "all" ||
     activeDomain !== "all" ||
-    activeSort !== "newest" ||
+    activeSort !== DEFAULT_SORT ||
     activeAuthor !== "all" ||
+    activeQuery.length > 0 ||
     savedOnly;
 
   useEffect(() => {
@@ -338,6 +412,9 @@ export function App() {
       if (event.key === SINGLE_KEY_STORAGE_KEY || event.key === null) {
         setSingleKeyEnabled(readInitialSingleKeyEnabled());
       }
+      if (event.key === VIEW_MODE_STORAGE_KEY || event.key === null) {
+        setViewMode(readStoredViewMode());
+      }
     }
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
@@ -350,6 +427,11 @@ export function App() {
       setActiveDomain(next.domain);
       setActiveSort(next.sort);
       setActiveAuthor(next.author);
+      setActiveQuery(next.query);
+      if (next.view !== null) {
+        setViewMode(next.view);
+      }
+      setReaderNavDirection(null);
       setActiveSlug(next.slug);
       setReaderInitialVariant(next.variant);
       setReaderInitialUrlVars(next.urlVars);
@@ -584,7 +666,7 @@ export function App() {
       const lower = event.key.toLowerCase();
       if (lower === "j" || lower === "k") {
         const triggers = Array.from(
-          document.querySelectorAll<HTMLButtonElement>(".prompt-card .card-open-trigger"),
+          document.querySelectorAll<HTMLButtonElement>(".prompt-entry .card-open-trigger"),
         );
         if (triggers.length === 0) return;
         event.preventDefault();
@@ -611,7 +693,7 @@ export function App() {
       if (lower === "c" && !event.repeat) {
         const activeEl = document.activeElement;
         if (!(activeEl instanceof HTMLElement)) return;
-        const focusedCard = activeEl.closest<HTMLElement>(".prompt-card");
+        const focusedCard = activeEl.closest<HTMLElement>(".prompt-entry");
         if (!focusedCard) return;
         event.preventDefault();
         const quickCopyBtn = focusedCard.querySelector<HTMLButtonElement>(".card-quick-copy");
@@ -657,12 +739,16 @@ export function App() {
       nextDomain: string,
       nextSort: SortOrder = activeSort,
       nextAuthor: string = activeAuthor,
+      nextQuery: string = activeQuery,
+      nextView: ViewMode = viewMode,
     ) => {
       setAnimateInitialCards(false);
       setActiveTrigger(nextTrigger);
       setActiveDomain(nextDomain);
       setActiveSort(nextSort);
       setActiveAuthor(nextAuthor);
+      setActiveQuery(nextQuery);
+      setViewMode(nextView);
       window.history.replaceState(
         null,
         "",
@@ -671,36 +757,65 @@ export function App() {
           domain: nextDomain,
           sort: nextSort,
           author: nextAuthor,
+          query: nextQuery,
+          view: nextView,
           slug: activeSlug,
         }),
       );
     },
-    [activeSort, activeAuthor, activeSlug],
+    [activeSort, activeAuthor, activeQuery, viewMode, activeSlug],
   );
 
   function handleResetFilters() {
     setSavedOnly(false);
     setDirectoryOpen(false);
-    updateFilters("all", "all", "newest", "all");
+    updateFilters("all", "all", DEFAULT_SORT, "all", "", viewMode);
   }
+
+  const handleChangeViewMode = useCallback(
+    (nextView: ViewMode) => {
+      updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, nextView);
+      try {
+        window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextView);
+      } catch {
+        return;
+      }
+    },
+    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, updateFilters],
+  );
+
+  const handleCommitQuery = useCallback(
+    (rawQuery: string) => {
+      const cleaned = rawQuery.trim();
+      setPaletteOpen(false);
+      updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, cleaned, viewMode);
+      const target = paletteReturnFocusRef.current;
+      paletteReturnFocusRef.current = null;
+      if (target?.isConnected) {
+        window.requestAnimationFrame(() => target.focus());
+      }
+    },
+    [activeTrigger, activeDomain, activeSort, activeAuthor, viewMode, updateFilters],
+  );
 
   const handleSelectAuthor = useCallback(
     (rawHandle: string) => {
       const nextAuthor = rawHandle === "all" ? "all" : (resolveAuthorHandle(rawHandle) ?? "all");
       setDirectoryOpen(false);
-      updateFilters(activeTrigger, activeDomain, activeSort, nextAuthor);
+      updateFilters(activeTrigger, activeDomain, activeSort, nextAuthor, activeQuery, viewMode);
       if (nextAuthor !== "all" && window.scrollY > 240) {
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
       }
     },
-    [activeTrigger, activeDomain, activeSort, updateFilters],
+    [activeTrigger, activeDomain, activeSort, activeQuery, viewMode, updateFilters],
   );
 
   const handleSelectAuthorFromReader = useCallback(
     (rawHandle: string) => {
       const nextAuthor = resolveAuthorHandle(rawHandle) ?? "all";
       setActiveSlug(null);
+      setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
       setDirectoryOpen(false);
@@ -714,6 +829,8 @@ export function App() {
           domain: activeDomain,
           sort: activeSort,
           author: nextAuthor,
+          query: activeQuery,
+          view: viewMode,
           slug: null,
         }),
       );
@@ -721,7 +838,7 @@ export function App() {
         window.scrollTo({ top: 0, behavior: "auto" });
       }
     },
-    [activeTrigger, activeDomain, activeSort],
+    [activeTrigger, activeDomain, activeSort, activeQuery, viewMode],
   );
 
   function handleBrandClick() {
@@ -748,6 +865,7 @@ export function App() {
       hideTriggerTooltip();
       preloadReader();
       setReaderActivated(true);
+      setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
       if (triggerEl) {
@@ -762,15 +880,26 @@ export function App() {
           domain: activeDomain,
           sort: activeSort,
           author: activeAuthor,
+          query: activeQuery,
+          view: viewMode,
           slug,
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort, activeAuthor, hideTriggerTooltip],
+    [
+      activeTrigger,
+      activeDomain,
+      activeSort,
+      activeAuthor,
+      activeQuery,
+      viewMode,
+      hideTriggerTooltip,
+    ],
   );
 
   const handleCloseReader = useCallback(() => {
     setActiveSlug(null);
+    setReaderNavDirection(null);
     setReaderInitialVariant(0);
     setReaderInitialUrlVars({});
     window.history.pushState(
@@ -781,6 +910,8 @@ export function App() {
         domain: activeDomain,
         sort: activeSort,
         author: activeAuthor,
+        query: activeQuery,
+        view: viewMode,
         slug: null,
       }),
     );
@@ -789,11 +920,12 @@ export function App() {
     if (target?.isConnected) {
       window.requestAnimationFrame(() => target.focus());
     }
-  }, [activeTrigger, activeDomain, activeSort, activeAuthor]);
+  }, [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode]);
 
   const handleSelectFromReader = useCallback(
     (slug: string) => {
       if (!promptBySlug.has(slug)) return;
+      setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
       setActiveSlug(slug);
@@ -805,11 +937,49 @@ export function App() {
           domain: activeDomain,
           sort: activeSort,
           author: activeAuthor,
+          query: activeQuery,
+          view: viewMode,
           slug,
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort, activeAuthor],
+    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
+  );
+
+  const handleStepReader = useCallback(
+    (direction: "prev" | "next") => {
+      if (activeItemIndex < 0) return;
+      const nextIdx = direction === "next" ? activeItemIndex + 1 : activeItemIndex - 1;
+      const target = filteredItems[nextIdx];
+      if (!target) return;
+      setReaderNavDirection(direction);
+      setReaderInitialVariant(0);
+      setReaderInitialUrlVars({});
+      setActiveSlug(target.slug);
+      window.history.replaceState(
+        null,
+        "",
+        buildUrl({
+          trigger: activeTrigger,
+          domain: activeDomain,
+          sort: activeSort,
+          author: activeAuthor,
+          query: activeQuery,
+          view: viewMode,
+          slug: target.slug,
+        }),
+      );
+    },
+    [
+      activeItemIndex,
+      filteredItems,
+      activeTrigger,
+      activeDomain,
+      activeSort,
+      activeAuthor,
+      activeQuery,
+      viewMode,
+    ],
   );
 
   const handleSelectFromPalette = useCallback(
@@ -818,6 +988,7 @@ export function App() {
       if (!promptBySlug.has(slug)) return;
       preloadReader();
       setReaderActivated(true);
+      setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
       readerReturnFocusRef.current = paletteReturnFocusRef.current;
@@ -831,11 +1002,13 @@ export function App() {
           domain: activeDomain,
           sort: activeSort,
           author: activeAuthor,
+          query: activeQuery,
+          view: viewMode,
           slug,
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort, activeAuthor],
+    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
   );
 
   const handleToggleTheme = useCallback(() => {
@@ -875,6 +1048,7 @@ export function App() {
         lastLuckySlugRef.current = pickedSlug;
         preloadReader();
         setReaderActivated(true);
+        setReaderNavDirection(null);
         setReaderInitialVariant(0);
         setReaderInitialUrlVars({});
         readerReturnFocusRef.current = paletteReturnFocusRef.current;
@@ -888,6 +1062,8 @@ export function App() {
             domain: activeDomain,
             sort: activeSort,
             author: activeAuthor,
+            query: activeQuery,
+            view: viewMode,
             slug: pickedSlug,
           }),
         );
@@ -921,6 +1097,7 @@ export function App() {
         if (promptBySlug.has(targetSlug)) {
           preloadReader();
           setReaderActivated(true);
+          setReaderNavDirection(null);
           setReaderInitialVariant(0);
           setReaderInitialUrlVars({});
           readerReturnFocusRef.current = paletteReturnFocusRef.current;
@@ -934,6 +1111,8 @@ export function App() {
               domain: activeDomain,
               sort: activeSort,
               author: activeAuthor,
+              query: activeQuery,
+              view: viewMode,
               slug: targetSlug,
             }),
           );
@@ -963,6 +1142,8 @@ export function App() {
       activeDomain,
       activeSort,
       activeAuthor,
+      activeQuery,
+      viewMode,
       uiLang,
       overdrive,
       walkerPatrol,
@@ -972,6 +1153,29 @@ export function App() {
       openShortcutHelp,
     ],
   );
+
+  function handleSortTabKeyDown(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) {
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % SEGMENTED_SORT_OPTIONS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (currentIndex - 1 + SEGMENTED_SORT_OPTIONS.length) % SEGMENTED_SORT_OPTIONS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = SEGMENTED_SORT_OPTIONS.length - 1;
+    }
+    if (nextIndex < 0) return;
+    const nextSort = SEGMENTED_SORT_OPTIONS[nextIndex];
+    if (!nextSort) return;
+    event.preventDefault();
+    updateFilters(activeTrigger, activeDomain, nextSort);
+    sortButtonRefs.current.get(nextSort)?.focus();
+  }
 
   function handleTriggerTabKeyDown(
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -1001,6 +1205,9 @@ export function App() {
 
   const activeFilterSummary = useMemo(() => {
     const parts: string[] = [];
+    if (activeQuery.length > 0) {
+      parts.push(uiLang === "en" ? `Search: ${activeQuery}` : `搜索：${activeQuery}`);
+    }
     if (savedOnly) {
       parts.push(uiLang === "en" ? "Saved" : "已收藏");
     }
@@ -1014,7 +1221,7 @@ export function App() {
       parts.push(formatDomainLabel(activeDomain, uiLang));
     }
     return parts.join(" / ");
-  }, [savedOnly, activeAuthor, activeTrigger, activeDomain, uiLang]);
+  }, [activeQuery, savedOnly, activeAuthor, activeTrigger, activeDomain, uiLang]);
 
   return (
     <>
@@ -1142,6 +1349,8 @@ export function App() {
                     {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
                       const selected = trigger === activeTrigger;
                       const label = formatTriggerLabel(trigger, uiLang);
+                      const count = triggerCounts.get(trigger) ?? 0;
+                      const empty = trigger !== "all" && !selected && count === 0;
                       return (
                         <button
                           key={trigger}
@@ -1157,6 +1366,7 @@ export function App() {
                           aria-selected={selected}
                           tabIndex={selected ? 0 : -1}
                           className="trigger-pill"
+                          data-empty={empty ? "true" : "false"}
                           onPointerEnter={(event) => {
                             if (event.pointerType === "mouse") {
                               showTriggerTooltip(trigger, event.currentTarget, false);
@@ -1236,32 +1446,44 @@ export function App() {
                       />
                     </button>
 
-                    <div className="domain-select-wrap">
-                      <label htmlFor="domain-filter" className="sr-only">
-                        {uiLang === "en" ? "Filter by domain" : "按领域筛选"}
-                      </label>
-                      <select
-                        id="domain-filter"
-                        className="domain-select"
-                        value={activeDomain}
-                        onChange={(event) =>
-                          updateFilters(activeTrigger, event.target.value, activeSort)
-                        }
-                      >
-                        <option value="all">{uiLang === "en" ? "All domains" : "全部领域"}</option>
-                        {sortedDomains.map((domain) => (
-                          <option key={domain} value={domain}>
-                            {formatDomainLabel(domain, uiLang)}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        size={14}
-                        strokeWidth={1.8}
-                        className="domain-select-chevron"
-                        aria-hidden="true"
-                      />
-                    </div>
+                    <DomainPopover
+                      domains={sortedDomains}
+                      activeDomain={activeDomain}
+                      counts={domainIntersection.counts}
+                      totalCount={domainIntersection.total}
+                      uiLang={uiLang}
+                      onSelectDomain={(nextDomain) =>
+                        updateFilters(activeTrigger, nextDomain, activeSort)
+                      }
+                    />
+
+                    {activeQuery.length > 0 && (
+                      <div className="active-query-chip">
+                        <button
+                          type="button"
+                          className="active-query-edit"
+                          onClick={(event) => openPalette(event.currentTarget)}
+                        >
+                          <Search size={13} strokeWidth={2} aria-hidden="true" />
+                          <span className="active-query-text">
+                            {uiLang === "en" ? `Search: ${activeQuery}` : `搜索: ${activeQuery}`}
+                          </span>
+                          <span className="active-query-count tabular-nums">
+                            · {filteredItems.length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="active-query-clear"
+                          aria-label={uiLang === "en" ? "Clear search filter" : "清除搜索筛选"}
+                          onClick={() =>
+                            updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, "")
+                          }
+                        >
+                          <X size={13} strokeWidth={2.2} aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
 
                     {savedSlugs.size > 0 && (
                       <button
@@ -1305,60 +1527,68 @@ export function App() {
                   </div>
 
                   <div className="filter-controls-right">
-                    <div className="sort-select-wrap">
-                      <label htmlFor="sort-filter" className="sr-only">
-                        {uiLang === "en" ? "Sort prompts" : "排序方式"}
-                      </label>
-                      <select
-                        id="sort-filter"
-                        className="domain-select sort-select"
-                        value={activeSort}
-                        onPointerEnter={(event) => {
-                          if (event.pointerType === "mouse") {
-                            const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-                            showFloatingTooltip(
-                              `sort-${activeSort}`,
-                              formatSortLabel(activeSort, counterpartLang),
-                              event.currentTarget,
-                              false,
-                            );
-                          }
-                        }}
-                        onPointerLeave={(event) => {
-                          if (event.pointerType === "mouse") hideTriggerTooltip();
-                        }}
-                        onFocus={(event) => {
-                          if (event.currentTarget.matches(":focus-visible")) {
-                            const counterpartLang: UiLang = uiLang === "zh" ? "en" : "zh";
-                            showFloatingTooltip(
-                              `sort-${activeSort}`,
-                              formatSortLabel(activeSort, counterpartLang),
-                              event.currentTarget,
-                              true,
-                            );
-                          }
-                        }}
-                        onBlur={hideTriggerTooltip}
-                        onChange={(event) => {
-                          hideTriggerTooltip();
-                          const nextSort = event.target.value;
-                          if (isSortOrder(nextSort)) {
-                            updateFilters(activeTrigger, activeDomain, nextSort);
-                          }
-                        }}
-                      >
-                        {SORT_OPTIONS.map((option) => (
-                          <option key={option} value={option}>
-                            {formatSortLabel(option, uiLang)}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        size={14}
-                        strokeWidth={1.8}
-                        className="domain-select-chevron"
-                        aria-hidden="true"
+                    <div
+                      id="sort-filter"
+                      className="sort-segmented"
+                      role="tablist"
+                      aria-label={uiLang === "en" ? "Sort prompts" : "排序方式"}
+                    >
+                      <SlidingPillIndicator
+                        activeKey={activeSort}
+                        measureKey={uiLang}
+                        className="sort-pill-bg"
                       />
+                      {SEGMENTED_SORT_OPTIONS.map((option, index) => {
+                        const selected = activeSort === option;
+                        return (
+                          <button
+                            key={option}
+                            ref={(node) => {
+                              if (node) {
+                                sortButtonRefs.current.set(option, node);
+                              } else {
+                                sortButtonRefs.current.delete(option);
+                              }
+                            }}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            tabIndex={selected ? 0 : -1}
+                            className="sort-pill"
+                            onClick={() => updateFilters(activeTrigger, activeDomain, option)}
+                            onKeyDown={(event) => handleSortTabKeyDown(event, index)}
+                          >
+                            <span className="sort-pill-label">
+                              {formatSegmentedSortLabel(option, uiLang)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="view-mode-toggle">
+                      <button
+                        type="button"
+                        aria-pressed={viewMode === "grid"}
+                        aria-label={uiLang === "en" ? "Card grid view" : "卡片网格视图"}
+                        title={uiLang === "en" ? "Card grid" : "卡片视图"}
+                        className="view-mode-btn"
+                        data-active={viewMode === "grid" ? "true" : "false"}
+                        onClick={() => handleChangeViewMode("grid")}
+                      >
+                        <LayoutGrid size={15} strokeWidth={1.85} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={viewMode === "compact"}
+                        aria-label={uiLang === "en" ? "Compact index view" : "紧凑索引视图"}
+                        title={uiLang === "en" ? "Compact index" : "紧凑索引"}
+                        className="view-mode-btn"
+                        data-active={viewMode === "compact" ? "true" : "false"}
+                        onClick={() => handleChangeViewMode("compact")}
+                      >
+                        <List size={15} strokeWidth={1.85} aria-hidden="true" />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -1383,25 +1613,47 @@ export function App() {
               )}
 
               <section
-                className="prompt-grid"
+                className={
+                  viewMode === "compact" && filteredItems.length > 0
+                    ? "prompt-compact-list"
+                    : "prompt-grid"
+                }
                 aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
               >
                 {filteredItems.length > 0 ? (
-                  filteredItems.map((item, index) => (
-                    <PromptCard
-                      key={item.slug}
-                      item={item}
-                      index={index}
-                      animateInitial={animateInitialCards}
-                      uiLang={uiLang}
-                      activeSort={activeSort}
-                      isSaved={savedSlugs.has(item.slug)}
-                      onToggleBookmark={handleToggleBookmark}
-                      onSelectAuthor={handleSelectAuthor}
-                      onOpen={handleOpenPrompt}
-                      onPreload={preloadReader}
-                    />
-                  ))
+                  viewMode === "compact" ? (
+                    filteredItems.map((item) => (
+                      <PromptCompactRow
+                        key={item.slug}
+                        item={item}
+                        uiLang={uiLang}
+                        activeSort={activeSort}
+                        hideMomentMeta={activeTrigger !== "all"}
+                        isSaved={savedSlugs.has(item.slug)}
+                        onToggleBookmark={handleToggleBookmark}
+                        onSelectAuthor={handleSelectAuthor}
+                        onOpen={handleOpenPrompt}
+                        onPreload={preloadReader}
+                      />
+                    ))
+                  ) : (
+                    filteredItems.map((item, index) => (
+                      <PromptCard
+                        key={item.slug}
+                        item={item}
+                        index={index}
+                        animateInitial={animateInitialCards}
+                        uiLang={uiLang}
+                        activeSort={activeSort}
+                        hideMomentMeta={activeTrigger !== "all"}
+                        isSaved={savedSlugs.has(item.slug)}
+                        onToggleBookmark={handleToggleBookmark}
+                        onSelectAuthor={handleSelectAuthor}
+                        onOpen={handleOpenPrompt}
+                        onPreload={preloadReader}
+                      />
+                    ))
+                  )
                 ) : (
                   <div className="empty-state">
                     <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
@@ -1452,8 +1704,12 @@ export function App() {
             initialUrlVars={readerInitialUrlVars}
             isSaved={activeItem ? savedSlugs.has(activeItem.slug) : false}
             escapeDisabled={paletteOpen || shortcutHelpOpen}
+            currentIndex={activeItemIndex}
+            totalCount={filteredItems.length}
+            navDirection={readerNavDirection}
             onToggleBookmark={handleToggleBookmark}
             onSelectAuthor={handleSelectAuthorFromReader}
+            onStep={handleStepReader}
             onClose={handleCloseReader}
             onSelectSlug={handleSelectFromReader}
           />
@@ -1466,8 +1722,10 @@ export function App() {
             open={paletteOpen}
             items={dataset.items}
             uiLang={uiLang}
+            initialQuery={activeQuery}
             onClose={closePalette}
             onSelect={handleSelectFromPalette}
+            onCommitQuery={handleCommitQuery}
             onSlashCommand={handleSlashCommand}
           />
         </Suspense>

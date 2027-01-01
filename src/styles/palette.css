@@ -10,7 +10,16 @@
   width: 100%;
   height: 100%;
   background: var(--bg-scrim);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   cursor: default;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .palette-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .palette-positioner {
@@ -39,14 +48,6 @@
   background: var(--bg-surface);
   box-shadow: var(--shadow-modal);
   overflow: hidden;
-  transition: box-shadow 150ms var(--ease-out);
-}
-
-.palette-surface:has(.palette-input:focus) {
-  box-shadow:
-    0 0 0 1px var(--accent-blue),
-    0 0 0 3px var(--accent-blue-soft),
-    var(--shadow-modal);
 }
 
 .palette-input-row {
@@ -55,6 +56,11 @@
   gap: 10px;
   padding: 12px 14px;
   box-shadow: inset 0 -1px 0 var(--divider);
+  transition: box-shadow 150ms var(--ease-out);
+}
+
+.palette-input-row:has(.palette-input:focus) {
+  box-shadow: inset 0 -1.5px 0 var(--accent-blue);
 }
 
 .palette-search-icon {
@@ -141,6 +147,55 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.palette-commit-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 9px 12px;
+  border-radius: var(--radius-plate);
+  background: var(--accent-blue-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-blue-border);
+  color: var(--accent-blue-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .palette-commit-row:hover {
+    box-shadow: inset 0 0 0 1px var(--accent-blue);
+  }
+}
+
+.palette-commit-row:active {
+  transform: scale(0.992);
+}
+
+.palette-commit-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.palette-commit-kbd {
+  display: none;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .palette-commit-kbd {
+    display: inline-flex;
+  }
 }
 
 .palette-group-label {
@@ -234,11 +289,21 @@
   white-space: nowrap;
 }
 
-.palette-option-heat[data-hot="true"] {
+.palette-option-heat[data-heat-tier="high"] {
   color: var(--text-secondary);
+  font-weight: 500;
 }
 
-.palette-option-heat[data-hot="true"] .heat-icon {
+.palette-option-heat[data-heat-tier="hot"] {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.palette-option-heat[data-heat-tier="high"] .heat-icon {
+  color: var(--accent-blue-text);
+}
+
+.palette-option-heat[data-heat-tier="hot"] .heat-icon {
   color: var(--heat-hot);
 }
 

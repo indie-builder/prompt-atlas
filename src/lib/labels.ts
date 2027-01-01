@@ -2,44 +2,73 @@ import type { PromptBlock, PromptItem, PromptLanguage } from "../types/prompt";
 
 export type UiLang = PromptLanguage;
 
-export type SortOrder = "newest" | "oldest" | "bookmarks" | "likes" | "popular";
+export type SortOrder = "popular" | "bookmarks" | "likes" | "newest" | "oldest";
+
+export const DEFAULT_SORT: SortOrder = "popular";
 
 export const SORT_OPTIONS: readonly SortOrder[] = [
-  "newest",
-  "oldest",
+  "popular",
   "bookmarks",
   "likes",
+  "newest",
+  "oldest",
+];
+
+export const SEGMENTED_SORT_OPTIONS: readonly SortOrder[] = [
   "popular",
+  "bookmarks",
+  "likes",
+  "newest",
 ];
 
 export function isSortOrder(value: string | null): value is SortOrder {
   return (
-    value === "newest" ||
-    value === "oldest" ||
+    value === "popular" ||
     value === "bookmarks" ||
     value === "likes" ||
-    value === "popular"
+    value === "newest" ||
+    value === "oldest"
   );
 }
 
 const SORT_LABELS_ZH: Readonly<Record<SortOrder, string>> = {
-  newest: "最新优先",
-  oldest: "最早优先",
+  popular: "综合热度",
   bookmarks: "收藏最多",
   likes: "点赞最多",
-  popular: "综合热度",
+  newest: "最新优先",
+  oldest: "最早优先",
 };
 
 const SORT_LABELS_EN: Readonly<Record<SortOrder, string>> = {
-  newest: "Newest first",
-  oldest: "Oldest first",
+  popular: "Top overall",
   bookmarks: "Most bookmarked",
   likes: "Most liked",
-  popular: "Top overall",
+  newest: "Newest first",
+  oldest: "Oldest first",
+};
+
+const SEGMENTED_SORT_LABELS_ZH: Readonly<Record<SortOrder, string>> = {
+  popular: "热门",
+  bookmarks: "收藏",
+  likes: "点赞",
+  newest: "最新",
+  oldest: "最早",
+};
+
+const SEGMENTED_SORT_LABELS_EN: Readonly<Record<SortOrder, string>> = {
+  popular: "Top",
+  bookmarks: "Saved",
+  likes: "Likes",
+  newest: "Newest",
+  oldest: "Oldest",
 };
 
 export function formatSortLabel(sort: SortOrder, lang: UiLang = "zh"): string {
   return lang === "en" ? SORT_LABELS_EN[sort] : SORT_LABELS_ZH[sort];
+}
+
+export function formatSegmentedSortLabel(sort: SortOrder, lang: UiLang = "zh"): string {
+  return lang === "en" ? SEGMENTED_SORT_LABELS_EN[sort] : SEGMENTED_SORT_LABELS_ZH[sort];
 }
 
 export function formatPublishDate(iso: string): string {
@@ -531,10 +560,13 @@ export function getPrimaryItemMeta(item: PromptItem, lang: UiLang = "zh"): strin
   return formatSectionLabel(item.section, lang);
 }
 
+export type HeatTier = "normal" | "high" | "hot";
+
 export interface PopularityStats {
   likes: number;
   bookmarks: number;
   isHot: boolean;
+  tier: HeatTier;
 }
 
 const INTEGER_FORMATTER = new Intl.NumberFormat("en-US");
@@ -546,15 +578,23 @@ export function formatCompactCount(value: number): string {
   return String(value);
 }
 
+export function getHeatTier(likes: number, bookmarks: number): HeatTier {
+  if (bookmarks >= 5_000 || likes >= 5_000) return "hot";
+  if (bookmarks >= 1_000 || likes >= 1_000) return "high";
+  return "normal";
+}
+
 export function getPrimaryPopularity(item: PromptItem): PopularityStats | null {
   if (item.sources.length === 0) return null;
   const likes = item.sources.reduce((best, source) => Math.max(best, source.likeCount), 0);
   const bookmarks = item.sources.reduce((best, source) => Math.max(best, source.bookmarkCount), 0);
   if (likes <= 0 && bookmarks <= 0) return null;
+  const tier = getHeatTier(likes, bookmarks);
   return {
     likes,
     bookmarks,
-    isHot: bookmarks >= 10_000 || likes >= 10_000,
+    isHot: tier === "hot",
+    tier,
   };
 }
 
