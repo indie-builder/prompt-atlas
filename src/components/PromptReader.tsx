@@ -137,14 +137,6 @@ function PromptReaderSession({
 
   const primaryCopyBlock: PromptBlock | null = activeSingleBlock;
 
-  const resolvedPayload = useMemo(
-    () =>
-      primaryCopyBlock
-        ? substituteTemplate(primaryCopyBlock.content, variableValues)
-        : item.bodyMarkdown,
-    [primaryCopyBlock, variableValues, item.bodyMarkdown],
-  );
-
   const activeVariables = useMemo(() => {
     if (!activePair) return [];
     const combined =
@@ -208,7 +200,7 @@ function PromptReaderSession({
     if (primaryCopyBlock) {
       return copyBlockWithToast(primaryCopyBlock);
     }
-    const ok = await copyText(resolvedPayload);
+    const ok = await copyText(item.bodyMarkdown);
     if (ok) {
       const baseMessage = uiLang === "en" ? "Markdown copied" : "已复制 Markdown";
       toast.success(formatCopyToastMessage(item.slug, baseMessage, uiLang), {
@@ -413,9 +405,6 @@ function PromptReaderSession({
         slug={item.slug}
         blockKey={primaryCopyBlock?.id ?? "markdown"}
         uiLang={uiLang}
-        resolvedPayload={resolvedPayload}
-        destinationLang={primaryCopyBlock?.language ?? null}
-        showDestinationBadge={effectiveMode === "bilingual" && primaryCopyBlock !== null}
         hasAnyFilledValue={hasAnyFilledValue}
         primaryIdleLabel={primaryIdleLabel}
         primaryCopiedLabel={primaryCopiedLabel}

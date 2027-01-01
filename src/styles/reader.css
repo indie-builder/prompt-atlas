@@ -1078,116 +1078,8 @@
   cursor: progress;
 }
 
-.ai-launch-wrap {
-  position: relative;
-  display: inline-flex;
-}
-
-.ai-launch-trigger {
-  gap: 6px;
-}
-
-.ai-launch-chevron {
-  transition: transform 150ms var(--ease-out);
-}
-
-.ai-launch-chevron-open {
-  transform: rotate(180deg);
-}
-
-.ai-launch-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  z-index: 30;
-  min-width: 228px;
-  max-width: calc(100vw - 32px);
-  padding: 6px;
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-modal);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  transform-origin: bottom right;
-  animation: popoverEnter 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.ai-launch-menu-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px 8px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  box-shadow: inset 0 -1px 0 var(--divider);
-  margin-bottom: 4px;
-}
-
-.ai-launch-lang-badge {
-  padding: 1px 6px;
-  border-radius: var(--radius-control);
-  background: var(--accent-blue-soft);
-  color: var(--accent-blue-text);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.ai-launch-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 38px;
-  padding: 7px 10px;
-  border-radius: var(--radius-plate);
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ai-launch-item:hover {
-    background-color: var(--bg-hover);
-    color: var(--text-strong);
-  }
-}
-
-.ai-launch-item-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.ai-launch-item-name {
-  font-weight: 500;
-  color: var(--text-strong);
-}
-
-.ai-launch-item-note {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
 .vaul-content .reader-action-bar {
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-launch-menu {
-    animation-name: fadeOnly;
-    animation-duration: 120ms;
-    animation-timing-function: ease;
-  }
-
-  .ai-launch-chevron {
-    transition: none;
-  }
 }
 
 @media (max-width: 560px) {
@@ -1205,11 +1097,5 @@
 
   .reader-action-group-end .btn-primary {
     flex: 1;
-  }
-
-  .ai-launch-menu {
-    left: 0;
-    right: auto;
-    transform-origin: bottom left;
   }
 }
