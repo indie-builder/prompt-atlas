@@ -444,6 +444,12 @@ export function PromptReader({
 
   const dialogState = closing ? "closing" : "open";
 
+  function handleRequestClose() {
+    if (item !== null && !closing) {
+      onClose();
+    }
+  }
+
   return (
     <div>
       <button
@@ -452,8 +458,7 @@ export function PromptReader({
         className="dialog-backdrop"
         data-state={dialogState}
         aria-label={uiLang === "en" ? "Close prompt" : "关闭提示词"}
-        onMouseDown={onClose}
-        onClick={onClose}
+        onClick={handleRequestClose}
       />
       <div className="dialog-positioner">
         <div
@@ -469,7 +474,7 @@ export function PromptReader({
             uiLang={uiLang}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
-            onClose={onClose}
+            onClose={handleRequestClose}
             onSelectSlug={onSelectSlug}
             isDrawer={false}
           />

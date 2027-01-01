@@ -69,6 +69,7 @@
 
 .dialog-backdrop[data-state="closing"] {
   animation: dialogBackdropOut 160ms var(--ease-out) both;
+  pointer-events: none;
 }
 
 .dialog-positioner {
