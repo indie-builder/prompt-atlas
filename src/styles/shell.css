@@ -381,3 +381,283 @@
   line-height: 1.7;
   color: var(--text-secondary);
 }
+
+.rope-mouse-track {
+  display: none;
+}
+
+@media (min-width: 1240px) {
+  .rope-mouse-track {
+    position: fixed;
+    right: 16px;
+    top: 76px;
+    bottom: 24px;
+    width: 38px;
+    z-index: var(--z-filter);
+    display: block;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .rope-mouse-track[data-scrollable="false"],
+  .rope-mouse-track[hidden] {
+    display: none;
+  }
+}
+
+.rope-rail-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.rope-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rope-anchor-ring {
+  fill: none;
+  stroke: var(--rope-knot);
+  stroke-width: 1.5;
+}
+
+.rope-knot {
+  fill: var(--rope-knot);
+}
+
+.rope-tassel {
+  fill: none;
+  stroke: var(--rope-knot);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.rope-strand-base {
+  fill: none;
+  stroke: var(--rope-base);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.rope-strand-twist {
+  fill: none;
+  stroke: var(--rope-twist);
+  stroke-width: 3;
+  stroke-dasharray: 2.5 4.5;
+  stroke-linecap: butt;
+}
+
+.rope-strand-active {
+  fill: none;
+  stroke: var(--rope-active);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: stroke 160ms ease;
+}
+
+.rope-strand-active-twist {
+  fill: none;
+  stroke: var(--rope-active-twist);
+  stroke-width: 3.1;
+  stroke-dasharray: 2.5 4.5;
+  stroke-linecap: butt;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rope-rail-hit:hover .rope-strand-active {
+    stroke: var(--accent-blue);
+  }
+}
+
+.rope-mouse-anchor {
+  position: absolute;
+  top: 0;
+  left: 5px;
+  width: 28px;
+  height: 36px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rope-mouse-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 36px;
+  border-radius: 8px;
+  pointer-events: auto;
+  transition: transform 150ms var(--ease-out);
+}
+
+.rope-mouse-btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px -5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rope-mouse-btn:hover {
+    transform: scale(1.08);
+  }
+}
+
+.rope-mouse-btn:active {
+  transform: scale(0.94);
+}
+
+.rope-mouse-art {
+  display: block;
+  width: 28px;
+  height: 36px;
+  transform-origin: center center;
+  transition: transform 160ms var(--ease-out);
+}
+
+.rope-mouse-btn[data-motion="sliding"] .rope-mouse-art {
+  transform: rotate(-3deg);
+}
+
+.rope-mouse-btn[data-motion="climbing"] .rope-mouse-art {
+  transform: rotate(3deg);
+}
+
+.rope-mouse-btn[data-hopping="true"] .rope-mouse-art {
+  animation: rope-mouse-hop 340ms var(--ease-out);
+}
+
+@keyframes rope-mouse-hop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  38% {
+    transform: translateY(-6px) scale(1.05, 0.96);
+  }
+  72% {
+    transform: translateY(1px) scale(0.97, 1.03);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mouse-wind,
+.mouse-paws-climb-0,
+.mouse-paws-climb-1,
+.mouse-tail-slide,
+.mouse-tail-climb-0,
+.mouse-tail-climb-1 {
+  display: none;
+}
+
+.rope-mouse-btn[data-motion="sliding"] .mouse-wind,
+.rope-mouse-btn[data-motion="sliding"] .mouse-tail-slide {
+  display: inline;
+}
+
+.rope-mouse-btn[data-motion="sliding"] .mouse-tail-idle {
+  display: none;
+}
+
+.rope-mouse-btn[data-motion="climbing"] .mouse-paws-rest,
+.rope-mouse-btn[data-motion="climbing"] .mouse-tail-idle {
+  display: none;
+}
+
+.rope-mouse-btn[data-motion="climbing"][data-paw-frame="0"] .mouse-paws-climb-0,
+.rope-mouse-btn[data-motion="climbing"][data-paw-frame="0"] .mouse-tail-climb-0 {
+  display: inline;
+}
+
+.rope-mouse-btn[data-motion="climbing"][data-paw-frame="1"] .mouse-paws-climb-1,
+.rope-mouse-btn[data-motion="climbing"][data-paw-frame="1"] .mouse-tail-climb-1 {
+  display: inline;
+}
+
+.rope-mouse-bubble {
+  position: absolute;
+  right: calc(100% + 9px);
+  top: 50%;
+  transform: translate(0, -50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-strong);
+  box-shadow: var(--shadow-border), var(--shadow-card);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: rope-bubble-in 160ms var(--ease-out);
+}
+
+.rope-mouse-bubble::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--hairline-strong);
+  border-right: 1px solid var(--hairline-strong);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@keyframes rope-bubble-in {
+  from {
+    opacity: 0;
+    transform: translate(4px, -50%) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rope-mouse-btn,
+  .rope-mouse-art,
+  .rope-strand-active {
+    transition: none;
+  }
+
+  .rope-mouse-btn[data-motion="sliding"] .rope-mouse-art,
+  .rope-mouse-btn[data-motion="climbing"] .rope-mouse-art {
+    transform: none;
+  }
+
+  .rope-mouse-btn[data-hopping="true"] .rope-mouse-art {
+    animation: none;
+  }
+
+  .rope-mouse-bubble {
+    animation: rope-bubble-fade 120ms ease;
+  }
+}
+
+@keyframes rope-bubble-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media print {
+  .rope-mouse-track {
+    display: none;
+  }
+}

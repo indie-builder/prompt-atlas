@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { PromptCard } from "./components/PromptCard";
+import { RopeMouseTrack } from "./components/RopeMouseTrack";
 import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
 import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
@@ -1201,6 +1202,8 @@ export function App() {
             </section>
           </div>
         </main>
+
+        <RopeMouseTrack uiLang={uiLang} />
       </div>
 
       {triggerTooltip && (
