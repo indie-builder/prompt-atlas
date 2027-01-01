@@ -764,26 +764,6 @@ export function App() {
             </section>
           </div>
         </main>
-
-        <footer className="site-footer">
-          <div className="container site-footer-inner">
-            <span className="tabular-nums">
-              {uiLang === "en"
-                ? `${filteredItems.length} / ${dataset.counts.total} curated prompts and guides`
-                : `共 ${filteredItems.length} / ${dataset.counts.total} 篇精选提示词与指南`}
-            </span>
-            <span className="footer-hint-desktop">
-              {uiLang === "en"
-                ? "Press ⌘K to search in English or 中文"
-                : "按 ⌘K 搜索中英文提示词"}
-            </span>
-            <span className="footer-hint-touch">
-              {uiLang === "en"
-                ? "Search in English or 中文"
-                : "支持中英文关键词搜索"}
-            </span>
-          </div>
-        </footer>
       </div>
 
       {triggerTooltip && (
