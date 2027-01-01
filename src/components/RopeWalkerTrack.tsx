@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { UiLang } from "../lib/labels";
 
-interface RopeMouseTrackProps {
+interface RopeWalkerTrackProps {
   uiLang: UiLang;
 }
 
 type MotionState = "idle" | "sliding" | "climbing";
+type BubbleKind = "top" | "prompt" | null;
 
 interface AnimState {
   targetProgress: number;
@@ -17,7 +18,7 @@ interface AnimState {
   lastFrameTime: number;
   lastDir: "down" | "up";
   climbTravelPx: number;
-  pawFrame: 0 | 1;
+  stepFrame: 0 | 1;
   motion: MotionState;
   rafId: number;
   railHeight: number;
@@ -25,15 +26,22 @@ interface AnimState {
   wideViewport: boolean;
 }
 
+interface DragState {
+  pointerId: number;
+  startY: number;
+  dragged: boolean;
+}
+
 const RAIL_WIDTH = 38;
-const CENTER_X = 19;
+const CENTER_X = 25;
 const ROPE_TOP = 11;
 const ROPE_BOTTOM_PAD = 11;
-const MOUSE_HALF_HEIGHT = 18;
-const MOUSE_EDGE_PAD = 34;
+const WALKER_HALF_HEIGHT = 16;
+const WALKER_EDGE_PAD = 32;
 const MIN_SCROLLABLE_PX = 24;
 const MAX_SWAY_PX = 4.5;
 const TOP_THRESHOLD = 0.08;
+const DRAG_THRESHOLD_PX = 5;
 const WIDE_MEDIA_QUERY = "(min-width: 1240px)";
 const REDUCED_MEDIA_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -60,33 +68,36 @@ function readRailHeight(trackEl: HTMLElement | null): number {
 
 function buildRopePaths(height: number, progress: number, sway: number) {
   const ropeBottom = Math.max(ROPE_TOP + 24, height - ROPE_BOTTOM_PAD);
-  const minMouseY = Math.min(MOUSE_EDGE_PAD, height * 0.25);
-  const maxMouseY = Math.max(minMouseY + 1, height - minMouseY);
-  const mouseY = minMouseY + progress * (maxMouseY - minMouseY);
+  const minWalkerY = Math.min(WALKER_EDGE_PAD, height * 0.25);
+  const maxWalkerY = Math.max(minWalkerY + 1, height - minWalkerY);
+  const walkerY = minWalkerY + progress * (maxWalkerY - minWalkerY);
   const gripX = CENTER_X + sway;
-  const upperMidY = (ROPE_TOP + mouseY) * 0.5;
-  const lowerMidY = (mouseY + ropeBottom) * 0.5;
-  const upperD = `M ${CENTER_X} ${ROPE_TOP} Q ${gripX.toFixed(2)} ${upperMidY.toFixed(2)} ${gripX.toFixed(2)} ${mouseY.toFixed(2)}`;
+  const upperMidY = (ROPE_TOP + walkerY) * 0.5;
+  const lowerMidY = (walkerY + ropeBottom) * 0.5;
+  const upperD = `M ${CENTER_X} ${ROPE_TOP} Q ${gripX.toFixed(2)} ${upperMidY.toFixed(2)} ${gripX.toFixed(2)} ${walkerY.toFixed(2)}`;
   const fullD = `${upperD} Q ${gripX.toFixed(2)} ${lowerMidY.toFixed(2)} ${CENTER_X} ${ropeBottom}`;
-  return { fullD, upperD, mouseY, travel: maxMouseY - minMouseY };
+  return { fullD, upperD, walkerY };
 }
 
-export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
+export function RopeWalkerTrack({ uiLang }: RopeWalkerTrackProps) {
   const [scrollable, setScrollable] = useState<boolean>(() => readPageScroll().scrollable);
   const [railHeight, setRailHeight] = useState<number>(() => readRailHeight(null));
   const [atTop, setAtTop] = useState<boolean>(() => readPageScroll().progress <= TOP_THRESHOLD);
-  const [squeaking, setSqueaking] = useState(false);
+  const [bubbleKind, setBubbleKind] = useState<BubbleKind>(null);
   const [hopping, setHopping] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   const trackRef = useRef<HTMLElement | null>(null);
   const basePathRef = useRef<SVGPathElement | null>(null);
   const twistPathRef = useRef<SVGPathElement | null>(null);
   const activePathRef = useRef<SVGPathElement | null>(null);
   const activeTwistPathRef = useRef<SVGPathElement | null>(null);
-  const mouseAnchorRef = useRef<HTMLDivElement | null>(null);
-  const mouseBtnRef = useRef<HTMLButtonElement | null>(null);
-  const squeakTimerRef = useRef<number | null>(null);
+  const walkerAnchorRef = useRef<HTMLDivElement | null>(null);
+  const walkerBtnRef = useRef<HTMLButtonElement | null>(null);
+  const bubbleTimerRef = useRef<number | null>(null);
   const hopTimerRef = useRef<number | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const suppressClickUntilRef = useRef<number>(0);
 
   const animRef = useRef<AnimState>({
     targetProgress: 0,
@@ -98,7 +109,7 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
     lastFrameTime: 0,
     lastDir: "down",
     climbTravelPx: 0,
-    pawFrame: 0,
+    stepFrame: 0,
     motion: "idle",
     rafId: 0,
     railHeight: 720,
@@ -108,7 +119,7 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
 
   const paintFrame = useCallback(() => {
     const state = animRef.current;
-    const { fullD, upperD, mouseY } = buildRopePaths(
+    const { fullD, upperD, walkerY } = buildRopePaths(
       state.railHeight,
       state.currentProgress,
       state.sway,
@@ -117,13 +128,13 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
     twistPathRef.current?.setAttribute("d", fullD);
     activePathRef.current?.setAttribute("d", upperD);
     activeTwistPathRef.current?.setAttribute("d", upperD);
-    if (mouseAnchorRef.current) {
-      const yOffset = mouseY - MOUSE_HALF_HEIGHT;
-      mouseAnchorRef.current.style.transform = `translate3d(${state.sway.toFixed(2)}px, ${yOffset.toFixed(2)}px, 0)`;
+    if (walkerAnchorRef.current) {
+      const yOffset = walkerY - WALKER_HALF_HEIGHT;
+      walkerAnchorRef.current.style.transform = `translate3d(${state.sway.toFixed(2)}px, ${yOffset.toFixed(2)}px, 0)`;
     }
-    if (mouseBtnRef.current) {
-      mouseBtnRef.current.dataset.motion = state.motion;
-      mouseBtnRef.current.dataset.pawFrame = String(state.pawFrame);
+    if (walkerBtnRef.current) {
+      walkerBtnRef.current.dataset.motion = state.motion;
+      walkerBtnRef.current.dataset.step = String(state.stepFrame);
     }
   }, []);
 
@@ -210,10 +221,10 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
       }
 
       if (state.motion === "climbing") {
-        const travel = Math.max(1, state.railHeight - MOUSE_EDGE_PAD * 2);
+        const travel = Math.max(1, state.railHeight - WALKER_EDGE_PAD * 2);
         const stepPx = Math.abs(state.currentProgress - prevProgress) * travel;
         state.climbTravelPx += stepPx;
-        state.pawFrame = Math.floor(state.climbTravelPx / 16) % 2 === 0 ? 0 : 1;
+        state.stepFrame = Math.floor(state.climbTravelPx / 16) % 2 === 0 ? 0 : 1;
       }
 
       paintFrame();
@@ -284,7 +295,7 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
         state.swayVelocity = clamp(state.swayVelocity + impulse, -135, 135);
         if (deltaY < 0) {
           state.climbTravelPx += Math.abs(deltaY) * 0.25;
-          state.pawFrame = Math.floor(state.climbTravelPx / 16) % 2 === 0 ? 0 : 1;
+          state.stepFrame = Math.floor(state.climbTravelPx / 16) % 2 === 0 ? 0 : 1;
         }
       }
 
@@ -330,8 +341,8 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
       reducedQuery.removeEventListener("change", handleReducedChange);
       wideQuery.removeEventListener("change", handleWideChange);
       observer?.disconnect();
-      if (squeakTimerRef.current !== null) {
-        window.clearTimeout(squeakTimerRef.current);
+      if (bubbleTimerRef.current !== null) {
+        window.clearTimeout(bubbleTimerRef.current);
       }
       if (hopTimerRef.current !== null) {
         window.clearTimeout(hopTimerRef.current);
@@ -339,32 +350,77 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
     };
   }, [paintFrame]);
 
-  function handleRailClick(event: React.MouseEvent<HTMLButtonElement>) {
+  function scrollToClientY(clientY: number, behavior: ScrollBehavior) {
+    const trackEl = trackRef.current;
+    if (!trackEl) return;
     const { maxScroll, scrollable: isScrollable } = readPageScroll();
     if (!isScrollable) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const minY = Math.min(MOUSE_EDGE_PAD, rect.height * 0.25);
+    const rect = trackEl.getBoundingClientRect();
+    const minY = Math.min(WALKER_EDGE_PAD, rect.height * 0.25);
     const maxY = Math.max(minY + 1, rect.height - minY);
-    const ratio = clamp((event.clientY - rect.top - minY) / (maxY - minY), 0, 1);
+    const ratio = clamp((clientY - rect.top - minY) / (maxY - minY), 0, 1);
     window.scrollTo({
       top: Math.round(ratio * maxScroll),
-      behavior: animRef.current.reducedMotion ? "auto" : "smooth",
+      behavior,
     });
   }
 
-  function handleMouseClick() {
-    if (squeakTimerRef.current !== null) {
-      window.clearTimeout(squeakTimerRef.current);
-    }
-    setSqueaking(true);
-    squeakTimerRef.current = window.setTimeout(() => {
-      setSqueaking(false);
-      squeakTimerRef.current = null;
-    }, 850);
+  function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      dragged: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
 
+  function handlePointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+    const active = dragRef.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    if (!active.dragged && Math.abs(event.clientY - active.startY) >= DRAG_THRESHOLD_PX) {
+      active.dragged = true;
+      setDragging(true);
+    }
+    if (active.dragged) {
+      scrollToClientY(event.clientY, "auto");
+    }
+  }
+
+  function finishPointerDrag(event: React.PointerEvent<HTMLButtonElement>) {
+    const active = dragRef.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (active.dragged) {
+      suppressClickUntilRef.current = performance.now() + 250;
+    }
+    dragRef.current = null;
+    setDragging(false);
+  }
+
+  function handleRailClick(event: React.MouseEvent<HTMLButtonElement>) {
+    if (performance.now() < suppressClickUntilRef.current) return;
+    scrollToClientY(event.clientY, animRef.current.reducedMotion ? "auto" : "smooth");
+  }
+
+  function handleWalkerClick() {
+    if (performance.now() < suppressClickUntilRef.current) return;
     const { progress } = readPageScroll();
     const reduced = animRef.current.reducedMotion;
-    if (progress > TOP_THRESHOLD) {
+    const goingTop = progress > TOP_THRESHOLD;
+
+    if (bubbleTimerRef.current !== null) {
+      window.clearTimeout(bubbleTimerRef.current);
+    }
+    setBubbleKind(goingTop ? "top" : "prompt");
+    bubbleTimerRef.current = window.setTimeout(() => {
+      setBubbleKind(null);
+      bubbleTimerRef.current = null;
+    }, 850);
+
+    if (goingTop) {
       window.scrollTo({
         top: 0,
         behavior: reduced ? "auto" : "smooth",
@@ -388,20 +444,30 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
   }
 
   const bottomKnotY = Math.max(ROPE_TOP + 24, railHeight - ROPE_BOTTOM_PAD);
-  const mouseLabel = atTop
+  const walkerLabel = atTop
     ? uiLang === "en"
-      ? "Rope mouse — squeak"
-      : "爬绳小老鼠 — 点一下吱吱叫"
+      ? "Page scroll indicator"
+      : "页面阅读进度指示"
     : uiLang === "en"
-      ? "Scroll back to top"
-      : "回到页面顶部";
+      ? "Back to top"
+      : "回到顶部";
+
+  const bubbleText =
+    bubbleKind === "top"
+      ? uiLang === "en"
+        ? "Top"
+        : "↑ 顶部"
+      : bubbleKind === "prompt"
+        ? ">_"
+        : null;
 
   return (
     <aside
       ref={trackRef}
-      className="rope-mouse-track"
+      className="rope-walker-track"
       data-scrollable={scrollable ? "true" : "false"}
-      aria-label={uiLang === "en" ? "Reading progress rope" : "阅读进度绳索"}
+      data-dragging={dragging ? "true" : "false"}
+      aria-label={uiLang === "en" ? "Page scroll rope" : "页面阅读进度绳索"}
       hidden={!scrollable}
     >
       <button
@@ -409,6 +475,10 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
         className="rope-rail-hit"
         tabIndex={-1}
         aria-label={uiLang === "en" ? "Jump to scroll position" : "跳转到对应阅读位置"}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishPointerDrag}
+        onPointerCancel={finishPointerDrag}
         onClick={handleRailClick}
       >
         <svg
@@ -419,7 +489,7 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
           aria-hidden="true"
         >
           <circle cx={CENTER_X} cy="5.5" r="3.5" className="rope-anchor-ring" />
-          <rect x="16" y="9" width="6" height="3.5" rx="1.6" className="rope-knot" />
+          <rect x={CENTER_X - 3} y="9" width="6" height="3.5" rx="1.6" className="rope-knot" />
 
           <path ref={basePathRef} className="rope-strand-base" />
           <path ref={twistPathRef} className="rope-strand-twist" />
@@ -427,7 +497,7 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
           <path ref={activeTwistPathRef} className="rope-strand-active-twist" />
 
           <rect
-            x="16"
+            x={CENTER_X - 3}
             y={bottomKnotY - 1.5}
             width="6"
             height="3.5"
@@ -441,121 +511,75 @@ export function RopeMouseTrack({ uiLang }: RopeMouseTrackProps) {
         </svg>
       </button>
 
-      <div ref={mouseAnchorRef} className="rope-mouse-anchor">
+      <div ref={walkerAnchorRef} className="rope-walker-anchor">
         <button
-          ref={mouseBtnRef}
+          ref={walkerBtnRef}
           type="button"
-          className="rope-mouse-btn"
+          className="rope-walker-btn"
           data-hopping={hopping ? "true" : "false"}
-          aria-label={mouseLabel}
-          title={mouseLabel}
-          onClick={handleMouseClick}
+          aria-label={walkerLabel}
+          title={walkerLabel}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishPointerDrag}
+          onPointerCancel={finishPointerDrag}
+          onClick={handleWalkerClick}
         >
           <svg
-            className="rope-mouse-art"
-            viewBox="0 0 14 18"
+            className="rope-walker-art"
+            viewBox="0 0 28 32"
             width="28"
-            height="36"
+            height="32"
             shapeRendering="crispEdges"
             aria-hidden="true"
           >
-            <g className="mouse-wind" fill="var(--mouse-wind)">
-              <rect x="0" y="0" width="1" height="2" />
-              <rect x="1" y="3" width="1" height="1" />
-              <rect x="13" y="0" width="1" height="2" />
-              <rect x="12" y="3" width="1" height="1" />
+            <g className="walker-wind" fill="var(--walker-fill)">
+              <rect x="4" y="-6" width="2" height="4" />
+              <rect x="16" y="-8" width="2" height="4" />
             </g>
 
-            <g className="mouse-tail-idle" fill="var(--mouse-tail)">
-              <rect x="6" y="14" width="2" height="1" />
-              <rect x="5" y="15" width="1" height="1" />
-              <rect x="3" y="16" width="2" height="1" />
-              <rect x="2" y="15" width="1" height="1" />
+            <g fill="var(--walker-fill)">
+              <rect x="4" y="0" width="4" height="4" />
+              <rect x="16" y="0" width="4" height="4" />
+              <rect x="0" y="4" width="24" height="4" />
+              <rect x="0" y="8" width="4" height="4" />
+              <rect x="8" y="8" width="4" height="4" />
+              <rect x="16" y="8" width="8" height="4" />
+              <rect x="0" y="12" width="24" height="4" />
+              <rect x="4" y="16" width="20" height="8" />
             </g>
 
-            <g className="mouse-tail-slide" fill="var(--mouse-tail)">
-              <rect x="3" y="13" width="1" height="1" />
-              <rect x="2" y="12" width="1" height="1" />
-              <rect x="1" y="10" width="1" height="2" />
-              <rect x="0" y="8" width="1" height="2" />
+            <g className="walker-pose-idle" fill="var(--walker-fill)">
+              <rect x="24" y="16" width="4" height="4" />
+              <rect x="8" y="24" width="16" height="4" />
+              <rect x="8" y="28" width="4" height="4" />
+              <rect x="16" y="28" width="4" height="4" />
             </g>
 
-            <g className="mouse-tail-climb-0" fill="var(--mouse-tail)">
-              <rect x="6" y="14" width="1" height="1" />
-              <rect x="5" y="15" width="1" height="1" />
-              <rect x="3" y="16" width="2" height="1" />
+            <g className="walker-pose-slide" fill="var(--walker-fill)">
+              <rect x="24" y="16" width="4" height="8" />
+              <rect x="8" y="24" width="12" height="4" />
+              <rect x="8" y="28" width="8" height="4" />
             </g>
 
-            <g className="mouse-tail-climb-1" fill="var(--mouse-tail)">
-              <rect x="7" y="14" width="1" height="1" />
-              <rect x="8" y="15" width="1" height="1" />
-              <rect x="9" y="16" width="2" height="1" />
+            <g className="walker-pose-climb-0" fill="var(--walker-fill)">
+              <rect x="24" y="12" width="4" height="4" />
+              <rect x="24" y="20" width="4" height="4" />
+              <rect x="4" y="24" width="16" height="4" />
+              <rect x="16" y="28" width="4" height="4" />
             </g>
 
-            <g fill="var(--mouse-body)">
-              <rect x="2" y="1" width="3" height="1" />
-              <rect x="1" y="2" width="5" height="1" />
-              <rect x="1" y="3" width="12" height="1" />
-              <rect x="9" y="1" width="3" height="1" />
-              <rect x="8" y="2" width="5" height="1" />
-              <rect x="2" y="4" width="10" height="1" />
-              <rect x="3" y="5" width="8" height="2" />
-              <rect x="4" y="7" width="6" height="1" />
-              <rect x="3" y="8" width="8" height="1" />
-              <rect x="2" y="9" width="10" height="3" />
-              <rect x="3" y="12" width="8" height="1" />
-              <rect x="4" y="13" width="6" height="1" />
-            </g>
-
-            <g fill="var(--mouse-ear)">
-              <rect x="2" y="2" width="2" height="2" />
-              <rect x="10" y="2" width="2" height="2" />
-            </g>
-
-            <g fill="var(--mouse-shade)">
-              <rect x="5" y="4" width="4" height="1" />
-              <rect x="4" y="9" width="6" height="3" />
-            </g>
-
-            <g fill="var(--mouse-eye)">
-              <rect x="4" y="5" width="1" height="1" />
-              <rect x="9" y="5" width="1" height="1" />
-            </g>
-
-            <rect x="6" y="6" width="2" height="1" fill="var(--mouse-nose)" />
-
-            <g className="mouse-paws-rest" fill="var(--mouse-paw)">
-              <rect x="4" y="9" width="2" height="1" />
-              <rect x="5" y="10" width="1" height="1" />
-              <rect x="8" y="9" width="2" height="1" />
-              <rect x="8" y="10" width="1" height="1" />
-              <rect x="5" y="12" width="2" height="1" />
-              <rect x="7" y="12" width="2" height="1" />
-            </g>
-
-            <g className="mouse-paws-climb-0" fill="var(--mouse-paw)">
-              <rect x="5" y="8" width="2" height="1" />
-              <rect x="4" y="9" width="2" height="1" />
-              <rect x="8" y="10" width="2" height="1" />
-              <rect x="7" y="11" width="2" height="1" />
-              <rect x="5" y="13" width="2" height="1" />
-              <rect x="7" y="12" width="2" height="1" />
-            </g>
-
-            <g className="mouse-paws-climb-1" fill="var(--mouse-paw)">
-              <rect x="7" y="8" width="2" height="1" />
-              <rect x="8" y="9" width="2" height="1" />
-              <rect x="4" y="10" width="2" height="1" />
-              <rect x="5" y="11" width="2" height="1" />
-              <rect x="7" y="13" width="2" height="1" />
-              <rect x="5" y="12" width="2" height="1" />
+            <g className="walker-pose-climb-1" fill="var(--walker-fill)">
+              <rect x="24" y="16" width="4" height="4" />
+              <rect x="8" y="24" width="16" height="4" />
+              <rect x="8" y="28" width="4" height="4" />
             </g>
           </svg>
         </button>
 
-        {squeaking && (
-          <span className="rope-mouse-bubble" role="status" aria-live="polite">
-            {uiLang === "en" ? "Squeak!" : "吱~"}
+        {bubbleText && (
+          <span className="rope-walker-bubble" role="status" aria-live="polite">
+            {bubbleText}
           </span>
         )}
       </div>
