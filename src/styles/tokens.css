@@ -1,7 +1,7 @@
 :root {
   --bg-canvas: #f7f9fc;
   --bg-surface: #ffffff;
-  --bg-recessed: #f4f7fb;
+  --bg-recessed: #f2f5fa;
   --bg-hover: #edf1f7;
   --bg-active: #e2e8f0;
   --bg-glass: rgba(255, 255, 255, 0.84);
@@ -60,7 +60,6 @@
   --shadow-card-hover:
     0 0 0 1px rgba(59, 130, 246, 0.32), 0 4px 12px -4px rgba(15, 23, 42, 0.06),
     0 14px 28px -14px rgba(37, 99, 235, 0.14);
-  --shadow-plate: inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 0 0 1px var(--divider);
   --shadow-pill: 0 0 0 1px var(--hairline-strong);
   --shadow-pill-active: 0 1px 3px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.18);
   --shadow-modal: 0 0 0 1px var(--hairline-strong), 0 20px 48px -12px rgba(15, 23, 42, 0.16);
@@ -110,7 +109,7 @@
 :root[data-theme="dark"] {
   --bg-canvas: #181a1f;
   --bg-surface: #20232a;
-  --bg-recessed: #161920;
+  --bg-recessed: #151820;
   --bg-hover: #292d36;
   --bg-active: #343946;
   --bg-glass: rgba(32, 35, 42, 0.82);
@@ -169,7 +168,6 @@
   --shadow-card-hover:
     inset 0 1px 0 rgba(147, 197, 253, 0.15), 0 0 0 1px rgba(96, 165, 250, 0.38),
     0 14px 30px -12px rgba(0, 0, 0, 0.65);
-  --shadow-plate: inset 0 1px 0 rgba(255, 255, 255, 0.04), inset 0 0 0 1px var(--divider);
   --shadow-pill: 0 0 0 1px var(--hairline-strong);
   --shadow-pill-active: 0 1px 3px rgba(0, 0, 0, 0.38), 0 4px 10px -4px rgba(0, 0, 0, 0.45);
   --shadow-modal: 0 0 0 1px var(--hairline-strong), 0 24px 60px -12px rgba(0, 0, 0, 0.68);

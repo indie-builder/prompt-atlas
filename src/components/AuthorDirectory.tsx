@@ -1,8 +1,10 @@
-import { ArrowUpRight, Bookmark, Heart, Search, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, ChevronDown, Heart, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AuthorProfile } from "../lib/dataset";
 import { formatCompactCount, formatPopularityTitle, type UiLang } from "../lib/labels";
 import { AuthorAvatar } from "./AuthorAvatar";
+
+const INITIAL_VISIBLE_AUTHORS = 8;
 
 interface AuthorDirectoryProps {
   open: boolean;
@@ -22,11 +24,13 @@ export function AuthorDirectory({
   onClose,
 }: AuthorDirectoryProps) {
   const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) {
       setQuery("");
+      setExpanded(false);
       return;
     }
     const panelInput = inputRef.current;
@@ -45,9 +49,27 @@ export function AuthorDirectory({
     );
   }, [authors, query]);
 
-  if (!open) return null;
-
   const isFiltered = query.trim().length > 0;
+  const canToggleExpand = !isFiltered && filteredAuthors.length > INITIAL_VISIBLE_AUTHORS;
+
+  const visibleAuthors = useMemo(() => {
+    if (isFiltered || expanded || filteredAuthors.length <= INITIAL_VISIBLE_AUTHORS) {
+      return filteredAuthors;
+    }
+    const initial = filteredAuthors.slice(0, INITIAL_VISIBLE_AUTHORS);
+    if (activeAuthor === "all") return initial;
+    const activeLower = activeAuthor.toLowerCase();
+    if (initial.some((author) => author.handle.toLowerCase() === activeLower)) {
+      return initial;
+    }
+    const activeMatch = filteredAuthors.find(
+      (author) => author.handle.toLowerCase() === activeLower,
+    );
+    if (!activeMatch) return initial;
+    return [...initial.slice(0, INITIAL_VISIBLE_AUTHORS - 1), activeMatch];
+  }, [filteredAuthors, isFiltered, expanded, activeAuthor]);
+
+  if (!open) return null;
 
   return (
     <section
@@ -109,70 +131,101 @@ export function AuthorDirectory({
         </div>
       </div>
 
-      {filteredAuthors.length > 0 ? (
-        <div className="author-directory-grid">
-          {filteredAuthors.map((author) => {
-            const selected = activeAuthor.toLowerCase() === author.handle.toLowerCase();
-            const isHot = author.totalBookmarks >= 10_000 || author.totalLikes >= 10_000;
-            const popTitle = formatPopularityTitle(
-              author.totalLikes,
-              author.totalBookmarks,
-              uiLang,
-            );
-            const countLabel =
-              uiLang === "en"
-                ? `${author.promptCount} ${author.promptCount === 1 ? "prompt" : "prompts"}`
-                : `${author.promptCount} 篇`;
-            return (
+      {visibleAuthors.length > 0 ? (
+        <>
+          <div className="author-directory-grid">
+            {visibleAuthors.map((author) => {
+              const selected = activeAuthor.toLowerCase() === author.handle.toLowerCase();
+              const isHot = author.totalBookmarks >= 10_000 || author.totalLikes >= 10_000;
+              const popTitle = formatPopularityTitle(
+                author.totalLikes,
+                author.totalBookmarks,
+                uiLang,
+              );
+              const countLabel =
+                uiLang === "en"
+                  ? `${author.promptCount} ${author.promptCount === 1 ? "prompt" : "prompts"}`
+                  : `${author.promptCount} 篇`;
+              return (
+                <button
+                  key={author.handle}
+                  type="button"
+                  className="author-dir-item"
+                  aria-pressed={selected}
+                  data-active={selected ? "true" : "false"}
+                  title={
+                    popTitle ? `${author.name} (@${author.handle}) · ${popTitle}` : author.name
+                  }
+                  onClick={() => onSelectAuthor(selected ? "all" : author.handle)}
+                >
+                  <AuthorAvatar
+                    src={author.avatar}
+                    name={author.name}
+                    handle={author.handle}
+                    size={24}
+                    eager={true}
+                  />
+                  <span className="author-dir-body">
+                    <span className="author-dir-top">
+                      <span className="author-dir-name">{author.name}</span>
+                      <span className="author-dir-count tabular-nums">{countLabel}</span>
+                    </span>
+                    <span className="author-dir-sub">
+                      <span className="author-dir-handle">@{author.handle}</span>
+                      {(author.totalBookmarks > 0 || author.totalLikes > 0) && (
+                        <span
+                          className="author-dir-heat tabular-nums"
+                          data-hot={isHot ? "true" : "false"}
+                          aria-hidden="true"
+                        >
+                          {author.totalLikes > 0 && (
+                            <span className="heat-metric">
+                              <Heart size={11} strokeWidth={1.9} className="heat-icon" />
+                              <span>{formatCompactCount(author.totalLikes)}</span>
+                            </span>
+                          )}
+                          {author.totalBookmarks > 0 && (
+                            <span className="heat-metric">
+                              <Bookmark size={11} strokeWidth={1.9} className="heat-icon" />
+                              <span>{formatCompactCount(author.totalBookmarks)}</span>
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {canToggleExpand && (
+            <div className="author-directory-footer">
               <button
-                key={author.handle}
                 type="button"
-                className="author-dir-item"
-                aria-pressed={selected}
-                data-active={selected ? "true" : "false"}
-                title={popTitle ? `${author.name} (@${author.handle}) · ${popTitle}` : author.name}
-                onClick={() => onSelectAuthor(selected ? "all" : author.handle)}
+                className="author-directory-expand-btn"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((prev) => !prev)}
               >
-                <AuthorAvatar
-                  src={author.avatar}
-                  name={author.name}
-                  handle={author.handle}
-                  size={24}
-                  eager={true}
-                />
-                <span className="author-dir-body">
-                  <span className="author-dir-top">
-                    <span className="author-dir-name">{author.name}</span>
-                    <span className="author-dir-count tabular-nums">{countLabel}</span>
-                  </span>
-                  <span className="author-dir-sub">
-                    <span className="author-dir-handle">@{author.handle}</span>
-                    {(author.totalBookmarks > 0 || author.totalLikes > 0) && (
-                      <span
-                        className="author-dir-heat tabular-nums"
-                        data-hot={isHot ? "true" : "false"}
-                        aria-hidden="true"
-                      >
-                        {author.totalLikes > 0 && (
-                          <span className="heat-metric">
-                            <Heart size={11} strokeWidth={1.9} className="heat-icon" />
-                            <span>{formatCompactCount(author.totalLikes)}</span>
-                          </span>
-                        )}
-                        {author.totalBookmarks > 0 && (
-                          <span className="heat-metric">
-                            <Bookmark size={11} strokeWidth={1.9} className="heat-icon" />
-                            <span>{formatCompactCount(author.totalBookmarks)}</span>
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </span>
+                <span>
+                  {expanded
+                    ? uiLang === "en"
+                      ? "Show less"
+                      : "收起"
+                    : uiLang === "en"
+                      ? `Show all ${authors.length} creators`
+                      : `展开全部 ${authors.length} 位创作者`}
                 </span>
+                <ChevronDown
+                  size={14}
+                  strokeWidth={1.9}
+                  className="author-directory-expand-chevron"
+                  data-expanded={expanded ? "true" : "false"}
+                  aria-hidden="true"
+                />
               </button>
-            );
-          })}
-        </div>
+            </div>
+          )}
+        </>
       ) : (
         <div className="author-directory-empty">
           <span>{uiLang === "en" ? "No matching creators" : "未找到匹配的创作者"}</span>

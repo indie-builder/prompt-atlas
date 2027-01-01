@@ -361,7 +361,13 @@
 }
 
 .editorial-header {
-  padding: 20px 0 24px;
+  padding: 14px 0 20px;
+}
+
+@media (max-width: 640px) {
+  .editorial-header {
+    padding: 10px 0 16px;
+  }
 }
 
 .editorial-title {
@@ -372,14 +378,6 @@
   letter-spacing: -0.025em;
   color: var(--text-strong);
   overflow-wrap: anywhere;
-}
-
-.editorial-subtitle {
-  margin: 10px 0 0;
-  max-width: 78ch;
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: var(--text-secondary);
 }
 
 .rope-walker-track {

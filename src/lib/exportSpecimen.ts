@@ -4,7 +4,6 @@ import {
   getItemDescription,
   getItemTitle,
   getPrimaryItemMeta,
-  getPrimaryMomentKey,
   splitTemplateSegments,
   type TemplateSegmentKind,
   type UiLang,
@@ -62,34 +61,6 @@ const SANS_STACK =
   '"Albert Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
 const MONO_STACK =
   '"SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", monospace';
-
-const MOMENT_COLORS_LIGHT: Readonly<Record<string, string>> = {
-  "on-kickoff": "#6366f1",
-  "on-design-fork": "#d97706",
-  "on-implement": "#3b82f6",
-  "on-ui-build": "#e11d48",
-  "on-large-diff": "#059669",
-  "on-bug-caught": "#ea580c",
-  "on-slow-app": "#0891b2",
-  "on-media-craft": "#7c3aed",
-  "on-new-resource": "#0284c7",
-  "on-periodic-audit": "#64748b",
-  guides: "#64748b",
-};
-
-const MOMENT_COLORS_DARK: Readonly<Record<string, string>> = {
-  "on-kickoff": "#818cf8",
-  "on-design-fork": "#f59e0b",
-  "on-implement": "#60a5fa",
-  "on-ui-build": "#fb7185",
-  "on-large-diff": "#34d399",
-  "on-bug-caught": "#fb923c",
-  "on-slow-app": "#22d3ee",
-  "on-media-craft": "#a78bfa",
-  "on-new-resource": "#38bdf8",
-  "on-periodic-audit": "#94a3b8",
-  guides: "#94a3b8",
-};
 
 function readPalette(): ThemePalette {
   const root = document.documentElement;
@@ -464,24 +435,15 @@ export async function exportSpecimenPng({
   let cursorY = cardY + CARD_PAD;
   const textX = cardX + CARD_PAD;
 
-  const momentKey = getPrimaryMomentKey(item);
-  const dotColor =
-    (palette.isDark ? MOMENT_COLORS_DARK[momentKey] : MOMENT_COLORS_LIGHT[momentKey]) ??
-    (palette.isDark ? "#94a3b8" : "#64748b");
   const momentLabel = getPrimaryItemMeta(item, uiLang);
   const publishDate = formatPublishDate(item.publishedAt);
-
-  ctx.beginPath();
-  ctx.arc(textX + 4, cursorY + 10, 4, 0, Math.PI * 2);
-  ctx.fillStyle = dotColor;
-  ctx.fill();
 
   ctx.font = `500 13.5px ${SANS_STACK}`;
   ctx.fillStyle = palette.textSecondary;
   const metaParts = [momentLabel];
   if (publishDate) metaParts.push(publishDate);
   if (activePairTitle) metaParts.push(activePairTitle);
-  ctx.fillText(metaParts.join("   "), textX + 16, cursorY + 3);
+  ctx.fillText(metaParts.join(" · "), textX, cursorY + 3);
 
   ctx.font = `600 13.5px ${MONO_STACK}`;
   ctx.fillStyle = palette.textMuted;

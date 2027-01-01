@@ -9,10 +9,26 @@ interface AuthorAvatarProps {
   eager?: boolean;
 }
 
-function getInitialChar(name: string, handle: string): string {
-  const candidate = (name.trim() || handle.trim()).replace(/^@/, "");
-  const match = candidate.match(/[A-Za-z0-9\u4e00-\u9fff]/);
-  return (match?.[0] ?? candidate.charAt(0) ?? "?").toUpperCase();
+const GRAPHEME_SEGMENTER =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null;
+
+const LETTER_OR_NUMBER_RE = /\p{L}|\p{N}/u;
+
+export function getInitialChar(name: string, handle: string): string {
+  const candidates = [name.trim(), handle.trim().replace(/^@/, "")];
+  for (const candidate of candidates) {
+    if (candidate.length === 0) continue;
+    const graphemes = GRAPHEME_SEGMENTER
+      ? Array.from(GRAPHEME_SEGMENTER.segment(candidate), (part) => part.segment)
+      : Array.from(candidate);
+    const alnum = graphemes.find((grapheme) => LETTER_OR_NUMBER_RE.test(grapheme));
+    if (alnum) return alnum.toLocaleUpperCase();
+    const first = graphemes[0];
+    if (first) return first;
+  }
+  return "?";
 }
 
 export function AuthorAvatar({
