@@ -103,14 +103,14 @@
 }
 
 .prompt-card:active:not(
-  :has(
-    .card-quick-copy:active,
-    .card-bookmark-btn:active,
-    .card-lang-toggle:active,
-    .card-author-chip:active,
-    .heat-heart-btn:active
-  )
-) {
+    :has(
+      .card-quick-copy:active,
+      .card-bookmark-btn:active,
+      .card-lang-toggle:active,
+      .card-author-chip:active,
+      .heat-heart-btn:active
+    )
+  ) {
   transform: scale(0.992);
 }
 
@@ -820,13 +820,13 @@
 }
 
 .prompt-compact-row:active:not(
-  :has(
-    .card-quick-copy:active,
-    .card-bookmark-btn:active,
-    .card-author-chip:active,
-    .heat-heart-btn:active
-  )
-) {
+    :has(
+      .card-quick-copy:active,
+      .card-bookmark-btn:active,
+      .card-author-chip:active,
+      .heat-heart-btn:active
+    )
+  ) {
   transform: scale(0.996);
 }
 

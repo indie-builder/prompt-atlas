@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+bun run check
+PROMPTS_VAULT_DIR=/nonexistent bun run build

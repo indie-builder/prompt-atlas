@@ -10,7 +10,7 @@ A clean editorial bilingual prompt platform for AI software engineering. Styled 
 - **In-Place Hover-to-Reveal Bilingual Glosses (0px CLS)**:
   - **Trigger pills & sort selector**: Hovering or keyboard-focusing reveals the counterpart language in a non-clipped floating tooltip with instant adjacent handoff.
   - **Prompt cards**: Hovering title/description or matte specimen plates crossfades smoothly in place to peek the counterpart language.
-  - **Prompt Reader**: 3-mode viewer (`English 原文` / `中文对照` / `双语对照`), hover counterpart header & variable glosses, side-by-side desktop modal + 1:1 Vaul mobile bottom drawer.
+  - **Prompt Reader**: Side-by-side desktop bilingual comparison modal + 1:1 Vaul mobile bottom drawer with live variable fill and keyboard `←`/`→` paging.
 - **Creators Directory & Author Spotlight**: Browse all curated X creators with real avatars, curated counts, and aggregated X likes/bookmarks; click any card or reader author chip to filter via `?author=<handle>`.
 - **Real X Popularity Metrics & Dedicated Sorts**: Surface real X likes & bookmarks on every card, reader header, source link, and command palette entry; sort by `最新优先` / `最早优先` / `收藏最多` / `点赞最多` / `综合热度`.
 - **Hidden Pixel Walker Easter Egg**: Zero landing-page clutter — a minimalist monochrome 4px-grid pixel walker surprises you at the bottom of the page (click to return to top), peeks curiously in empty search/filter states, and patrols along the bottom edge via `/walker` or `/matrix` in `⌘K`.
@@ -18,14 +18,14 @@ A clean editorial bilingual prompt platform for AI software engineering. Styled 
 
 ## Quick Start
 
-Requires [Bun](https://bun.sh) 1.2+.
+Requires [Bun](https://bun.sh) 1.5+.
 
 ```bash
 bun install
 bun run dev
 ```
 
-Verify types, Biome lint, privacy, self-hosted assets, strict CSP SHA-256 hash, OG image, and sitemap:
+Verify types (`bun check`), lint (`bun lint`), formatting (`bun fmt`), privacy, self-hosted assets, strict CSP SHA-256 hash, OG image, and sitemap (also enforced automatically on every local commit & push via `.githooks/`):
 
 ```bash
 bun run check
@@ -38,7 +38,7 @@ bun run build
 bun run preview
 ```
 
-`bun run build` is completely self-contained and reads only the committed public dataset in `src/data/prompts.json`.
+`bun run build` is completely self-contained and reads only the committed public datasets in `src/data/prompts-index.json` and `src/data/prompts-details.json`.
 
 ## Syncing Content from a Local OKF v0.3 Vault
 
@@ -52,7 +52,7 @@ PROMPTS_VAULT_DIR=/path/to/vault bun run sync:content
 
 Preconfigured in `vercel.json`:
 
-- **Framework**: Vite
+- **Framework**: None (pure Bun static build)
 - **Install command**: `bun install --frozen-lockfile`
 - **Build command**: `bun run build`
 - **Output directory**: `dist`
@@ -60,12 +60,11 @@ Preconfigured in `vercel.json`:
 
 ## Stack
 
-- React 19 + TypeScript + Vite
+- Bun 1.5 (`Bun.build` + `Bun.serve` + `bun check` / `bun lint` / `bun fmt`) + React 19 + TypeScript 7
 - Pure CSS Spring & `linear()` Motion (zero runtime motion library)
 - [Vaul](https://vaul.emilkowal.ski)
 - [Sonner](https://sonner.emilkowal.ski)
 - [Lucide](https://lucide.dev)
-- [Biome](https://biomejs.dev)
 
 ## License
 

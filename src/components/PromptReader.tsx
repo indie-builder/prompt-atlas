@@ -1,4 +1,3 @@
-import "../styles/reader.css";
 import { ArrowUpRight, Bookmark, Heart } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
