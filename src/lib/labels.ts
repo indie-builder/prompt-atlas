@@ -1,0 +1,393 @@
+import type { PromptBlock, PromptItem, PromptLanguage } from "../types/prompt";
+
+export type UiLang = PromptLanguage;
+
+export const GUIDES_FILTER = "guides";
+
+export const TRIGGER_ORDER: readonly string[] = [
+  "on-kickoff",
+  "on-design-fork",
+  "on-implement",
+  "on-ui-build",
+  "on-large-diff",
+  "on-bug-caught",
+  "on-slow-app",
+  "on-media-craft",
+  "on-new-resource",
+  "on-periodic-audit",
+];
+
+const TRIGGER_LABELS_ZH: Readonly<Record<string, string>> = {
+  "on-kickoff": "立项起手",
+  "on-design-fork": "方案分叉",
+  "on-implement": "编码实现",
+  "on-ui-build": "UI 质感",
+  "on-large-diff": "代码审查",
+  "on-bug-caught": "抓错左移",
+  "on-slow-app": "性能优化",
+  "on-media-craft": "视频与 3D",
+  "on-new-resource": "新资料吸收",
+  "on-periodic-audit": "定期体检",
+  [GUIDES_FILTER]: "参考指南",
+};
+
+const TRIGGER_LABELS_EN: Readonly<Record<string, string>> = {
+  "on-kickoff": "Kickoff",
+  "on-design-fork": "Design Fork",
+  "on-implement": "Implement",
+  "on-ui-build": "UI Polish",
+  "on-large-diff": "Code Review",
+  "on-bug-caught": "Bug Caught",
+  "on-slow-app": "Performance",
+  "on-media-craft": "Media Craft",
+  "on-new-resource": "New Resource",
+  "on-periodic-audit": "Audit",
+  [GUIDES_FILTER]: "Guides",
+};
+
+const DOMAIN_LABELS_ZH: Readonly<Record<string, string>> = {
+  "agent-harness": "Agent 框架",
+  architecture: "架构设计",
+  coding: "编码实现",
+  performance: "性能优化",
+  product: "产品体验",
+  review: "代码审查",
+  security: "安全审计",
+  "testing-ci": "测试与 CI",
+  "ui-design": "UI 设计",
+  "video-3d": "视频与 3D",
+  workflow: "工作流",
+  "writing-learning": "写作与学习",
+};
+
+const DOMAIN_LABELS_EN: Readonly<Record<string, string>> = {
+  "agent-harness": "Agent Harness",
+  architecture: "Architecture",
+  coding: "Coding",
+  performance: "Performance",
+  product: "Product",
+  review: "Code Review",
+  security: "Security",
+  "testing-ci": "Testing & CI",
+  "ui-design": "UI Design",
+  "video-3d": "Video & 3D",
+  workflow: "Workflow",
+  "writing-learning": "Writing & Learning",
+};
+
+const SECTION_LABELS_ZH: Readonly<Record<string, string>> = {
+  patterns: "提示词",
+  concepts: "专业词典",
+  synthesis: "实战手册",
+  entities: "作者主页",
+};
+
+const SECTION_LABELS_EN: Readonly<Record<string, string>> = {
+  patterns: "Prompt",
+  concepts: "Lexicon",
+  synthesis: "Playbook",
+  entities: "Author",
+};
+
+const KIND_LABELS_ZH: Readonly<Record<string, string>> = {
+  prompt: "提示词模板",
+  lexicon: "专业词典",
+  "skill-candidate": "待转 Skill",
+  "rule-candidate": "待编入 CI",
+};
+
+const KIND_LABELS_EN: Readonly<Record<string, string>> = {
+  prompt: "Prompt Template",
+  lexicon: "Lexicon",
+  "skill-candidate": "Skill Candidate",
+  "rule-candidate": "CI Guardrail",
+};
+
+const VARIABLE_LABELS_ZH: Readonly<Record<string, string>> = {
+  article_url_or_text: "文章链接或正文",
+  field: "目标领域",
+  app_or_module: "应用或模块",
+  target_module_or_app: "目标模块或应用",
+  product_name: "产品名称",
+  reference_frame: "参考帧画面",
+  ui_screenshot: "产品界面截图",
+  story_one_liner: "12 秒界面故事",
+  project_name: "项目名称",
+  screen_or_component: "页面或组件",
+  guide_url: "资料或发布说明链接",
+  tool_or_rex: "工具名称",
+};
+
+const UPPERCASE_TOKENS = new Set(["ui", "ux", "ci", "url", "api", "3d", "cli", "ide"]);
+
+function humanizeSlug(slug: string): string {
+  return slug
+    .split("-")
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+export function formatTriggerLabel(trigger: string, lang: UiLang = "zh"): string {
+  const table = lang === "en" ? TRIGGER_LABELS_EN : TRIGGER_LABELS_ZH;
+  return table[trigger] ?? humanizeSlug(trigger.replace(/^on-/, ""));
+}
+
+export function formatDomainLabel(domain: string, lang: UiLang = "zh"): string {
+  const table = lang === "en" ? DOMAIN_LABELS_EN : DOMAIN_LABELS_ZH;
+  return table[domain] ?? humanizeSlug(domain);
+}
+
+export function formatSectionLabel(section: string, lang: UiLang = "zh"): string {
+  const table = lang === "en" ? SECTION_LABELS_EN : SECTION_LABELS_ZH;
+  return table[section] ?? humanizeSlug(section);
+}
+
+export function formatKindLabel(kind: string, lang: UiLang = "zh"): string {
+  const table = lang === "en" ? KIND_LABELS_EN : KIND_LABELS_ZH;
+  return table[kind] ?? humanizeSlug(kind);
+}
+
+export function formatVariableLabel(name: string, lang: UiLang = "zh"): string {
+  if (lang === "zh") {
+    const mapped = VARIABLE_LABELS_ZH[name];
+    if (mapped) return mapped;
+  }
+  const words = name
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+  if (words.length === 0) return name;
+  return words
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (UPPERCASE_TOKENS.has(lower)) return lower.toUpperCase();
+      if (index === 0) return lower.charAt(0).toUpperCase() + lower.slice(1);
+      return lower;
+    })
+    .join(" ");
+}
+
+export function getOriginLanguage(item: PromptItem): PromptLanguage {
+  const first = item.promptBlocks[0];
+  if (first) return first.language;
+  return "en";
+}
+
+export function getItemTitle(item: PromptItem, lang: PromptLanguage): string {
+  return lang === "en" && item.titleEn.length > 0 ? item.titleEn : item.title;
+}
+
+export function getItemDescription(item: PromptItem, lang: PromptLanguage): string {
+  return lang === "en" && item.descriptionEn.length > 0
+    ? item.descriptionEn
+    : item.description;
+}
+
+export function hasBilingualBlocks(blocks: readonly PromptBlock[]): boolean {
+  const hasEn = blocks.some((block) => block.language === "en");
+  const hasZh = blocks.some((block) => block.language === "zh");
+  return hasEn && hasZh;
+}
+
+export interface PromptPair {
+  id: string;
+  title: string | null;
+  originalLanguage: PromptLanguage;
+  en: PromptBlock | null;
+  zh: PromptBlock | null;
+}
+
+const DEFAULT_PAIR_LABELS = new Set([
+  "english 原文",
+  "english 对照",
+  "english",
+  "中文原文",
+  "中文对照",
+  "中文",
+]);
+
+function normalizePairKey(label: string): string {
+  const trimmed = label.trim();
+  if (DEFAULT_PAIR_LABELS.has(trimmed.toLowerCase())) {
+    return "__default__";
+  }
+  const stripped = trimmed.replace(/\s*\((EN|ZH)\)$/i, "").trim();
+  return stripped.length > 0 ? stripped : trimmed;
+}
+
+export function buildBilingualPairs(blocks: readonly PromptBlock[]): PromptPair[] {
+  const orderedKeys: string[] = [];
+  const pairMap = new Map<string, PromptPair>();
+
+  blocks.forEach((block) => {
+    const key = normalizePairKey(block.label);
+    const existing = pairMap.get(key);
+    if (!existing) {
+      orderedKeys.push(key);
+      pairMap.set(key, {
+        id: block.id,
+        title: key === "__default__" ? null : key,
+        originalLanguage: block.language,
+        en: block.language === "en" ? block : null,
+        zh: block.language === "zh" ? block : null,
+      });
+      return;
+    }
+    if (block.language === "en" && !existing.en) {
+      existing.en = block;
+    } else if (block.language === "zh" && !existing.zh) {
+      existing.zh = block;
+    } else {
+      const uniqueKey = `${key}::${block.id}`;
+      orderedKeys.push(uniqueKey);
+      pairMap.set(uniqueKey, {
+        id: block.id,
+        title: block.label,
+        originalLanguage: block.language,
+        en: block.language === "en" ? block : null,
+        zh: block.language === "zh" ? block : null,
+      });
+    }
+  });
+
+  return orderedKeys
+    .map((key) => pairMap.get(key))
+    .filter((pair): pair is PromptPair => pair !== undefined);
+}
+
+export function getProseExcerpt(markdown: string): string {
+  const lines = markdown.split("\n");
+  const collected: string[] = [];
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith("## ")) {
+      if (collected.length > 0) break;
+      continue;
+    }
+    if (!trimmed) {
+      if (collected.length > 0) break;
+      continue;
+    }
+    if (trimmed.startsWith("|") || trimmed.startsWith("```")) {
+      if (collected.length > 0) break;
+      continue;
+    }
+    collected.push(trimmed);
+  }
+  return collected
+    .join(" ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1");
+}
+
+export interface TemplateSegment {
+  kind: "text" | "variable";
+  value: string;
+  variableName?: string;
+  filled?: boolean;
+}
+
+const VARIABLE_PATTERN = /\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g;
+
+export function splitTemplateSegments(
+  template: string,
+  values: Readonly<Record<string, string>>,
+): TemplateSegment[] {
+  const segments: TemplateSegment[] = [];
+  let lastIndex = 0;
+  for (const match of template.matchAll(VARIABLE_PATTERN)) {
+    const index = match.index ?? 0;
+    const rawToken = match[0];
+    const variableName = match[1];
+    if (index > lastIndex) {
+      segments.push({ kind: "text", value: template.slice(lastIndex, index) });
+    }
+    if (variableName) {
+      const entered = (values[variableName] ?? "").trim();
+      segments.push({
+        kind: "variable",
+        variableName,
+        value: entered.length > 0 ? entered : rawToken,
+        filled: entered.length > 0,
+      });
+    } else {
+      segments.push({ kind: "text", value: rawToken });
+    }
+    lastIndex = index + rawToken.length;
+  }
+  if (lastIndex < template.length) {
+    segments.push({ kind: "text", value: template.slice(lastIndex) });
+  }
+  return segments;
+}
+
+export function substituteTemplate(
+  template: string,
+  values: Readonly<Record<string, string>>,
+): string {
+  return splitTemplateSegments(template, values)
+    .map((segment) => segment.value)
+    .join("");
+}
+
+const SKIPPED_PATTERN_HEADINGS = new Set([
+  "trigger scene",
+  "触发场景",
+  "variables",
+  "变量",
+  "变量说明",
+  "变量填参",
+  "prompt template",
+  "prompt templates",
+  "提示词模板",
+  "提示词",
+  "related notes",
+  "相关笔记",
+  "相关推荐",
+  "延伸阅读",
+  "sources",
+  "source",
+  "来源",
+  "原始出处",
+]);
+
+export function extractExtraPatternMarkdown(markdown: string): string {
+  const lines = markdown.split("\n");
+  const sections: { heading: string; lines: string[] }[] = [];
+  let current: { heading: string; lines: string[] } | null = null;
+  let inFence = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("```")) {
+      inFence = !inFence;
+      if (current) current.lines.push(line);
+      continue;
+    }
+    if (!inFence && line.startsWith("## ")) {
+      const heading = line.slice(3).trim();
+      current = { heading, lines: [line] };
+      sections.push(current);
+      continue;
+    }
+    if (current) {
+      current.lines.push(line);
+    }
+  }
+
+  return sections
+    .filter((section) => !SKIPPED_PATTERN_HEADINGS.has(section.heading.toLowerCase()))
+    .map((section) => section.lines.join("\n").trim())
+    .filter((text) => text.length > 0)
+    .join("\n\n");
+}
+
+export function getPrimaryItemMeta(item: PromptItem, lang: UiLang = "zh"): string {
+  const firstTrigger = item.triggers[0];
+  if (firstTrigger) return formatTriggerLabel(firstTrigger, lang);
+  return formatSectionLabel(item.section, lang);
+}

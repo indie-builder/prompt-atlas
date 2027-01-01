@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FDFDFC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      name="description"
+      content="面向软件开发的精选双语提示词图谱。按研发场景浏览中英双语提示词，在线填写变量，一键复制并分享直达链接。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="提示词图谱 (Prompt Atlas)" />
+    <meta
+      property="og:description"
+      content="面向软件开发的精选双语提示词图谱。Curated bilingual software engineering prompts with inline variables and direct share links."
+    />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="提示词图谱 (Prompt Atlas)" />
+    <meta
+      name="twitter:description"
+      content="Curated bilingual prompts for building better software. Browse by moment, fill variables inline, and copy in one click."
+    />
+    <title>提示词图谱</title>
+    <script>
+      (function () {
+        var storedTheme = null;
+        var storedLang = null;
+        try {
+          storedTheme = window.localStorage.getItem('prompt-atlas-theme');
+          storedLang = window.localStorage.getItem('prompt-atlas-lang');
+        } catch (e) {
+          storedTheme = null;
+          storedLang = null;
+        }
+        var dark =
+          storedTheme === 'dark' ||
+          (storedTheme !== 'light' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var theme = dark ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        var color = dark ? '#111110' : '#FDFDFC';
+        var metas = document.querySelectorAll('meta[name="theme-color"]');
+        for (var i = 0; i < metas.length; i += 1) {
+          metas[i].setAttribute('content', color);
+        }
+        var lang = storedLang === 'en' ? 'en' : 'zh';
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        document.title = lang === 'en' ? 'Prompt Atlas' : '提示词图谱';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

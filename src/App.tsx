@@ -1,0 +1,609 @@
+import { ChevronDown, Moon, Search, Sun } from "lucide-react";
+import { MotionConfig, motion } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Toaster } from "sonner";
+import { CommandPalette } from "./components/CommandPalette";
+import { PromptCard } from "./components/PromptCard";
+import { PromptReader } from "./components/PromptReader";
+import {
+  dataset,
+  filterPrompts,
+  getOrderedDomains,
+  orderedDomains,
+  orderedTriggers,
+  promptBySlug,
+} from "./lib/dataset";
+import {
+  formatDomainLabel,
+  formatTriggerLabel,
+  GUIDES_FILTER,
+  type UiLang,
+} from "./lib/labels";
+
+type ThemeMode = "light" | "dark";
+
+interface UrlState {
+  trigger: string;
+  domain: string;
+  slug: string | null;
+}
+
+const ALL_TRIGGER_OPTIONS: readonly string[] = [
+  "all",
+  ...orderedTriggers,
+  GUIDES_FILTER,
+];
+
+function isValidTrigger(value: string | null): value is string {
+  return value !== null && ALL_TRIGGER_OPTIONS.includes(value);
+}
+
+function isValidDomain(value: string | null): value is string {
+  return value !== null && (value === "all" || orderedDomains.includes(value));
+}
+
+function readUrlState(): UrlState {
+  if (typeof window === "undefined") {
+    return { trigger: "all", domain: "all", slug: null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawTrigger = params.get("trigger");
+  const rawDomain = params.get("domain");
+  const queryPrompt = params.get("prompt");
+  const hashPrompt = window.location.hash.startsWith("#prompt=")
+    ? decodeURIComponent(window.location.hash.slice("#prompt=".length))
+    : null;
+  const candidateSlug = queryPrompt ?? hashPrompt;
+
+  return {
+    trigger: isValidTrigger(rawTrigger) ? rawTrigger : "all",
+    domain: isValidDomain(rawDomain) ? rawDomain : "all",
+    slug: candidateSlug && promptBySlug.has(candidateSlug) ? candidateSlug : null,
+  };
+}
+
+function buildUrl(state: UrlState): string {
+  const params = new URLSearchParams();
+  if (state.trigger !== "all") params.set("trigger", state.trigger);
+  if (state.domain !== "all") params.set("domain", state.domain);
+  if (state.slug) params.set("prompt", state.slug);
+  const query = params.toString();
+  return query ? `${window.location.pathname}?${query}` : window.location.pathname;
+}
+
+function readInitialTheme(): ThemeMode {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function readInitialLang(): UiLang {
+  if (typeof document === "undefined") return "zh";
+  return document.documentElement.dataset.lang === "en" ? "en" : "zh";
+}
+
+function applyThemeToDocument(theme: ThemeMode): void {
+  document.documentElement.dataset.theme = theme;
+  const color = theme === "dark" ? "#111110" : "#FDFDFC";
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  metas.forEach((meta) => {
+    meta.setAttribute("content", color);
+  });
+}
+
+function applyLangToDocument(lang: UiLang): void {
+  document.documentElement.dataset.lang = lang;
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  document.title = lang === "en" ? "Prompt Atlas" : "提示词图谱";
+}
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
+export function App() {
+  const initialUrl = useMemo(() => readUrlState(), []);
+  const [activeTrigger, setActiveTrigger] = useState<string>(initialUrl.trigger);
+  const [activeDomain, setActiveDomain] = useState<string>(initialUrl.domain);
+  const [activeSlug, setActiveSlug] = useState<string | null>(initialUrl.slug);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
+  const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
+  const [animateInitialCards, setAnimateInitialCards] = useState(true);
+
+  const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const readerReturnFocusRef = useRef<HTMLElement | null>(null);
+  const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setAnimateInitialCards(false);
+    }, 460);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    function handlePopState() {
+      const next = readUrlState();
+      setActiveTrigger(next.trigger);
+      setActiveDomain(next.domain);
+      setActiveSlug(next.slug);
+      setAnimateInitialCards(false);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const openPalette = useCallback((returnFocusEl: HTMLElement | null) => {
+    paletteReturnFocusRef.current = returnFocusEl;
+    setPaletteOpen(true);
+  }, []);
+
+  const closePalette = useCallback(() => {
+    setPaletteOpen(false);
+    const target = paletteReturnFocusRef.current;
+    paletteReturnFocusRef.current = null;
+    if (target && target.isConnected) {
+      window.requestAnimationFrame(() => target.focus());
+    }
+  }, []);
+
+  useEffect(() => {
+    function handleGlobalKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (paletteOpen) {
+          closePalette();
+        } else {
+          const active =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
+          openPalette(active);
+        }
+        return;
+      }
+      if (
+        event.key === "/" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !paletteOpen &&
+        !isEditableElement(event.target)
+      ) {
+        event.preventDefault();
+        const active =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        openPalette(active);
+      }
+    }
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [paletteOpen, openPalette, closePalette]);
+
+  function updateFilters(nextTrigger: string, nextDomain: string) {
+    setAnimateInitialCards(false);
+    setActiveTrigger(nextTrigger);
+    setActiveDomain(nextDomain);
+    window.history.replaceState(
+      null,
+      "",
+      buildUrl({ trigger: nextTrigger, domain: nextDomain, slug: activeSlug }),
+    );
+  }
+
+  function handleResetFilters() {
+    updateFilters("all", "all");
+  }
+
+  function handleOpenPrompt(slug: string, triggerEl: HTMLElement | null) {
+    if (!promptBySlug.has(slug)) return;
+    if (triggerEl) {
+      readerReturnFocusRef.current = triggerEl;
+    }
+    setActiveSlug(slug);
+    window.history.pushState(
+      null,
+      "",
+      buildUrl({ trigger: activeTrigger, domain: activeDomain, slug }),
+    );
+  }
+
+  const handleCloseReader = useCallback(() => {
+    setActiveSlug(null);
+    window.history.pushState(
+      null,
+      "",
+      buildUrl({ trigger: activeTrigger, domain: activeDomain, slug: null }),
+    );
+    const target = readerReturnFocusRef.current;
+    readerReturnFocusRef.current = null;
+    if (target && target.isConnected) {
+      window.requestAnimationFrame(() => target.focus());
+    }
+  }, [activeTrigger, activeDomain]);
+
+  const handleSelectFromReader = useCallback(
+    (slug: string) => {
+      if (!promptBySlug.has(slug)) return;
+      setActiveSlug(slug);
+      window.history.pushState(
+        null,
+        "",
+        buildUrl({ trigger: activeTrigger, domain: activeDomain, slug }),
+      );
+    },
+    [activeTrigger, activeDomain],
+  );
+
+  const handleSelectFromPalette = useCallback(
+    (slug: string) => {
+      setPaletteOpen(false);
+      if (!promptBySlug.has(slug)) return;
+      readerReturnFocusRef.current = paletteReturnFocusRef.current;
+      paletteReturnFocusRef.current = null;
+      setActiveSlug(slug);
+      window.history.pushState(
+        null,
+        "",
+        buildUrl({ trigger: activeTrigger, domain: activeDomain, slug }),
+      );
+    },
+    [activeTrigger, activeDomain],
+  );
+
+  function handleToggleTheme() {
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    applyThemeToDocument(next);
+    try {
+      window.localStorage.setItem("prompt-atlas-theme", next);
+    } catch {
+      return;
+    }
+  }
+
+  function handleToggleLang() {
+    const next: UiLang = uiLang === "zh" ? "en" : "zh";
+    setUiLang(next);
+    applyLangToDocument(next);
+    try {
+      window.localStorage.setItem("prompt-atlas-lang", next);
+    } catch {
+      return;
+    }
+  }
+
+  function handleTriggerTabKeyDown(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) {
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % ALL_TRIGGER_OPTIONS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (currentIndex - 1 + ALL_TRIGGER_OPTIONS.length) % ALL_TRIGGER_OPTIONS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = ALL_TRIGGER_OPTIONS.length - 1;
+    }
+    if (nextIndex < 0) return;
+    const nextTrigger = ALL_TRIGGER_OPTIONS[nextIndex];
+    if (!nextTrigger) return;
+    event.preventDefault();
+    updateFilters(nextTrigger, activeDomain);
+    tabButtonRefs.current.get(nextTrigger)?.focus();
+  }
+
+  const filteredItems = useMemo(
+    () => filterPrompts(dataset.items, activeTrigger, activeDomain),
+    [activeTrigger, activeDomain],
+  );
+
+  const sortedDomains = useMemo(() => getOrderedDomains(uiLang), [uiLang]);
+
+  const activeItem = activeSlug ? (promptBySlug.get(activeSlug) ?? null) : null;
+  const hasActiveFilters = activeTrigger !== "all" || activeDomain !== "all";
+
+  const activeFilterSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (activeTrigger !== "all") {
+      parts.push(formatTriggerLabel(activeTrigger, uiLang));
+    }
+    if (activeDomain !== "all") {
+      parts.push(formatDomainLabel(activeDomain, uiLang));
+    }
+    return parts.join(" / ");
+  }, [activeTrigger, activeDomain, uiLang]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="page-shell">
+        <header className="masthead">
+          <div className="container masthead-inner">
+            <button
+              type="button"
+              className="brand-button"
+              onClick={handleResetFilters}
+            >
+              {uiLang === "en" ? "Prompt Atlas" : "提示词图谱"}
+            </button>
+
+            <div className="masthead-actions">
+              <button
+                type="button"
+                className="search-trigger"
+                aria-label={uiLang === "en" ? "Search prompts" : "搜索提示词"}
+                onClick={(event) => openPalette(event.currentTarget)}
+              >
+                <span className="search-trigger-left">
+                  <Search size={15} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{uiLang === "en" ? "Search" : "搜索"}</span>
+                </span>
+                <kbd className="search-kbd">⌘K</kbd>
+              </button>
+
+              <button
+                type="button"
+                className="lang-toggle"
+                aria-label={
+                  uiLang === "zh" ? "Switch interface to English" : "切换界面为中文"
+                }
+                aria-pressed={uiLang === "en"}
+                onClick={handleToggleLang}
+              >
+                <span className={uiLang === "zh" ? "lang-opt lang-opt-active" : "lang-opt"}>
+                  中
+                </span>
+                <span className="lang-sep" aria-hidden="true">
+                  /
+                </span>
+                <span className={uiLang === "en" ? "lang-opt lang-opt-active" : "lang-opt"}>
+                  EN
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={
+                  uiLang === "en"
+                    ? theme === "dark"
+                      ? "Switch to light theme"
+                      : "Switch to dark theme"
+                    : theme === "dark"
+                      ? "切换到浅色模式"
+                      : "切换到深色模式"
+                }
+                onClick={handleToggleTheme}
+              >
+                {theme === "dark" ? (
+                  <Sun size={16} strokeWidth={1.9} aria-hidden="true" />
+                ) : (
+                  <Moon size={16} strokeWidth={1.9} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="main-content">
+          <div className="container">
+            <section className="editorial-header">
+              <h1 className="editorial-title">
+                {uiLang === "en"
+                  ? "Prompts for Building Better Software"
+                  : "面向软件开发的精选提示词"}
+              </h1>
+              <p className="editorial-subtitle">
+                {uiLang === "en"
+                  ? "Browse curated bilingual prompts by engineering moment, fill variables inline, copy in one click, and share direct links."
+                  : "按研发场景浏览中英双语提示词，在线填写变量，一键复制并分享直达链接。"}
+              </p>
+            </section>
+
+            <section
+              className="filter-bar"
+              aria-label={uiLang === "en" ? "Filter prompts" : "筛选提示词"}
+            >
+              <div className="trigger-strip-wrap">
+                <div
+                  className="trigger-strip"
+                  role="tablist"
+                  aria-label={uiLang === "en" ? "Engineering moment" : "研发场景"}
+                >
+                  {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
+                    const selected = trigger === activeTrigger;
+                    const label =
+                      trigger === "all"
+                        ? uiLang === "en"
+                          ? "All"
+                          : "全部"
+                        : formatTriggerLabel(trigger, uiLang);
+                    return (
+                      <button
+                        key={trigger}
+                        ref={(node) => {
+                          if (node) {
+                            tabButtonRefs.current.set(trigger, node);
+                          } else {
+                            tabButtonRefs.current.delete(trigger);
+                          }
+                        }}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        tabIndex={selected ? 0 : -1}
+                        className="trigger-pill"
+                        onClick={() => updateFilters(trigger, activeDomain)}
+                        onKeyDown={(event) => handleTriggerTabKeyDown(event, index)}
+                      >
+                        {selected && (
+                          <motion.span
+                            layoutId="active-trigger"
+                            className="trigger-pill-bg"
+                            transition={{ type: "spring", duration: 0.26, bounce: 0 }}
+                          />
+                        )}
+                        <span className="trigger-pill-label">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="filter-controls">
+                <div className="domain-select-wrap">
+                  <label htmlFor="domain-filter" className="sr-only">
+                    {uiLang === "en" ? "Filter by domain" : "按领域筛选"}
+                  </label>
+                  <select
+                    id="domain-filter"
+                    className="domain-select"
+                    value={activeDomain}
+                    onChange={(event) =>
+                      updateFilters(activeTrigger, event.target.value)
+                    }
+                  >
+                    <option value="all">
+                      {uiLang === "en" ? "All domains" : "全部领域"}
+                    </option>
+                    {sortedDomains.map((domain) => (
+                      <option key={domain} value={domain}>
+                        {formatDomainLabel(domain, uiLang)}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={14}
+                    strokeWidth={2}
+                    className="domain-select-chevron"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  className={
+                    hasActiveFilters
+                      ? "reset-filter-btn"
+                      : "reset-filter-btn reset-filter-btn-hidden"
+                  }
+                  disabled={!hasActiveFilters}
+                  aria-hidden={!hasActiveFilters}
+                  tabIndex={hasActiveFilters ? 0 : -1}
+                  onClick={handleResetFilters}
+                >
+                  {uiLang === "en" ? "Reset" : "重置"}
+                </button>
+              </div>
+            </section>
+
+            <section
+              className="prompt-grid"
+              aria-label={uiLang === "en" ? "Prompt library" : "提示词列表"}
+            >
+              {filteredItems.length > 0 ? (
+                filteredItems.map((item, index) => (
+                  <PromptCard
+                    key={item.slug}
+                    item={item}
+                    index={index}
+                    animateInitial={animateInitialCards}
+                    uiLang={uiLang}
+                    onOpen={handleOpenPrompt}
+                  />
+                ))
+              ) : (
+                <div className="empty-state">
+                  <p className="empty-state-title">
+                    {uiLang === "en"
+                      ? `No prompts match "${activeFilterSummary}"`
+                      : `未找到匹配「${activeFilterSummary}」的提示词`}
+                  </p>
+                  <p className="empty-state-copy">
+                    {uiLang === "en"
+                      ? "Try a broader moment or domain, or clear the active filters."
+                      : "可尝试放宽场景或领域条件，或清空当前筛选。"}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={handleResetFilters}
+                  >
+                    {uiLang === "en" ? "Clear filters" : "清空筛选"}
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
+        </main>
+
+        <footer className="site-footer">
+          <div className="container site-footer-inner">
+            <span className="tabular-nums">
+              {uiLang === "en"
+                ? `${dataset.counts.total} curated prompts and guides`
+                : `共 ${dataset.counts.total} 篇精选提示词与指南`}
+            </span>
+            <span className="footer-hint-desktop">
+              {uiLang === "en"
+                ? "Press ⌘K to search in English or 中文"
+                : "按 ⌘K 搜索中英文提示词"}
+            </span>
+            <span className="footer-hint-touch">
+              {uiLang === "en"
+                ? "Search in English or 中文"
+                : "支持中英文关键词搜索"}
+            </span>
+          </div>
+        </footer>
+      </div>
+
+      <PromptReader
+        item={activeItem}
+        uiLang={uiLang}
+        escapeDisabled={paletteOpen}
+        onClose={handleCloseReader}
+        onSelectSlug={handleSelectFromReader}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        items={dataset.items}
+        uiLang={uiLang}
+        onClose={closePalette}
+        onSelect={handleSelectFromPalette}
+      />
+
+      <Toaster
+        theme={theme}
+        position="bottom-right"
+        visibleToasts={2}
+        style={{ zIndex: 70 }}
+        mobileOffset={{
+          bottom: "calc(16px + env(safe-area-inset-bottom))",
+          left: "16px",
+          right: "16px",
+        }}
+        toastOptions={{
+          duration: 2000,
+          style: {
+            fontFamily: "var(--font-sans)",
+            borderRadius: "10px",
+          },
+        }}
+      />
+    </MotionConfig>
+  );
+}
