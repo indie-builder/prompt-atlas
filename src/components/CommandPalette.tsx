@@ -15,6 +15,7 @@ import {
 } from "../lib/labels";
 import type { PromptItem } from "../types/prompt";
 import { AuthorAvatar } from "./AuthorAvatar";
+import { PixelWalkerSprite } from "./PixelWalkerSprite";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -400,6 +401,7 @@ export function CommandPalette({
               </>
             ) : (
               <div className="palette-empty">
+                <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
                 <p className="palette-empty-title">
                   {uiLang === "en" ? "No matching prompts" : "未找到匹配提示词"}
                 </p>

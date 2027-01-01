@@ -13,7 +13,7 @@ A clean editorial bilingual prompt platform for AI software engineering. Styled 
   - **Prompt Reader**: 3-mode viewer (`English 原文` / `中文对照` / `双语对照`), hover counterpart header & variable glosses, side-by-side desktop modal + 1:1 Vaul mobile bottom drawer.
 - **Creators Directory & Author Spotlight**: Browse all 33 curated X creators with real avatars, curated counts, and aggregated X likes/bookmarks; click any card or reader author chip to filter via `?author=<handle>`.
 - **Real X Popularity Metrics & Dedicated Sorts**: Surface real X likes & bookmarks on every card, reader header, source link, and command palette entry; sort by `最新优先` / `最早优先` / `收藏最多` / `点赞最多` / `综合热度`.
-- **Desktop Pixel Climber Rope Scrollbar**: Wide desktop viewports (`>= 1240px`) hide the native document scrollbar in favor of a braided right-gutter rope with a minimalist monochrome pixel climber synced to scroll progress (0% idle CPU, pointer drag scrubbing, click-to-jump, click-to-top).
+- **Hidden Pixel Walker Easter Egg**: Zero landing-page clutter — a minimalist monochrome 4px-grid pixel walker surprises you at the bottom of the page (click to return to top), peeks curiously in empty search/filter states, and patrols along the bottom edge via `/walker` or `/matrix` in `⌘K`.
 - **Power-User Workflow**: Instant `⌘K` / `/` bilingual search & slash commands (`/lucky`, `/matrix`, `/poteto`, `/theme`, `/lang`, `/shortcuts`), geek keyboard navigation (`J`/`K`/`Enter`/`C`/`?` with WCAG 2.1.4 single-key toggle), zero-login local bookmarks, session variable memory, parameterized share links (`?prompt=&variant=&v.<name>=`), and lazy-loaded 2x Retina PNG specimen export.
 
 ## Quick Start

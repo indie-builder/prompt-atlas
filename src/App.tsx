@@ -4,8 +4,9 @@ import { Toaster, toast } from "sonner";
 import { AsciiAtmosphere } from "./components/AsciiAtmosphere";
 import { AuthorAvatar } from "./components/AuthorAvatar";
 import { AuthorDirectory, AuthorSpotlight } from "./components/AuthorDirectory";
+import { PixelWalkerSprite } from "./components/PixelWalkerSprite";
+import { PixelWalkerStage } from "./components/PixelWalkerStage";
 import { PromptCard } from "./components/PromptCard";
-import { RopeWalkerTrack } from "./components/RopeWalkerTrack";
 import { SlidingPillIndicator } from "./components/SlidingPillIndicator";
 import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
@@ -243,6 +244,7 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => readInitialTheme());
   const [uiLang, setUiLang] = useState<UiLang>(() => readInitialLang());
   const [overdrive, setOverdrive] = useState(false);
+  const [walkerPatrol, setWalkerPatrol] = useState(false);
   const [animateInitialCards, setAnimateInitialCards] = useState(true);
   const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
 
@@ -899,6 +901,21 @@ export function App() {
         setOverdriveWithToast(!overdrive);
         return;
       }
+      if (commandId === "walker") {
+        const next = !walkerPatrol;
+        setWalkerPatrol(next);
+        toast(
+          next
+            ? uiLang === "en"
+              ? "Pixel walker is out for a stroll"
+              : "方块小人已上线巡逻"
+            : uiLang === "en"
+              ? "Pixel walker went back backstage"
+              : "方块小人已躲回幕后",
+          { id: "easter-walker" },
+        );
+        return;
+      }
       if (commandId === "poteto") {
         const targetSlug = "high-conviction-decision-audit";
         if (promptBySlug.has(targetSlug)) {
@@ -948,6 +965,7 @@ export function App() {
       activeAuthor,
       uiLang,
       overdrive,
+      walkerPatrol,
       setOverdriveWithToast,
       handleToggleTheme,
       handleToggleLang,
@@ -1386,6 +1404,7 @@ export function App() {
                   ))
                 ) : (
                   <div className="empty-state">
+                    <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
                     <p className="empty-state-title">
                       {uiLang === "en"
                         ? `No prompts match "${activeFilterSummary}"`
@@ -1405,7 +1424,11 @@ export function App() {
             </div>
           </main>
 
-          <RopeWalkerTrack uiLang={uiLang} />
+          <PixelWalkerStage
+            uiLang={uiLang}
+            patrolActive={walkerPatrol || overdrive}
+            paused={isModalOpen}
+          />
         </div>
       </div>
 
