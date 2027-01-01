@@ -13,6 +13,7 @@ import {
   formatPopularityTitle,
   formatPublishDate,
   formatPublishDateTitle,
+  formatVariantTitle,
   getHeatTier,
   getItemTitle,
   getOriginLanguage,
@@ -303,7 +304,7 @@ function PromptReaderSession({
         block: primaryCopyBlock,
         variableValues,
         uiLang,
-        activePairTitle: activePair?.title ?? null,
+        activePairTitle: activePair?.title ? formatVariantTitle(activePair.title, uiLang) : null,
       });
       if (!ok) {
         throw new Error("PNG export failed");

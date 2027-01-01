@@ -157,13 +157,20 @@ export const PromptCompactRow = memo(function PromptCompactRow({
             <span className="compact-badge">{uiLang === "en" ? "Guide" : "参考指南"}</span>
           )}
           {variantPairCount > 1 && (
-            <span className="compact-badge tabular-nums">
-              {uiLang === "en" ? `${variantPairCount}v` : `${variantPairCount}组`}
+            <span
+              className="compact-badge tabular-nums"
+              title={
+                uiLang === "en" ? `${variantPairCount} variants` : `${variantPairCount} 组模板`
+              }
+            >
+              {uiLang === "en" ? `${variantPairCount}×` : `${variantPairCount}组`}
             </span>
           )}
           {variableCount > 0 && (
             <span className="compact-badge tabular-nums">
-              {uiLang === "en" ? `${variableCount} var` : `${variableCount}参`}
+              {uiLang === "en"
+                ? `${variableCount} ${variableCount === 1 ? "var" : "vars"}`
+                : `${variableCount}参`}
             </span>
           )}
         </div>

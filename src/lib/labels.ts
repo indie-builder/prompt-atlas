@@ -293,6 +293,84 @@ export function getItemDescription(item: PromptIndexItem, lang: PromptLanguage):
   return lang === "en" && item.descriptionEn.length > 0 ? item.descriptionEn : item.description;
 }
 
+const GUIDE_PREVIEW_EN: Readonly<Record<string, string>> = {
+  "lauren-tan-poteto":
+    "Curates 8 high-leverage engineering prompts & pstack commands (slop, ketchup, hillclimb, arena, interrogate, blast-radius) focused on empirical proof, shift-left CI checks, and no-prose rules.",
+  "ai-coding-prompt-playbook":
+    "Maps 28 curated templates and lexicons by trigger moment — from goal restatement and contrarian prototyping to layered review, 8-point perf audits, and blind rule ablation.",
+  "multi-agent-orchestration-patterns":
+    "Reusable swarm primitives for autonomous coding and E2E verification: dogfooding loops, blind testers, twin agents, fault injection, counterexample hunting, and parallel bakeoffs.",
+};
+
+export function getGuidePreviewExcerpt(item: PromptIndexItem, lang: PromptLanguage): string {
+  if (lang === "zh") {
+    return item.guideExcerpt ?? item.description;
+  }
+  const curated = GUIDE_PREVIEW_EN[item.slug];
+  if (curated) return curated;
+  const sectionLabel = formatSectionLabel(item.section, "en");
+  const domainSummary = item.domains
+    .slice(0, 3)
+    .map((domain) => formatDomainLabel(domain, "en"))
+    .join(" · ");
+  const relatedPart =
+    item.relatedSlugs.length > 0
+      ? `Links ${item.relatedSlugs.length} related prompts`
+      : "Reference overview";
+  return domainSummary.length > 0
+    ? `${sectionLabel} — ${relatedPart} across ${domainSummary}.`
+    : `${sectionLabel} — ${relatedPart}.`;
+}
+
+const VARIANT_TITLE_EN: Readonly<Record<string, string>> = {
+  "Agent 配置体检": "Agent Setup Audit",
+  "package.json 清理与前后对比": "package.json Cleanup & Diff",
+  "TLA+ 形式化验证变体": "TLA+ Formal Variant",
+  "UX 极简化审查": "UX Simplicity Audit",
+  "ZPD 结构版": "ZPD Structured",
+  万维钢极简版: "Minimalist Edition",
+  交互式选单: "Interactive Menu",
+  先证理解版: "Prove Understanding First",
+  免打断自主推进: "Autonomous Uninterrupted",
+  全局依赖去重与合并: "Global Dependency Dedup",
+  "六大 UX 术语一句流": "6 UX Terms One-Liner",
+  删除优先精简: "Delete-First Pruning",
+  反共识原型: "Contrarian Prototypes",
+  反向拷问验证: "Adversarial Verification",
+  反谄媚专家变体: "Anti-Sycophancy Expert",
+  发掘周度筛查: "Weekly Discovery Triage",
+  夜间自主迁移: "Overnight Autonomous",
+  定向学习高手: "Learn from Top Builders",
+  实证直验: "Empirical Proof",
+  批量筛查: "Batch Triage",
+  挖掘工具功能: "Discover Tool Features",
+  新指南适配: "Adapt New Guides",
+  时间预算控深: "Time-Boxed Depth",
+  极简确认变体: "Minimalist Check",
+  极限野心变体: "10× Ambition Variant",
+  架构与交互: "Architecture & UX",
+  根因与复盘: "Root Cause & Postmortem",
+  深度排查: "Deep Investigation",
+  爬坡版: "Hillclimb Edition",
+  直接与传递依赖自研扫描: "Direct & Transitive Scan",
+  编码前六态状态清单: "Pre-Code 6-State Checklist",
+  自主工作流体检: "Workflow Self-Audit",
+  苹果级动效审查: "Apple-Grade Motion Audit",
+  "轻量 Token 预算分拣": "Lean Token Triage",
+  进展简报与自包含总结: "Self-Contained Summary",
+  验证版: "Verification Edition",
+};
+
+export function formatVariantTitle(title: string | null, lang: UiLang): string {
+  if (!title) {
+    return lang === "en" ? "Standard" : "标准版";
+  }
+  if (lang === "en") {
+    return VARIANT_TITLE_EN[title] ?? title;
+  }
+  return title;
+}
+
 export function hasBilingualBlocks(blocks: readonly PromptBlock[]): boolean {
   const hasEn = blocks.some((block) => block.language === "en");
   const hasZh = blocks.some((block) => block.language === "zh");
