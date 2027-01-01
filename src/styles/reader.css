@@ -94,6 +94,7 @@
   box-shadow: var(--shadow-modal);
   overflow: hidden;
   transform-origin: center;
+  transition: width 220ms var(--ease-out);
   animation: dialogSurfaceIn 220ms var(--ease-out) both;
 }
 
@@ -108,6 +109,10 @@
     animation-name: fadeOnly;
     animation-duration: 150ms;
     animation-timing-function: ease;
+  }
+
+  .dialog-surface {
+    transition: none;
   }
 
   .dialog-backdrop[data-state="closing"],
@@ -193,6 +198,16 @@
   color: var(--accent-blue-text);
   background-color: var(--accent-blue-soft);
   box-shadow: 0 0 0 1px var(--accent-blue-border);
+}
+
+.reader-bookmark-btn[data-saved="true"] svg {
+  animation: bookmarkPop 200ms var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-bookmark-btn[data-saved="true"] svg {
+    animation: none;
+  }
 }
 
 .reader-title {
@@ -651,6 +666,10 @@
   box-shadow:
     0 0 0 1px var(--accent-blue),
     0 0 0 3px var(--accent-blue-soft);
+}
+
+.reader-template-stage {
+  animation: fadeOnly 140ms var(--ease-out) both;
 }
 
 .prompt-canvas {

@@ -287,132 +287,134 @@ export function ReaderTemplate({
         </section>
       )}
 
-      {effectiveMode === "bilingual" && activePair.en && activePair.zh ? (
-        <div className="bilingual-grid" data-vaul-no-drag="">
-          <div className="bilingual-col">
-            <div className="bilingual-col-header">
-              <span className="bilingual-col-label">{enColLabel}</span>
-              <CopyMorphButton
-                key={`${activePair.en.id}-col-copy`}
-                variant="icon"
-                icon="copy"
-                idleLabel="Copy"
-                copiedLabel={primaryCopiedLabel}
-                ariaLabel={uiLang === "en" ? "Copy English" : "复制 English"}
-                onAction={() => {
-                  const block = activePair.en;
-                  return block ? onCopyBlock(block) : Promise.resolve(false);
-                }}
+      <div key={`${effectiveMode}-${activePair.id}`} className="reader-template-stage">
+        {effectiveMode === "bilingual" && activePair.en && activePair.zh ? (
+          <div className="bilingual-grid" data-vaul-no-drag="">
+            <div className="bilingual-col">
+              <div className="bilingual-col-header">
+                <span className="bilingual-col-label">{enColLabel}</span>
+                <CopyMorphButton
+                  key={`${activePair.en.id}-col-copy`}
+                  variant="icon"
+                  icon="copy"
+                  idleLabel="Copy"
+                  copiedLabel={primaryCopiedLabel}
+                  ariaLabel={uiLang === "en" ? "Copy English" : "复制 English"}
+                  onAction={() => {
+                    const block = activePair.en;
+                    return block ? onCopyBlock(block) : Promise.resolve(false);
+                  }}
+                />
+              </div>
+              <PromptCanvas
+                block={activePair.en}
+                variableValues={variableValues}
+                className="bilingual-canvas"
               />
             </div>
-            <PromptCanvas
-              block={activePair.en}
-              variableValues={variableValues}
-              className="bilingual-canvas"
-            />
-          </div>
 
-          <div className="bilingual-col">
-            <div className="bilingual-col-header">
-              <span className="bilingual-col-label">{zhColLabel}</span>
-              <CopyMorphButton
-                key={`${activePair.zh.id}-col-copy`}
-                variant="icon"
-                icon="copy"
-                idleLabel="复制"
-                copiedLabel={primaryCopiedLabel}
-                ariaLabel={uiLang === "en" ? "Copy Chinese" : "复制中文"}
-                onAction={() => {
-                  const block = activePair.zh;
-                  return block ? onCopyBlock(block) : Promise.resolve(false);
-                }}
+            <div className="bilingual-col">
+              <div className="bilingual-col-header">
+                <span className="bilingual-col-label">{zhColLabel}</span>
+                <CopyMorphButton
+                  key={`${activePair.zh.id}-col-copy`}
+                  variant="icon"
+                  icon="copy"
+                  idleLabel="复制"
+                  copiedLabel={primaryCopiedLabel}
+                  ariaLabel={uiLang === "en" ? "Copy Chinese" : "复制中文"}
+                  onAction={() => {
+                    const block = activePair.zh;
+                    return block ? onCopyBlock(block) : Promise.resolve(false);
+                  }}
+                />
+              </div>
+              <PromptCanvas
+                block={activePair.zh}
+                variableValues={variableValues}
+                className="bilingual-canvas"
               />
             </div>
-            <PromptCanvas
-              block={activePair.zh}
-              variableValues={variableValues}
-              className="bilingual-canvas"
-            />
           </div>
-        </div>
-      ) : activeSingleBlock ? (
-        <div className="prompt-block-card" data-vaul-no-drag="">
-          {counterpartSingleBlock && (
-            <div className="prompt-block-header">
-              <span className="prompt-block-lang">
-                {activeSingleBlock.language === "en" ? enColLabel : zhColLabel}
-              </span>
-              <button
-                type="button"
-                className="peek-trigger"
-                data-active={promptHoverPeek ? "true" : "false"}
-                aria-expanded={promptHoverPeek}
+        ) : activeSingleBlock ? (
+          <div className="prompt-block-card" data-vaul-no-drag="">
+            {counterpartSingleBlock && (
+              <div className="prompt-block-header">
+                <span className="prompt-block-lang">
+                  {activeSingleBlock.language === "en" ? enColLabel : zhColLabel}
+                </span>
+                <button
+                  type="button"
+                  className="peek-trigger"
+                  data-active={promptHoverPeek ? "true" : "false"}
+                  aria-expanded={promptHoverPeek}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") openPromptPeek();
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") closePromptPeekSoon();
+                  }}
+                  onClick={() => {
+                    setPromptHoverPeek(false);
+                    onViewModeChange("bilingual");
+                  }}
+                >
+                  {counterpartSingleBlock.language === "zh" ? "中文释义" : "English"}
+                </button>
+              </div>
+            )}
+
+            <PromptCanvas
+              block={activeSingleBlock}
+              variableValues={variableValues}
+              className={counterpartSingleBlock ? "bilingual-canvas" : undefined}
+            />
+
+            {promptHoverPeek && counterpartSingleBlock && (
+              <section
+                className="translation-popover"
+                aria-label={
+                  counterpartSingleBlock.language === "zh" ? "中文释义" : "English translation"
+                }
                 onPointerEnter={(event) => {
                   if (event.pointerType === "mouse") openPromptPeek();
                 }}
                 onPointerLeave={(event) => {
                   if (event.pointerType === "mouse") closePromptPeekSoon();
                 }}
-                onClick={() => {
-                  setPromptHoverPeek(false);
-                  onViewModeChange("bilingual");
-                }}
               >
-                {counterpartSingleBlock.language === "zh" ? "中文释义" : "English"}
-              </button>
-            </div>
-          )}
-
-          <PromptCanvas
-            block={activeSingleBlock}
-            variableValues={variableValues}
-            className={counterpartSingleBlock ? "bilingual-canvas" : undefined}
-          />
-
-          {promptHoverPeek && counterpartSingleBlock && (
-            <section
-              className="translation-popover"
-              aria-label={
-                counterpartSingleBlock.language === "zh" ? "中文释义" : "English translation"
-              }
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse") openPromptPeek();
-              }}
-              onPointerLeave={(event) => {
-                if (event.pointerType === "mouse") closePromptPeekSoon();
-              }}
-            >
-              <div className="bilingual-col-header">
-                <span className="bilingual-col-label">
-                  {counterpartSingleBlock.language === "zh" ? zhColLabel : enColLabel}
-                </span>
-                <CopyMorphButton
-                  key={`${counterpartSingleBlock.id}-peek-copy`}
-                  variant="icon"
-                  icon="copy"
-                  idleLabel={uiLang === "en" ? "Copy" : "复制"}
-                  copiedLabel={primaryCopiedLabel}
-                  ariaLabel={
-                    counterpartSingleBlock.language === "zh"
-                      ? uiLang === "en"
-                        ? "Copy Chinese"
-                        : "复制中文"
-                      : uiLang === "en"
-                        ? "Copy English"
-                        : "复制 English"
-                  }
-                  onAction={() => onCopyBlock(counterpartSingleBlock)}
+                <div className="bilingual-col-header">
+                  <span className="bilingual-col-label">
+                    {counterpartSingleBlock.language === "zh" ? zhColLabel : enColLabel}
+                  </span>
+                  <CopyMorphButton
+                    key={`${counterpartSingleBlock.id}-peek-copy`}
+                    variant="icon"
+                    icon="copy"
+                    idleLabel={uiLang === "en" ? "Copy" : "复制"}
+                    copiedLabel={primaryCopiedLabel}
+                    ariaLabel={
+                      counterpartSingleBlock.language === "zh"
+                        ? uiLang === "en"
+                          ? "Copy Chinese"
+                          : "复制中文"
+                        : uiLang === "en"
+                          ? "Copy English"
+                          : "复制 English"
+                    }
+                    onAction={() => onCopyBlock(counterpartSingleBlock)}
+                  />
+                </div>
+                <PromptCanvas
+                  block={counterpartSingleBlock}
+                  variableValues={variableValues}
+                  className="bilingual-canvas"
                 />
-              </div>
-              <PromptCanvas
-                block={counterpartSingleBlock}
-                variableValues={variableValues}
-                className="bilingual-canvas"
-              />
-            </section>
-          )}
-        </div>
-      ) : null}
+              </section>
+            )}
+          </div>
+        ) : null}
+      </div>
     </>
   );
 }

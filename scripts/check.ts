@@ -181,6 +181,9 @@ async function main(): Promise<void> {
           `CSP inline script SHA-256 mismatch: vercel.json has ${String(declaredHash)}, index.html computes ${expectedHash}`,
         );
       }
+      if (!cspHeader.includes("manifest-src 'self'")) {
+        failures.push("Content-Security-Policy in vercel.json is missing manifest-src 'self'");
+      }
     }
   }
 
@@ -217,6 +220,47 @@ async function main(): Promise<void> {
       );
     }
   }
+
+  const manifestFile = Bun.file(resolve(ROOT, "public/manifest.webmanifest"));
+  if (!(await manifestFile.exists())) {
+    failures.push("Missing public/manifest.webmanifest");
+  } else {
+    try {
+      const manifestRaw: unknown = JSON.parse(await manifestFile.text());
+      if (
+        !isObjectRecord(manifestRaw) ||
+        typeof manifestRaw.name !== "string" ||
+        typeof manifestRaw.short_name !== "string" ||
+        typeof manifestRaw.start_url !== "string" ||
+        !Array.isArray(manifestRaw.icons) ||
+        manifestRaw.icons.length < 2
+      ) {
+        failures.push("public/manifest.webmanifest is missing required PWA fields");
+      }
+    } catch {
+      failures.push("public/manifest.webmanifest is not valid JSON");
+    }
+  }
+
+  const pwaIcons: ReadonlyArray<{ path: string; size: number }> = [
+    { path: "public/icon-192.png", size: 192 },
+    { path: "public/icon-512.png", size: 512 },
+  ];
+  await Promise.all(
+    pwaIcons.map(async ({ path, size }) => {
+      const iconFile = Bun.file(resolve(ROOT, path));
+      if (!(await iconFile.exists())) {
+        failures.push(`Missing ${path}`);
+        return;
+      }
+      const dims = readPngDimensions(await iconFile.bytes());
+      if (dims?.width !== size || dims?.height !== size) {
+        failures.push(
+          `${path} must be ${size}x${size} PNG (got ${dims ? `${dims.width}x${dims.height}` : "invalid"})`,
+        );
+      }
+    }),
+  );
 
   const avatarPaths = Array.from(
     new Set(
@@ -276,7 +320,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `OK: ${parsed.counts.total} items (${parsed.counts.patterns} bilingual patterns), ${srcFiles.length} src files, ${scriptFiles.length} scripts, ${fontUrls.length} self-hosted font(s), ${avatarPaths.length} self-hosted avatar(s), strict CSP hash, og-image (1200x630), and sitemap.xml verified.`,
+    `OK: ${parsed.counts.total} items (${parsed.counts.patterns} bilingual patterns), ${srcFiles.length} src files, ${scriptFiles.length} scripts, ${fontUrls.length} self-hosted font(s), ${avatarPaths.length} self-hosted avatar(s), strict CSP hash + manifest-src, PWA manifest + icons, og-image (1200x630), and sitemap.xml verified.`,
   );
 }
 
