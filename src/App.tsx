@@ -788,14 +788,16 @@ export function App() {
     (rawQuery: string) => {
       const cleaned = rawQuery.trim();
       setPaletteOpen(false);
-      updateFilters(activeTrigger, activeDomain, activeSort, activeAuthor, cleaned, viewMode);
+      setSavedOnly(false);
+      setDirectoryOpen(false);
+      updateFilters("all", "all", activeSort, "all", cleaned, viewMode);
       const target = paletteReturnFocusRef.current;
       paletteReturnFocusRef.current = null;
       if (target?.isConnected) {
         window.requestAnimationFrame(() => target.focus());
       }
     },
-    [activeTrigger, activeDomain, activeSort, activeAuthor, viewMode, updateFilters],
+    [activeSort, viewMode, updateFilters],
   );
 
   const handleSelectAuthor = useCallback(
@@ -1540,6 +1542,8 @@ export function App() {
                       />
                       {SEGMENTED_SORT_OPTIONS.map((option, index) => {
                         const selected = activeSort === option;
+                        const isFocusable =
+                          selected || (!SEGMENTED_SORT_OPTIONS.includes(activeSort) && index === 0);
                         return (
                           <button
                             key={option}
@@ -1553,7 +1557,7 @@ export function App() {
                             type="button"
                             role="tab"
                             aria-selected={selected}
-                            tabIndex={selected ? 0 : -1}
+                            tabIndex={isFocusable ? 0 : -1}
                             className="sort-pill"
                             onClick={() => updateFilters(activeTrigger, activeDomain, option)}
                             onKeyDown={(event) => handleSortTabKeyDown(event, index)}
