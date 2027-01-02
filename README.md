@@ -8,12 +8,11 @@ A clean editorial bilingual prompt platform for AI software engineering. Styled 
 
 - **Zero-CLS Editorial Architecture & Self-Hosted Assets**: Self-hosted `Albert Sans` variable woff2 (`font-display: optional`), self-hosted curated X author avatars (`public/avatars/`), light & dark architectural tokens, `prefers-reduced-motion` / `prefers-reduced-transparency` / `prefers-contrast: more` adaptation, and a strict `'self'` + SHA-256 `Content-Security-Policy`.
 - **In-Place Hover-to-Reveal Bilingual Glosses (0px CLS)**:
-  - **Trigger pills & sort selector**: Hovering or keyboard-focusing reveals the counterpart language in a non-clipped floating tooltip with instant adjacent handoff.
   - **Prompt cards**: Hovering title/description or matte specimen plates crossfades smoothly in place to peek the counterpart language.
   - **Prompt Reader**: Side-by-side desktop bilingual comparison modal + 1:1 Vaul mobile bottom drawer with live variable fill and keyboard `←`/`→` paging.
 - **Creators Directory & Author Spotlight**: Browse all curated X creators with real avatars, curated counts, and aggregated X likes/bookmarks; click any card or reader author chip to filter via `?author=<handle>`.
 - **Real X Popularity Metrics & Dedicated Sorts**: Surface real X likes & bookmarks on every card, reader header, source link, and command palette entry; sort by `最新优先` / `最早优先` / `收藏最多` / `点赞最多` / `综合热度`.
-- **Hidden Pixel Walker Easter Egg**: Zero landing-page clutter — a minimalist monochrome 4px-grid pixel walker surprises you at the bottom of the page (click to return to top), peeks curiously in empty search/filter states, and patrols along the bottom edge via `/walker` or `/matrix` in `⌘K`.
+- **Hero Pixel Pet Easter Egg**: Click the top-left `>_` icon (or run `/walker` in `⌘K`) to summon a draggable 4px-grid pixel pet that walks and hops between the editorial title and the trigger strip; click it to dismiss, or find it peeking in empty search/filter states.
 - **Power-User Workflow**: Instant `⌘K` / `/` bilingual search & slash commands (`/lucky`, `/matrix`, `/poteto`, `/theme`, `/lang`, `/shortcuts`), geek keyboard navigation (`J`/`K`/`Enter`/`C`/`?` with WCAG 2.1.4 single-key toggle), zero-login local bookmarks, session variable memory, parameterized share links (`?prompt=&variant=&v.<name>=`), and lazy-loaded 2x Retina PNG specimen export.
 
 ## Quick Start

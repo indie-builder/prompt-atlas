@@ -19,8 +19,8 @@ interface SecretEggDef {
 export const SECRETS_CATALOG: readonly SecretEggDef[] = [
   {
     id: "theme-wave",
-    titleEn: "Theme Ripple",
-    titleZh: "主题涟漪",
+    titleEn: "Light & Dark",
+    titleZh: "主题切换",
     hintEn: "Switch between light and dark theme.",
     hintZh: "切换一次浅色与深色主题。",
   },
@@ -41,7 +41,7 @@ export const SECRETS_CATALOG: readonly SecretEggDef[] = [
   {
     id: "heart-spark",
     titleEn: "First Like",
-    titleZh: "点赞火花",
+    titleZh: "首次点赞",
     hintEn: "Like a prompt card.",
     hintZh: "点赞任意提示词卡片。",
   },
@@ -105,22 +105,6 @@ export function recordEggDiscovery(id: SecretEggId): {
   }
   return { newlyDiscovered: true, discovered: next };
 }
-
-interface WalkerQuip {
-  en: string;
-  zh: string;
-}
-
-export const WALKER_QUIPS: readonly WalkerQuip[] = [
-  { en: "Less prose, more proof.", zh: "少写空话，多拿实证。" },
-  { en: "Would you bet your life on this call?", zh: "这个方案你敢拿命担保吗？" },
-  { en: "Try /matrix in ⌘K", zh: "在 ⌘K 中试试 /matrix" },
-  { en: "Try /lucky in ⌘K", zh: "在 ⌘K 中试试 /lucky" },
-  { en: "Press ? for shortcuts", zh: "按 ? 查看全部快捷键" },
-  { en: "Shift errors left into types.", zh: "把错误检查左移到类型与 CI。" },
-  { en: "Tap me 3× for a surprise.", zh: "快速连点我 3 次有惊喜。" },
-  { en: "Try /sound for click sounds.", zh: "输入 /sound 开启点击音效。" },
-];
 
 interface SlashCommandDef {
   id: SlashCommandId;

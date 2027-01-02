@@ -48,17 +48,14 @@ export const PromptCompactRow = memo(function PromptCompactRow({
   onPreload,
 }: PromptCompactRowProps) {
   const [hoverPeek, setHoverPeek] = useState(false);
-  const [burstKey, setBurstKey] = useState(0);
   const [bookmarkPop, setBookmarkPop] = useState(false);
   const peekTimerRef = useRef<number | null>(null);
-  const burstTimerRef = useRef<number | null>(null);
   const bookmarkPopTimerRef = useRef<number | null>(null);
   const openTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     return () => {
       if (peekTimerRef.current !== null) window.clearTimeout(peekTimerRef.current);
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       if (bookmarkPopTimerRef.current !== null) window.clearTimeout(bookmarkPopTimerRef.current);
     };
   }, []);
@@ -120,19 +117,6 @@ export const PromptCompactRow = memo(function PromptCompactRow({
 
   function handleHeartClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
-    if (burstTimerRef.current !== null) {
-      window.clearTimeout(burstTimerRef.current);
-      burstTimerRef.current = null;
-    }
-    if (!isHearted) {
-      setBurstKey((prev) => prev + 1);
-      burstTimerRef.current = window.setTimeout(() => {
-        setBurstKey(0);
-        burstTimerRef.current = null;
-      }, 420);
-    } else {
-      setBurstKey(0);
-    }
     onToggleHeart(item.slug);
   }
 
@@ -271,7 +255,6 @@ export const PromptCompactRow = memo(function PromptCompactRow({
                 className="heat-metric heat-heart-btn"
                 data-metric="likes"
                 data-hearted={isHearted ? "true" : "false"}
-                data-pop={burstKey > 0 ? "true" : "false"}
                 aria-pressed={isHearted}
                 aria-label={
                   uiLang === "en"
@@ -284,24 +267,13 @@ export const PromptCompactRow = memo(function PromptCompactRow({
                 }
                 onClick={handleHeartClick}
               >
-                <span className="heat-heart-icon-slot" aria-hidden="true">
-                  <Heart
-                    size={12}
-                    strokeWidth={1.9}
-                    fill={isHearted ? "currentColor" : "none"}
-                    className="heat-icon heat-heart-svg"
-                  />
-                  {burstKey > 0 && (
-                    <span key={burstKey} className="heart-burst">
-                      <i className="heart-spark" />
-                      <i className="heart-spark" />
-                      <i className="heart-spark" />
-                      <i className="heart-spark" />
-                      <i className="heart-spark" />
-                      <i className="heart-spark" />
-                    </span>
-                  )}
-                </span>
+                <Heart
+                  size={12}
+                  strokeWidth={1.9}
+                  fill={isHearted ? "currentColor" : "none"}
+                  className="heat-icon heat-heart-svg"
+                  aria-hidden="true"
+                />
                 <span>{formatCompactCount(displayLikes)}</span>
               </button>
             )}

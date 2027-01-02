@@ -121,23 +121,21 @@ function measureLedges(
   let titleLedge = fallback.title;
 
   if (titleEl) {
-    const wordEls = Array.from(titleEl.querySelectorAll(".scramble-word"));
-    const wordRects = wordEls
-      .map((el) => {
-        const rect = el.getBoundingClientRect();
-        return {
-          left: rect.left - stageRect.left,
-          right: rect.right - stageRect.left,
-          top: rect.top - stageRect.top,
-          height: rect.height,
-          width: rect.width,
-        };
-      })
+    const range = document.createRange();
+    range.selectNodeContents(titleEl);
+    const textRects = Array.from(range.getClientRects())
+      .map((rect) => ({
+        left: rect.left - stageRect.left,
+        right: rect.right - stageRect.left,
+        top: rect.top - stageRect.top,
+        height: rect.height,
+        width: rect.width,
+      }))
       .filter((rect) => rect.width > 0 && rect.height > 0);
 
-    if (wordRects.length > 0) {
-      const minTop = Math.min(...wordRects.map((rect) => rect.top));
-      const line0 = wordRects.filter(
+    if (textRects.length > 0) {
+      const minTop = Math.min(...textRects.map((rect) => rect.top));
+      const line0 = textRects.filter(
         (rect) => Math.abs(rect.top - minTop) <= Math.max(8, rect.height * 0.45),
       );
       const rawLeft = Math.min(...line0.map((rect) => rect.left));
@@ -337,7 +335,17 @@ export function HeroPixelPet({
         return;
       }
       if (!snapPosition) return;
-      if (dragRef.current.active || springRef.current.active || ledgeJumpRef.current.active) return;
+      if (springRef.current.active) {
+        const spring = springRef.current;
+        const targetLedgeId: LedgeId =
+          spring.targetLedge === "pills" && next.pills ? "pills" : "title";
+        const targetLedge = targetLedgeId === "pills" && next.pills ? next.pills : next.title;
+        spring.targetLedge = targetLedgeId;
+        spring.targetX = clamp(spring.targetX, targetLedge.minX, targetLedge.maxX);
+        spring.targetY = targetLedge.y;
+        return;
+      }
+      if (dragRef.current.active || ledgeJumpRef.current.active) return;
 
       const ledge = ledgeRef.current === "pills" && next.pills ? next.pills : next.title;
       const clampedX = clamp(posRef.current.x, ledge.minX, ledge.maxX);

@@ -139,47 +139,6 @@
   }
 }
 
-@keyframes tooltipEnter {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-}
-
-.floating-counterpart-tooltip {
-  position: fixed;
-  z-index: var(--z-tooltip);
-  pointer-events: none;
-  transform: translate(-50%, 0);
-  transform-origin: top center;
-  padding: 5px 10px;
-  border-radius: var(--radius-plate);
-  background: var(--bg-surface);
-  color: var(--text-strong);
-  box-shadow: var(--shadow-modal);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.35;
-  white-space: nowrap;
-  animation: tooltipEnter 150ms var(--ease-out) both;
-}
-
-.floating-counterpart-tooltip[data-instant="true"] {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .floating-counterpart-tooltip {
-    animation-name: fadeOnly;
-    animation-duration: 120ms;
-    animation-timing-function: ease;
-  }
-}
-
 .filter-controls {
   display: flex;
   align-items: center;

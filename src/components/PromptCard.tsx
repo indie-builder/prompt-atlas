@@ -27,8 +27,6 @@ import { PromptText } from "./PromptText";
 
 interface PromptCardProps {
   item: PromptIndexItem;
-  index: number;
-  animateInitial: boolean;
   uiLang: UiLang;
   activeSort: SortOrder;
   hideMomentMeta: boolean;
@@ -45,8 +43,6 @@ const EMPTY_VARIABLES: Readonly<Record<string, string>> = {};
 
 export const PromptCard = memo(function PromptCard({
   item,
-  index,
-  animateInitial,
   uiLang,
   activeSort,
   hideMomentMeta,
@@ -61,12 +57,10 @@ export const PromptCard = memo(function PromptCard({
   const [overrideLang, setOverrideLang] = useState<PromptLanguage | null>(null);
   const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
   const [previewHoverPeek, setPreviewHoverPeek] = useState(false);
-  const [burstKey, setBurstKey] = useState(0);
   const [bookmarkPop, setBookmarkPop] = useState(false);
   const [prevUiLang, setPrevUiLang] = useState(uiLang);
   const headerTimerRef = useRef<number | null>(null);
   const previewTimerRef = useRef<number | null>(null);
-  const burstTimerRef = useRef<number | null>(null);
   const bookmarkPopTimerRef = useRef<number | null>(null);
   const openTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -81,7 +75,6 @@ export const PromptCard = memo(function PromptCard({
     return () => {
       if (headerTimerRef.current !== null) window.clearTimeout(headerTimerRef.current);
       if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       if (bookmarkPopTimerRef.current !== null) window.clearTimeout(bookmarkPopTimerRef.current);
     };
   }, []);
@@ -130,7 +123,6 @@ export const PromptCard = memo(function PromptCard({
   const popularityTitle = popularity
     ? formatPopularityTitle(displayLikes, popularity.bookmarks, effectiveLang)
     : "";
-  const shouldEnter = animateInitial && index < 6;
 
   const zhToggleLabel = originLang === "en" ? "显示原文" : "English";
   const enToggleLabel = "查看中文";
@@ -192,19 +184,6 @@ export const PromptCard = memo(function PromptCard({
 
   function handleHeartClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
-    if (burstTimerRef.current !== null) {
-      window.clearTimeout(burstTimerRef.current);
-      burstTimerRef.current = null;
-    }
-    if (!isHearted) {
-      setBurstKey((prev) => prev + 1);
-      burstTimerRef.current = window.setTimeout(() => {
-        setBurstKey(0);
-        burstTimerRef.current = null;
-      }, 420);
-    } else {
-      setBurstKey(0);
-    }
     onToggleHeart(item.slug);
   }
 
@@ -231,10 +210,7 @@ export const PromptCard = memo(function PromptCard({
 
   return (
     <article
-      className={
-        shouldEnter ? "prompt-entry prompt-card prompt-card-enter" : "prompt-entry prompt-card"
-      }
-      data-stagger={shouldEnter ? String(index) : undefined}
+      className="prompt-entry prompt-card"
       data-card-lang={effectiveLang}
       data-card-slug={item.slug}
       onPointerEnter={onPreload}
@@ -446,7 +422,6 @@ export const PromptCard = memo(function PromptCard({
                   className="heat-metric heat-heart-btn"
                   data-metric="likes"
                   data-hearted={isHearted ? "true" : "false"}
-                  data-pop={burstKey > 0 ? "true" : "false"}
                   aria-pressed={isHearted}
                   aria-label={
                     uiLang === "en"
@@ -459,24 +434,13 @@ export const PromptCard = memo(function PromptCard({
                   }
                   onClick={handleHeartClick}
                 >
-                  <span className="heat-heart-icon-slot" aria-hidden="true">
-                    <Heart
-                      size={12}
-                      strokeWidth={1.9}
-                      fill={isHearted ? "currentColor" : "none"}
-                      className="heat-icon heat-heart-svg"
-                    />
-                    {burstKey > 0 && (
-                      <span key={burstKey} className="heart-burst">
-                        <i className="heart-spark" />
-                        <i className="heart-spark" />
-                        <i className="heart-spark" />
-                        <i className="heart-spark" />
-                        <i className="heart-spark" />
-                        <i className="heart-spark" />
-                      </span>
-                    )}
-                  </span>
+                  <Heart
+                    size={12}
+                    strokeWidth={1.9}
+                    fill={isHearted ? "currentColor" : "none"}
+                    className="heat-icon heat-heart-svg"
+                    aria-hidden="true"
+                  />
                   <span>{formatCompactCount(displayLikes)}</span>
                 </button>
               )}
