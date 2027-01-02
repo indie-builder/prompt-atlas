@@ -359,13 +359,13 @@
 .active-query-chip {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   height: 36px;
   max-width: min(260px, 100%);
   border-radius: var(--radius-pill);
   background: var(--accent-blue-soft);
   color: var(--var-filled-text);
   box-shadow: 0 0 0 1px var(--accent-blue-border);
-  overflow: hidden;
   flex-shrink: 0;
 }
 
@@ -376,6 +376,7 @@
   height: 100%;
   min-width: 0;
   padding: 0 6px 0 11px;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
   color: inherit;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -401,6 +402,7 @@
   justify-content: center;
   width: 30px;
   height: 100%;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   flex-shrink: 0;
   color: inherit;
   transition:

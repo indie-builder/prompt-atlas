@@ -19,12 +19,12 @@
   --cta-text: #ffffff;
   --focus-color: #2563eb;
   --accent-blue: #3b82f6;
-  --accent-blue-text: #2563eb;
+  --accent-blue-text: #1d4ed8;
   --accent-blue-soft: rgba(59, 130, 246, 0.08);
   --accent-blue-border: rgba(59, 130, 246, 0.3);
   --syntax-tag: #3b6ea5;
   --syntax-heading: #435585;
-  --syntax-cmd: #0284c7;
+  --syntax-cmd: #0369a1;
   --plate-bar-bg: rgba(255, 255, 255, 0.62);
   --rain-ambient-glow: radial-gradient(
     ellipse 72% 62% at 50% -6%,

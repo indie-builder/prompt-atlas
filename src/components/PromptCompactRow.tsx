@@ -145,12 +145,6 @@ export const PromptCompactRow = memo(function PromptCompactRow({
       onPointerEnter={onPreload}
       onFocus={onPreload}
       onClick={() => onOpen(item.slug, openTriggerRef.current)}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onOpen(item.slug, openTriggerRef.current);
-        }
-      }}
     >
       <div
         className="compact-title-cell"

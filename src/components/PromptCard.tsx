@@ -216,12 +216,6 @@ export const PromptCard = memo(function PromptCard({
       onPointerEnter={onPreload}
       onFocus={onPreload}
       onClick={() => onOpen(item.slug, openTriggerRef.current)}
-      onKeyDown={(event) => {
-        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onOpen(item.slug, openTriggerRef.current);
-        }
-      }}
     >
       <div
         className="card-header-stage"
