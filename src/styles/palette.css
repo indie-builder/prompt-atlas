@@ -1,26 +1,7 @@
 .palette-layer {
   position: fixed;
   inset: 0;
-  z-index: var(--z-palette);
-}
-
-.palette-backdrop {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--bg-scrim);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  cursor: default;
-  pointer-events: auto;
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .palette-backdrop {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+  z-index: calc(var(--z-palette) + 1);
 }
 
 .palette-positioner {
@@ -42,15 +23,8 @@
 }
 
 .palette-surface {
-  pointer-events: auto;
   width: min(560px, 100%);
   max-height: min(68dvh, 520px);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-panel);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-modal);
-  overflow: hidden;
 }
 
 .palette-input-row {
@@ -276,24 +250,6 @@
   gap: 3px;
   color: var(--text-muted);
   white-space: nowrap;
-}
-
-.palette-option-heat[data-heat-tier="high"] {
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.palette-option-heat[data-heat-tier="hot"] {
-  color: var(--text-strong);
-  font-weight: 500;
-}
-
-.palette-option-heat[data-heat-tier="high"] .heat-icon {
-  color: var(--accent-blue-text);
-}
-
-.palette-option-heat[data-heat-tier="hot"] .heat-icon {
-  color: var(--heat-hot);
 }
 
 .palette-option-author {

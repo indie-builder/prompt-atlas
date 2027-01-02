@@ -463,24 +463,6 @@
   transform: scale(0.96);
 }
 
-.card-heat-stats[data-heat-tier="high"] {
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.card-heat-stats[data-heat-tier="hot"] {
-  color: var(--text-strong);
-  font-weight: 500;
-}
-
-.card-heat-stats[data-heat-tier="high"] .heat-icon {
-  color: var(--accent-blue-text);
-}
-
-.card-heat-stats[data-heat-tier="hot"] .heat-icon {
-  color: var(--heat-hot);
-}
-
 .card-heat-stats[data-sort-emphasis="popular"] .heat-metric,
 .card-heat-stats[data-sort-emphasis="likes"] .heat-metric[data-metric="likes"],
 .card-heat-stats[data-sort-emphasis="bookmarks"] .heat-metric[data-metric="bookmarks"] {

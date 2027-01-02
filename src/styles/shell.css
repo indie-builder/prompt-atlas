@@ -775,10 +775,8 @@
   min-width: 176px;
   padding: 0 10px 0 14px;
   border-radius: var(--radius-pill);
-  background: var(--bg-glass);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: var(--shadow-pill), var(--glass-specular), var(--glass-ground);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-border);
   color: var(--text-secondary);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -787,13 +785,6 @@
     background-color 160ms ease,
     color 160ms ease,
     transform 120ms var(--ease-out);
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .search-trigger {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .search-trigger::before {
@@ -832,7 +823,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .search-trigger:hover {
-    box-shadow: var(--shadow-border-hover), var(--glass-specular), var(--glass-ground);
+    background-color: var(--bg-hover);
+    box-shadow: var(--shadow-border-hover);
     color: var(--text-strong);
   }
 }
@@ -877,10 +869,8 @@
   padding: 0 10px;
   flex-shrink: 0;
   border-radius: var(--radius-pill);
-  background: var(--bg-glass);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: var(--shadow-pill), var(--glass-specular), var(--glass-ground);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-border);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1;
@@ -889,13 +879,6 @@
     background-color 160ms ease,
     box-shadow 160ms var(--ease-out),
     transform 120ms var(--ease-out);
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .lang-toggle {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .lang-toggle::before {
@@ -921,7 +904,7 @@
 @media (hover: hover) and (pointer: fine) {
   .lang-toggle:hover {
     background-color: var(--bg-hover);
-    box-shadow: var(--shadow-border-hover), var(--glass-specular), var(--glass-ground);
+    box-shadow: var(--shadow-border-hover);
   }
 }
 
@@ -939,23 +922,14 @@
   height: 38px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--bg-glass);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: var(--shadow-pill), var(--glass-specular), var(--glass-ground);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-border);
   color: var(--text-secondary);
   transition:
     background-color 160ms ease,
     color 160ms ease,
     box-shadow 160ms var(--ease-out),
     transform 120ms var(--ease-out);
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .lucky-draw-btn {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .lucky-draw-btn::before {
@@ -968,7 +942,7 @@
   .lucky-draw-btn:hover {
     background-color: var(--bg-hover);
     color: var(--text-strong);
-    box-shadow: var(--shadow-border-hover), var(--glass-specular), var(--glass-ground);
+    box-shadow: var(--shadow-border-hover);
   }
 }
 
@@ -1206,15 +1180,6 @@
     animation-name: fadeOutOnly;
     animation-duration: 140ms;
     animation-timing-function: ease;
-  }
-}
-
-@keyframes fadeOutOnly {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
   }
 }
 

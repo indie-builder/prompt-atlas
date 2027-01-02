@@ -179,10 +179,8 @@
   max-width: 100%;
   padding: 0 11px 0 13px;
   border-radius: var(--radius-pill);
-  background: var(--bg-glass);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: var(--shadow-pill), var(--glass-specular), var(--glass-ground);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-border);
   color: var(--text-primary);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -193,13 +191,6 @@
     color 160ms ease,
     box-shadow 160ms var(--ease-out),
     transform 120ms var(--ease-out);
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .domain-trigger-btn {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .domain-trigger-btn::before {
@@ -216,16 +207,15 @@
 
 @media (hover: hover) and (pointer: fine) {
   .domain-trigger-btn:hover {
+    background-color: var(--bg-hover);
     color: var(--text-strong);
-    box-shadow: var(--shadow-border-hover), var(--glass-specular), var(--glass-ground);
+    box-shadow: var(--shadow-border-hover);
   }
 
   .domain-trigger-btn[data-active="true"]:hover {
+    background-color: var(--accent-blue-soft);
     color: var(--accent-blue-text);
-    box-shadow:
-      0 0 0 1px var(--accent-blue-border),
-      var(--glass-specular),
-      var(--glass-ground);
+    box-shadow: 0 0 0 1px var(--accent-blue-border);
   }
 }
 
@@ -453,7 +443,7 @@
   left: 0;
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
-  box-shadow: var(--shadow-pill), var(--glass-ground);
+  box-shadow: var(--shadow-pill);
   pointer-events: none;
   z-index: 0;
   opacity: 0;
@@ -547,7 +537,7 @@
 .view-mode-btn[data-active="true"] {
   background: var(--bg-surface);
   color: var(--text-strong);
-  box-shadow: var(--shadow-pill), var(--glass-ground);
+  box-shadow: var(--shadow-pill);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -612,10 +602,8 @@
   height: 36px;
   padding: 0 13px;
   border-radius: var(--radius-pill);
-  background: var(--bg-glass);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: var(--shadow-pill), var(--glass-specular), var(--glass-ground);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-border);
   color: var(--text-primary);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -626,13 +614,6 @@
     color 160ms ease,
     box-shadow 160ms var(--ease-out),
     transform 120ms var(--ease-out);
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .saved-filter-btn {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .saved-filter-btn::before {
@@ -649,11 +630,15 @@
 
 @media (hover: hover) and (pointer: fine) {
   .saved-filter-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-strong);
+    box-shadow: var(--shadow-border-hover);
+  }
+
+  .saved-filter-btn[data-active="true"]:hover {
+    background-color: var(--accent-blue-soft);
     color: var(--accent-blue-text);
-    box-shadow:
-      0 0 0 1px var(--accent-blue-border),
-      var(--glass-specular),
-      var(--glass-ground);
+    box-shadow: 0 0 0 1px var(--accent-blue-border);
   }
 }
 
@@ -670,10 +655,8 @@
   height: 36px;
   padding: 0 11px 0 8px;
   border-radius: var(--radius-pill);
-  background: var(--bg-glass);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: var(--shadow-pill), var(--glass-specular), var(--glass-ground);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-border);
   color: var(--text-primary);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -684,13 +667,6 @@
     color 160ms ease,
     box-shadow 160ms var(--ease-out),
     transform 120ms var(--ease-out);
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .creators-filter-btn {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 .creators-filter-btn::before {
@@ -707,16 +683,15 @@
 
 @media (hover: hover) and (pointer: fine) {
   .creators-filter-btn:hover {
+    background-color: var(--bg-hover);
     color: var(--text-strong);
-    box-shadow: var(--shadow-border-hover), var(--glass-specular), var(--glass-ground);
+    box-shadow: var(--shadow-border-hover);
   }
 
   .creators-filter-btn[data-active="true"]:hover {
+    background-color: var(--accent-blue-soft);
     color: var(--accent-blue-text);
-    box-shadow:
-      0 0 0 1px var(--accent-blue-border),
-      var(--glass-specular),
-      var(--glass-ground);
+    box-shadow: 0 0 0 1px var(--accent-blue-border);
   }
 }
 
@@ -748,8 +723,6 @@
   border-radius: var(--radius-pill) 0 0 var(--radius-pill);
   background: transparent;
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   padding-right: 4px;
 }
 

@@ -7,6 +7,12 @@
   }
 }
 
+@keyframes fadeOutOnly {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes bookmarkPop {
   0% {
     transform: scale(1);
@@ -327,13 +333,56 @@
   }
 }
 
-.shortcut-layer {
+:is(
+  .card-heat-stats,
+  .reader-heat-stats,
+  .source-heat-stats,
+  .palette-option-heat
+)[data-heat-tier="high"] {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+:is(
+  .card-heat-stats,
+  .reader-heat-stats,
+  .source-heat-stats,
+  .palette-option-heat
+)[data-heat-tier="hot"] {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+:is(
+    .card-heat-stats,
+    .reader-heat-stats,
+    .source-heat-stats,
+    .palette-option-heat
+  )[data-heat-tier="high"]
+  .heat-icon {
+  color: var(--accent-blue-text);
+}
+
+:is(
+    .card-heat-stats,
+    .reader-heat-stats,
+    .source-heat-stats,
+    .palette-option-heat
+  )[data-heat-tier="hot"]
+  .heat-icon {
+  color: var(--heat-hot);
+}
+
+.shortcut-layer,
+.colophon-layer {
   position: fixed;
   inset: 0;
   z-index: var(--z-palette);
 }
 
-.shortcut-backdrop {
+.shortcut-backdrop,
+.dialog-backdrop,
+.palette-backdrop {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -343,27 +392,38 @@
   pointer-events: auto;
 }
 
-.shortcut-positioner {
+.shortcut-positioner,
+.colophon-positioner,
+.dialog-positioner {
   position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
-    calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 
-.shortcut-surface {
+.shortcut-positioner {
+  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.shortcut-surface,
+.colophon-surface,
+.dialog-surface,
+.palette-surface {
   pointer-events: auto;
-  width: min(460px, 100%);
-  max-height: min(82dvh, 560px);
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-panel);
   background: var(--bg-surface);
   box-shadow: var(--shadow-modal);
   overflow: hidden;
+}
+
+.shortcut-surface {
+  width: min(460px, 100%);
+  max-height: min(82dvh, 560px);
 }
 
 .shortcut-header {

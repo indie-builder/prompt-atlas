@@ -12,7 +12,7 @@
   }
 
   [data-vaul-drawer][data-vaul-snap-points="false"][data-vaul-drawer-direction="bottom"][data-state="closed"].vaul-content {
-    animation-name: dialogBackdropOut;
+    animation-name: fadeOutOnly;
     animation-duration: 150ms;
     animation-timing-function: ease-out;
     animation-fill-mode: both;
@@ -26,19 +26,10 @@
   }
 
   [data-vaul-overlay][data-state="closed"].vaul-overlay {
-    animation-name: dialogBackdropOut;
+    animation-name: fadeOutOnly;
     animation-duration: 150ms;
     animation-timing-function: ease-out;
     animation-fill-mode: both;
-  }
-}
-
-@keyframes dialogBackdropOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
   }
 }
 
@@ -54,13 +45,7 @@
 }
 
 .dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: var(--z-backdrop);
-  background: var(--bg-scrim);
-  cursor: default;
   opacity: 1;
   transition: opacity 220ms var(--ease-out);
 }
@@ -78,27 +63,14 @@
 }
 
 .dialog-positioner {
-  position: fixed;
-  inset: 0;
   z-index: var(--z-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
     max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  pointer-events: none;
 }
 
 .dialog-surface {
-  pointer-events: auto;
   width: min(680px, 100%);
   max-height: min(84dvh, 780px);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-panel);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-modal);
-  overflow: hidden;
   transform-origin: center;
   opacity: 1;
   transform: scale(1);
@@ -449,24 +421,6 @@
   gap: 8px;
   color: var(--text-muted);
   white-space: nowrap;
-}
-
-.reader-heat-stats[data-heat-tier="high"] {
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.reader-heat-stats[data-heat-tier="hot"] {
-  color: var(--text-strong);
-  font-weight: 500;
-}
-
-.reader-heat-stats[data-heat-tier="high"] .heat-icon {
-  color: var(--accent-blue-text);
-}
-
-.reader-heat-stats[data-heat-tier="hot"] .heat-icon {
-  color: var(--heat-hot);
 }
 
 .reader-header-popover {
@@ -1204,24 +1158,6 @@
   gap: 7px;
   color: var(--text-muted);
   white-space: nowrap;
-}
-
-.source-heat-stats[data-heat-tier="high"] {
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.source-heat-stats[data-heat-tier="hot"] {
-  color: var(--text-strong);
-  font-weight: 500;
-}
-
-.source-heat-stats[data-heat-tier="high"] .heat-icon {
-  color: var(--accent-blue-text);
-}
-
-.source-heat-stats[data-heat-tier="hot"] .heat-icon {
-  color: var(--heat-hot);
 }
 
 .source-link::before {
