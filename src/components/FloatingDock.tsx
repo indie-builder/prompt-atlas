@@ -9,6 +9,15 @@ import { PixelWalkerSprite } from "./PixelWalkerSprite";
 
 type DockPopoverKind = "category" | "creators" | null;
 
+function focusCategoryOption(popover: HTMLDivElement | null) {
+  if (!popover) return;
+  const target =
+    popover.querySelector<HTMLButtonElement>(
+      '.domain-option[data-selected="true"]:not(:disabled)',
+    ) ?? popover.querySelector<HTMLButtonElement>(".domain-option:not(:disabled)");
+  target?.focus();
+}
+
 interface FloatingDockProps {
   visible: boolean;
   uiLang: UiLang;
@@ -52,6 +61,7 @@ export function FloatingDock({
   const creatorsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const authorInputRef = useRef<HTMLInputElement | null>(null);
   const clearQueryTimerRef = useRef<number | null>(null);
+  const focusCategoryOnOpenRef = useRef(false);
 
   if (prevVisible !== visible) {
     setPrevVisible(visible);
@@ -75,6 +85,14 @@ export function FloatingDock({
     if (categoryPos) {
       categoryPos.inert = !categoryOpen;
     }
+    if (!categoryOpen) {
+      focusCategoryOnOpenRef.current = false;
+      return;
+    }
+    if (!focusCategoryOnOpenRef.current) return;
+    focusCategoryOnOpenRef.current = false;
+    const frame = window.requestAnimationFrame(() => focusCategoryOption(categoryPos));
+    return () => window.cancelAnimationFrame(frame);
   }, [categoryOpen]);
 
   useEffect(() => {
@@ -144,11 +162,13 @@ export function FloatingDock({
   const compactAvatarPreview = topCreators.slice(0, 2);
 
   function handlePickTrigger(trigger: string) {
+    categoryTriggerRef.current?.focus();
     setOpenPopover(null);
     onSelectTrigger(trigger);
   }
 
   function handlePickAuthor(handle: string) {
+    creatorsTriggerRef.current?.focus();
     setOpenPopover(null);
     onSelectAuthor(handle);
   }
@@ -160,135 +180,6 @@ export function FloatingDock({
       data-visible={visible ? "true" : "false"}
       aria-hidden={!visible}
     >
-      <div
-        ref={categoryPopoverPosRef}
-        className="dock-popover-pos dock-category-pos"
-        data-open={categoryOpen ? "true" : "false"}
-        aria-hidden={!categoryOpen}
-      >
-        <div
-          id="dock-category-popover"
-          role="listbox"
-          aria-label={uiLang === "en" ? "Filter by moment" : "按场景筛选"}
-          className="dock-popover dock-category-popover"
-        >
-          {ALL_TRIGGER_OPTIONS.map((trigger) => {
-            const selected = trigger === activeTrigger;
-            const count = triggerCounts.get(trigger) ?? 0;
-            const empty = trigger !== "all" && !selected && count === 0;
-            return (
-              <button
-                key={trigger}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                disabled={empty}
-                className="domain-option"
-                data-selected={selected ? "true" : "false"}
-                data-empty={empty ? "true" : "false"}
-                onClick={() => handlePickTrigger(trigger)}
-              >
-                <span className="domain-option-left">
-                  <span className="domain-option-check" aria-hidden="true">
-                    {selected && <Check size={13} strokeWidth={2.2} />}
-                  </span>
-                  <span className="domain-option-label">{formatTriggerLabel(trigger, uiLang)}</span>
-                </span>
-                <span className="domain-option-count tabular-nums">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div
-        ref={creatorsPopoverPosRef}
-        className="dock-popover-pos dock-creators-pos"
-        data-open={creatorsOpen ? "true" : "false"}
-        aria-hidden={!creatorsOpen}
-      >
-        <div
-          id="dock-creators-popover"
-          role="dialog"
-          aria-label={uiLang === "en" ? "Filter by creator" : "按创作者筛选"}
-          className="dock-popover dock-creators-popover"
-        >
-          <div className="dock-creators-header">
-            <div className="dock-creators-search">
-              <Search
-                size={14}
-                strokeWidth={1.9}
-                className="author-search-icon"
-                aria-hidden="true"
-              />
-              <input
-                ref={authorInputRef}
-                type="text"
-                className="author-search-input"
-                placeholder={uiLang === "en" ? "Filter creators..." : "搜索创作者..."}
-                aria-label={uiLang === "en" ? "Filter creators" : "搜索创作者"}
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                enterKeyHint="search"
-                spellCheck={false}
-                value={authorQuery}
-                onChange={(event) => setAuthorQuery(event.target.value)}
-              />
-              {isAuthorFiltered && (
-                <button
-                  type="button"
-                  className="author-search-clear"
-                  aria-label={uiLang === "en" ? "Clear creator search" : "清空创作者搜索"}
-                  onClick={() => {
-                    setAuthorQuery("");
-                    authorInputRef.current?.focus();
-                  }}
-                >
-                  <X size={13} strokeWidth={2} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-
-            {activeAuthorProfile ? (
-              <button
-                type="button"
-                className="dock-creators-clear"
-                onClick={() => handlePickAuthor("all")}
-              >
-                {uiLang === "en" ? "All" : "全部"}
-              </button>
-            ) : (
-              <span className="author-directory-count tabular-nums">
-                {isAuthorFiltered
-                  ? `${filteredAuthors.length} / ${authors.length}`
-                  : authors.length}
-              </span>
-            )}
-          </div>
-
-          {filteredAuthors.length > 0 ? (
-            <div className="dock-creators-list">
-              {filteredAuthors.map((author, index) => (
-                <AuthorListItem
-                  key={author.handle}
-                  author={author}
-                  selected={activeAuthor.toLowerCase() === author.handle.toLowerCase()}
-                  uiLang={uiLang}
-                  eager={creatorsOpen && index < 18}
-                  onSelect={handlePickAuthor}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="author-directory-empty">
-              <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
-              <span>{uiLang === "en" ? "No matching creators" : "未找到匹配的创作者"}</span>
-            </div>
-          )}
-        </div>
-      </div>
-
       <nav
         className="floating-dock"
         aria-label={uiLang === "en" ? "Quick filter dock" : "底部快捷筛选栏"}
@@ -310,7 +201,23 @@ export function FloatingDock({
                 : `场景：${activeCategoryLabel}（${filteredCount}）`
             }
             data-active={activeTrigger !== "all" || categoryOpen ? "true" : "false"}
-            onClick={() => setOpenPopover((prev) => (prev === "category" ? null : "category"))}
+            onClick={(event) => {
+              const nextOpen = openPopover !== "category";
+              if (nextOpen && event.detail === 0) {
+                focusCategoryOnOpenRef.current = true;
+              }
+              setOpenPopover(nextOpen ? "category" : null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowDown") return;
+              event.preventDefault();
+              if (categoryOpen) {
+                focusCategoryOption(categoryPopoverPosRef.current);
+              } else {
+                focusCategoryOnOpenRef.current = true;
+                setOpenPopover("category");
+              }
+            }}
           >
             <span className="dock-segment-label">{activeCategoryLabel}</span>
             <span className="dock-segment-count">{filteredCount}</span>
@@ -447,6 +354,169 @@ export function FloatingDock({
           <ArrowUp size={15} strokeWidth={1.95} aria-hidden="true" />
         </button>
       </nav>
+
+      <div
+        ref={categoryPopoverPosRef}
+        className="dock-popover-pos dock-category-pos"
+        data-open={categoryOpen ? "true" : "false"}
+        aria-hidden={!categoryOpen}
+      >
+        <div
+          id="dock-category-popover"
+          role="listbox"
+          aria-label={uiLang === "en" ? "Filter by moment" : "按场景筛选"}
+          className="dock-popover dock-category-popover"
+          onKeyDown={(event) => {
+            if (
+              event.key !== "ArrowDown" &&
+              event.key !== "ArrowUp" &&
+              event.key !== "Home" &&
+              event.key !== "End"
+            ) {
+              return;
+            }
+            const options = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                ".domain-option:not(:disabled)",
+              ),
+            );
+            if (options.length === 0) return;
+            event.preventDefault();
+            const currentIndex =
+              document.activeElement instanceof HTMLButtonElement
+                ? options.indexOf(document.activeElement)
+                : -1;
+            const nextIndex =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? options.length - 1
+                  : event.key === "ArrowDown"
+                    ? currentIndex < 0
+                      ? 0
+                      : (currentIndex + 1) % options.length
+                    : currentIndex < 0
+                      ? options.length - 1
+                      : (currentIndex - 1 + options.length) % options.length;
+            options[nextIndex]?.focus();
+          }}
+        >
+          {ALL_TRIGGER_OPTIONS.map((trigger) => {
+            const selected = trigger === activeTrigger;
+            const count = triggerCounts.get(trigger) ?? 0;
+            const empty = trigger !== "all" && !selected && count === 0;
+            return (
+              <button
+                key={trigger}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                disabled={empty}
+                className="domain-option"
+                data-selected={selected ? "true" : "false"}
+                data-empty={empty ? "true" : "false"}
+                onClick={() => handlePickTrigger(trigger)}
+              >
+                <span className="domain-option-left">
+                  <span className="domain-option-check" aria-hidden="true">
+                    {selected && <Check size={13} strokeWidth={2.2} />}
+                  </span>
+                  <span className="domain-option-label">{formatTriggerLabel(trigger, uiLang)}</span>
+                </span>
+                <span className="domain-option-count tabular-nums">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div
+        ref={creatorsPopoverPosRef}
+        className="dock-popover-pos dock-creators-pos"
+        data-open={creatorsOpen ? "true" : "false"}
+        aria-hidden={!creatorsOpen}
+      >
+        <div
+          id="dock-creators-popover"
+          role="dialog"
+          aria-label={uiLang === "en" ? "Filter by creator" : "按创作者筛选"}
+          className="dock-popover dock-creators-popover"
+        >
+          <div className="dock-creators-header">
+            <div className="dock-creators-search">
+              <Search
+                size={14}
+                strokeWidth={1.9}
+                className="author-search-icon"
+                aria-hidden="true"
+              />
+              <input
+                ref={authorInputRef}
+                type="text"
+                className="author-search-input"
+                placeholder={uiLang === "en" ? "Filter creators..." : "搜索创作者..."}
+                aria-label={uiLang === "en" ? "Filter creators" : "搜索创作者"}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                enterKeyHint="search"
+                spellCheck={false}
+                value={authorQuery}
+                onChange={(event) => setAuthorQuery(event.target.value)}
+              />
+              {isAuthorFiltered && (
+                <button
+                  type="button"
+                  className="author-search-clear"
+                  aria-label={uiLang === "en" ? "Clear creator search" : "清空创作者搜索"}
+                  onClick={() => {
+                    setAuthorQuery("");
+                    authorInputRef.current?.focus();
+                  }}
+                >
+                  <X size={13} strokeWidth={2} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {activeAuthorProfile ? (
+              <button
+                type="button"
+                className="dock-creators-clear"
+                onClick={() => handlePickAuthor("all")}
+              >
+                {uiLang === "en" ? "All" : "全部"}
+              </button>
+            ) : (
+              <span className="author-directory-count tabular-nums">
+                {isAuthorFiltered
+                  ? `${filteredAuthors.length} / ${authors.length}`
+                  : authors.length}
+              </span>
+            )}
+          </div>
+
+          {filteredAuthors.length > 0 ? (
+            <div className="dock-creators-list">
+              {filteredAuthors.map((author, index) => (
+                <AuthorListItem
+                  key={author.handle}
+                  author={author}
+                  selected={activeAuthor.toLowerCase() === author.handle.toLowerCase()}
+                  uiLang={uiLang}
+                  eager={creatorsOpen && index < 18}
+                  onSelect={handlePickAuthor}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="author-directory-empty">
+              <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
+              <span>{uiLang === "en" ? "No matching creators" : "未找到匹配的创作者"}</span>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

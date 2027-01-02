@@ -480,25 +480,44 @@ export function App() {
     if (candidate.closest(".dialog-layer, [data-vaul-drawer]")) {
       return readerReturnFocusRef.current;
     }
+    if (candidate.closest("#dock-category-popover")) {
+      return (
+        document.querySelector<HTMLElement>(
+          '.floating-dock [aria-controls="dock-category-popover"]',
+        ) ?? document.querySelector<HTMLElement>(".floating-dock button")
+      );
+    }
+    if (candidate.closest("#dock-creators-popover")) {
+      return (
+        document.querySelector<HTMLElement>(
+          '.floating-dock [aria-controls="dock-creators-popover"]',
+        ) ?? document.querySelector<HTMLElement>(".floating-dock button")
+      );
+    }
     return candidate;
   }, []);
 
-  const openPalette = useCallback((returnFocusEl: HTMLElement | null) => {
-    preloadPalette();
-    if (returnFocusEl?.closest(".colophon-layer")) {
-      paletteReturnFocusRef.current = colophonReturnFocusRef.current;
-    } else if (returnFocusEl?.closest(".shortcut-layer")) {
-      paletteReturnFocusRef.current = shortcutReturnFocusRef.current;
-    } else if (
-      modalStateRef.current.readerExiting &&
-      returnFocusEl?.closest(".dialog-layer, [data-vaul-drawer]")
-    ) {
-      paletteReturnFocusRef.current = readerReturnFocusRef.current;
-    } else {
-      paletteReturnFocusRef.current = returnFocusEl;
-    }
-    setPaletteOpen(true);
-  }, []);
+  const openPalette = useCallback(
+    (returnFocusEl: HTMLElement | null) => {
+      preloadPalette();
+      if (returnFocusEl?.closest(".colophon-layer")) {
+        paletteReturnFocusRef.current = colophonReturnFocusRef.current;
+      } else if (returnFocusEl?.closest(".shortcut-layer")) {
+        paletteReturnFocusRef.current = shortcutReturnFocusRef.current;
+      } else if (
+        modalStateRef.current.readerExiting &&
+        returnFocusEl?.closest(".dialog-layer, [data-vaul-drawer]")
+      ) {
+        paletteReturnFocusRef.current = readerReturnFocusRef.current;
+      } else if (returnFocusEl?.closest("#dock-category-popover, #dock-creators-popover")) {
+        paletteReturnFocusRef.current = resolveOverlayTrigger(returnFocusEl);
+      } else {
+        paletteReturnFocusRef.current = returnFocusEl;
+      }
+      setPaletteOpen(true);
+    },
+    [resolveOverlayTrigger],
+  );
 
   const closePalette = useCallback(() => {
     setPaletteOpen(false);
@@ -1213,6 +1232,10 @@ export function App() {
 
   const handleSelectFromPalette = useCallback(
     (slug: string) => {
+      if (slug === activeSlug) {
+        closePalette();
+        return;
+      }
       setPaletteOpen(false);
       if (!promptBySlug.has(slug)) return;
       preloadReader();
@@ -1244,6 +1267,8 @@ export function App() {
       );
     },
     [
+      activeSlug,
+      closePalette,
       activeTrigger,
       activeDomain,
       activeSort,
@@ -1329,13 +1354,31 @@ export function App() {
 
   const handleSlashCommand = useCallback(
     (commandId: SlashCommandId) => {
-      setPaletteOpen(false);
       if (commandId === "lucky") {
+        setPaletteOpen(false);
         const returnFocus = resolveOverlayTrigger(paletteReturnFocusRef.current);
         paletteReturnFocusRef.current = null;
         handleLuckyDraw(returnFocus);
         return;
       }
+      if (commandId === "poteto") {
+        handleSelectFromPalette("high-conviction-decision-audit");
+        toast(
+          uiLang === "en"
+            ? "Are you 100% sure? Would you bet your life on this call?"
+            : "你对自己的决定真有十足把握吗？",
+          { id: "easter-poteto", duration: 4000 },
+        );
+        return;
+      }
+      if (commandId === "shortcuts") {
+        setPaletteOpen(false);
+        const returnFocus = paletteReturnFocusRef.current;
+        paletteReturnFocusRef.current = null;
+        openShortcutHelp(returnFocus);
+        return;
+      }
+      closePalette();
       if (commandId === "matrix") {
         setOverdriveWithToast(!overdrive);
         return;
@@ -1374,64 +1417,15 @@ export function App() {
         );
         return;
       }
-      if (commandId === "poteto") {
-        const targetSlug = "high-conviction-decision-audit";
-        if (promptBySlug.has(targetSlug)) {
-          preloadReader();
-          setReaderExiting(false);
-          setReaderActivated(true);
-          setReaderNavDirection(null);
-          setReaderInitialVariant(0);
-          setReaderInitialUrlVars({});
-          const nextReturnFocus = resolveOverlayTrigger(paletteReturnFocusRef.current);
-          if (nextReturnFocus) {
-            readerReturnFocusRef.current = nextReturnFocus;
-          } else if (!modalStateRef.current.hasActiveItem) {
-            readerReturnFocusRef.current = null;
-          }
-          paletteReturnFocusRef.current = null;
-          setActiveSlug(targetSlug);
-          window.history.pushState(
-            null,
-            "",
-            buildUrl({
-              trigger: activeTrigger,
-              domain: activeDomain,
-              sort: activeSort,
-              author: activeAuthor,
-              query: activeQuery,
-              view: viewMode,
-              slug: targetSlug,
-            }),
-          );
-        }
-        toast(
-          uiLang === "en"
-            ? "Are you 100% sure? Would you bet your life on this call?"
-            : "你对自己的决定真有十足把握吗？",
-          { id: "easter-poteto", duration: 4000 },
-        );
-        return;
-      }
       if (commandId === "theme") {
         handleToggleTheme();
         return;
       }
       if (commandId === "lang") {
         handleToggleLang();
-        return;
-      }
-      if (commandId === "shortcuts") {
-        openShortcutHelp(paletteReturnFocusRef.current);
       }
     },
     [
-      activeTrigger,
-      activeDomain,
-      activeSort,
-      activeAuthor,
-      activeQuery,
-      viewMode,
       uiLang,
       overdrive,
       heroPetActive,
@@ -1439,10 +1433,12 @@ export function App() {
       summonHeroPet,
       dismissHeroPet,
       handleLuckyDraw,
+      handleSelectFromPalette,
       handleToggleSound,
       setOverdriveWithToast,
       handleToggleTheme,
       handleToggleLang,
+      closePalette,
       openShortcutHelp,
       resolveOverlayTrigger,
     ],

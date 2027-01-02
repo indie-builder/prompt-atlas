@@ -148,6 +148,10 @@
   transform: scale(0.992);
 }
 
+.colophon-bar-row:active .colophon-bar-count {
+  color: var(--text-secondary);
+}
+
 .colophon-bar-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -224,7 +228,7 @@
 
 .colophon-secret-tile[data-unlocked="true"] .colophon-secret-icon {
   background: var(--accent-blue);
-  color: #ffffff;
+  color: var(--cta-text);
   box-shadow: none;
 }
 

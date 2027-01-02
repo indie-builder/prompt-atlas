@@ -229,6 +229,9 @@ export function CommandPalette({
               aria-controls="palette-listbox"
               aria-activedescendant={activeDescendant}
               aria-autocomplete="list"
+              aria-label={
+                uiLang === "en" ? "Search prompts or slash commands" : "搜索提示词或快捷指令"
+              }
               className="palette-input"
               placeholder={
                 uiLang === "en"
@@ -285,6 +288,7 @@ export function CommandPalette({
                         type="button"
                         role="option"
                         aria-selected={isSelected}
+                        tabIndex={-1}
                         className="palette-option"
                         onMouseMove={() => {
                           if (activeIndex !== index) setActiveIndex(index);
@@ -334,6 +338,7 @@ export function CommandPalette({
                 {canCommitToMainList && (
                   <button
                     type="button"
+                    tabIndex={-1}
                     className="palette-commit-row tabular-nums"
                     onClick={() => onCommitQuery(trimmedQuery)}
                   >
@@ -368,6 +373,7 @@ export function CommandPalette({
                       type="button"
                       role="option"
                       aria-selected={isSelected}
+                      tabIndex={-1}
                       className="palette-option"
                       onMouseMove={() => {
                         if (activeIndex !== index) setActiveIndex(index);
