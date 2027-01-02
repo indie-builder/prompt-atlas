@@ -150,7 +150,7 @@
 }
 
 .brand-emblem-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 .brand-title-btn {
@@ -219,7 +219,7 @@
 }
 
 .brand-cursor-bar {
-  animation: brandCursorBlink 4.2s ease-in-out infinite;
+  animation: brandCursorBlink 4.2s var(--ease-in-out) infinite;
 }
 
 .brand-chevron[data-pulsing="true"] {
@@ -311,11 +311,13 @@
 
 .floating-dock-anchor {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
   z-index: var(--z-header);
-  max-width: calc(100vw - 20px);
+  display: flex;
+  justify-content: center;
+  padding-inline: 10px;
   pointer-events: none;
 }
 
@@ -484,7 +486,7 @@
 }
 
 .dock-segment-clear:active {
-  transform: scale(0.9);
+  transform: scale(0.95);
 }
 
 .dock-segment-label {
@@ -571,12 +573,17 @@
 }
 
 .dock-category-pos {
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(296px, calc(100% - 24px));
+  display: flex;
+  justify-content: center;
 }
 
 .dock-creators-pos {
   left: 50%;
   transform: translateX(-50%);
+  width: min(360px, calc(100% - 24px));
 }
 
 .dock-popover {
@@ -606,7 +613,7 @@
 
 .dock-category-popover {
   min-width: 232px;
-  max-width: min(296px, calc(100vw - 24px));
+  max-width: 100%;
   max-height: min(72dvh, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -614,11 +621,11 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  transform-origin: bottom left;
+  transform-origin: bottom center;
 }
 
 .dock-creators-popover {
-  width: min(360px, calc(100vw - 24px));
+  width: 100%;
   max-height: min(64dvh, 430px);
   padding: 10px;
   display: flex;
@@ -727,20 +734,18 @@
   }
 
   .dock-category-pos {
-    left: 50%;
-    transform: translateX(-50%);
+    width: min(320px, calc(100% - 24px));
   }
 
   .dock-category-popover {
-    width: min(320px, calc(100vw - 24px));
+    width: 100%;
     max-width: none;
-    transform-origin: bottom center;
   }
 }
 
 @media (pointer: coarse) {
   .floating-dock-anchor {
-    max-width: calc(100vw - 16px);
+    padding-inline: 8px;
   }
 
   .floating-dock {
@@ -1476,6 +1481,7 @@
   pointer-events: none;
   overflow-x: clip;
   overflow-y: visible;
+  container-type: inline-size;
 }
 
 @media (max-width: 767px) {
@@ -1574,7 +1580,7 @@
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
-  max-width: min(240px, calc(100vw - 40px));
+  max-width: min(240px, calc(100cqi - 40px));
   padding: 5px 10px;
   border-radius: 10px;
   background: var(--bg-surface);

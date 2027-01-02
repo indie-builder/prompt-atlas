@@ -292,7 +292,13 @@ export function ReaderHeader({
               <ChevronLeft size={15} strokeWidth={2} aria-hidden="true" />
             </button>
             <span className="reader-pager-count tabular-nums">
-              {currentIndex + 1} / {totalCount}
+              <span
+                className="reader-pager-current"
+                style={{ minWidth: `${String(totalCount).length}ch` }}
+              >
+                {currentIndex + 1}
+              </span>
+              {` / ${totalCount}`}
             </span>
             <button
               type="button"

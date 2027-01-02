@@ -1,5 +1,5 @@
 import { Bookmark, ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AuthorProfile } from "../lib/dataset";
 import {
@@ -86,11 +86,36 @@ export function FilterBar({
   onChangeViewMode,
 }: FilterBarProps) {
   const [triggerTooltip, setTriggerTooltip] = useState<FloatingTooltipState | null>(null);
+  const [triggerFadeRight, setTriggerFadeRight] = useState(false);
+  const triggerStripRef = useRef<HTMLDivElement | null>(null);
   const tabButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const sortButtonRefs = useRef<Map<SortOrder, HTMLButtonElement>>(new Map());
   const tooltipOpenTimerRef = useRef<number | null>(null);
   const tooltipWarmUntilRef = useRef<number>(0);
   const prevUiLangRef = useRef<UiLang>(uiLang);
+
+  const orderedTriggerCounts = ALL_TRIGGER_OPTIONS.map((trigger) =>
+    trigger === activeTrigger ? filteredCount : (triggerCounts.get(trigger) ?? 0),
+  ).join(",");
+
+  const updateTriggerFade = useCallback(() => {
+    const el = triggerStripRef.current;
+    if (!el) return;
+    const next = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
+    setTriggerFadeRight((prev) => (prev === next ? prev : next));
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = triggerStripRef.current;
+    if (!el) return;
+    updateTriggerFade();
+    const observer = new ResizeObserver(updateTriggerFade);
+    observer.observe(el);
+    if (document.fonts) {
+      void document.fonts.ready.then(updateTriggerFade);
+    }
+    return () => observer.disconnect();
+  }, [uiLang, orderedTriggerCounts, updateTriggerFade]);
 
   const hideTriggerTooltip = useCallback(() => {
     if (tooltipOpenTimerRef.current !== null) {
@@ -215,17 +240,22 @@ export function FilterBar({
       >
         <div className="trigger-strip-wrap">
           <div
+            ref={triggerStripRef}
             className="trigger-strip"
             role="tablist"
             aria-label={uiLang === "en" ? "Engineering moment" : "研发场景"}
-            onScroll={hideTriggerTooltip}
+            data-fade-right={triggerFadeRight ? "true" : "false"}
+            onScroll={() => {
+              hideTriggerTooltip();
+              updateTriggerFade();
+            }}
             onPointerLeave={(event) => {
               if (event.pointerType === "mouse") hideTriggerTooltip();
             }}
           >
             <SlidingPillIndicator
               activeKey={activeTrigger}
-              measureKey={`${uiLang}:${filteredCount}`}
+              measureKey={`${uiLang}:${orderedTriggerCounts}`}
               className="trigger-pill-bg"
             />
             {ALL_TRIGGER_OPTIONS.map((trigger, index) => {
@@ -265,9 +295,9 @@ export function FilterBar({
                 >
                   <span className="trigger-pill-label">
                     {label}
-                    {selected && (
-                      <span className="trigger-pill-count tabular-nums">{filteredCount}</span>
-                    )}
+                    <span className="trigger-pill-count tabular-nums">
+                      {selected ? filteredCount : count}
+                    </span>
                   </span>
                 </button>
               );

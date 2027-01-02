@@ -137,11 +137,13 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(2px);
   overflow: hidden;
   transition:
     opacity 150ms var(--ease-out),
-    transform 150ms var(--ease-out);
+    transform 150ms var(--ease-out),
+    visibility 150ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -155,6 +157,7 @@
 
   .card-header-stage[data-hover-peek="true"] .card-header-overlay {
     opacity: 1;
+    visibility: visible;
     transform: translateY(0);
   }
 }
@@ -162,7 +165,9 @@
 @media (prefers-reduced-motion: reduce) {
   .card-header-overlay {
     transform: none;
-    transition: opacity 120ms ease;
+    transition:
+      opacity 120ms ease,
+      visibility 120ms ease;
   }
 
   .card-header-stage[data-hover-peek="true"] .card-header-overlay {
@@ -379,8 +384,11 @@
   background: var(--bg-recessed);
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   overflow: hidden;
-  transition: opacity 150ms var(--ease-out);
+  transition:
+    opacity 150ms var(--ease-out),
+    visibility 150ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -394,6 +402,7 @@
 
   .card-preview[data-hover-peek="true"] .card-preview-overlay {
     opacity: 1;
+    visibility: visible;
   }
 }
 
@@ -427,28 +436,25 @@
 .card-footer {
   margin-top: 14px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 6px 12px;
   font-size: 0.8125rem;
   line-height: 1.35;
   color: var(--text-muted);
   min-width: 0;
+  overflow: visible;
 }
 
 .card-footer-meta {
   display: flex;
+  flex: 1 1 180px;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
   min-width: 0;
-}
-
-@media (min-width: 768px) {
-  .card-footer-meta {
-    flex-wrap: nowrap;
-    overflow: hidden;
-  }
+  overflow: visible;
 }
 
 .card-meta-date {
@@ -510,6 +516,7 @@
   padding: 2px 5px;
   margin-inline: -5px;
   border-radius: var(--radius-pill);
+  font-weight: 500;
   color: inherit;
   transition:
     color 140ms ease,
@@ -533,7 +540,7 @@
 }
 
 .heat-heart-btn:active {
-  transform: scale(0.93);
+  transform: scale(0.96);
 }
 
 .heart-burst {
@@ -550,7 +557,7 @@
   height: 3px;
   border-radius: 50%;
   background: var(--heart-rose);
-  animation: heartSparkBurst 380ms var(--ease-out) forwards;
+  animation: heartSparkBurst 260ms var(--ease-out) forwards;
 }
 
 .heart-spark:nth-child(1) {
@@ -665,6 +672,10 @@
   flex-shrink: 0;
 }
 
+.card-meta-moment .stacked-label {
+  justify-items: start;
+}
+
 .card-author-chip {
   position: relative;
   z-index: 2;
@@ -723,6 +734,7 @@
   align-items: center;
   justify-content: center;
   min-height: 30px;
+  margin-left: auto;
   padding: 0 6px;
   border-radius: var(--radius-control);
   font-size: 0.8125rem;
@@ -881,6 +893,7 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
+  visibility: hidden;
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.4;
@@ -889,7 +902,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: opacity 140ms var(--ease-out);
+  transition:
+    opacity 140ms var(--ease-out),
+    visibility 140ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -903,6 +918,7 @@
 
   .compact-title-cell[data-hover-peek="true"] .compact-title-overlay {
     opacity: 1;
+    visibility: visible;
   }
 }
 

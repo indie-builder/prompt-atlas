@@ -34,7 +34,7 @@
 
 .colophon-surface {
   pointer-events: auto;
-  width: min(580px, calc(100vw - 32px));
+  width: min(580px, 100%);
   max-height: min(92dvh, 820px);
   display: flex;
   flex-direction: column;

@@ -9,6 +9,7 @@ interface CopyMorphButtonProps {
   ariaLabel: string;
   onAction: () => Promise<boolean>;
   className?: string;
+  disabled?: boolean;
 }
 
 export function CopyMorphButton({
@@ -19,22 +20,40 @@ export function CopyMorphButton({
   ariaLabel,
   onAction,
   className,
+  disabled,
 }: CopyMorphButtonProps) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  const callIdRef = useRef(0);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
       }
     };
   }, []);
 
+  useEffect(() => {
+    if (!disabled) return;
+    callIdRef.current += 1;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setCopied(false);
+  }, [disabled]);
+
   async function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
+    if (disabled) return;
+    const callId = callIdRef.current + 1;
+    callIdRef.current = callId;
     const ok = await onAction();
-    if (!ok) return;
+    if (!ok || !mountedRef.current || callId !== callIdRef.current) return;
     setCopied(true);
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
@@ -60,6 +79,7 @@ export function CopyMorphButton({
       className={combinedClass}
       aria-label={copied ? copiedLabel : ariaLabel}
       onClick={handleClick}
+      disabled={disabled}
       data-copied={copied ? "true" : "false"}
     >
       <span className="morph-icon-slot" aria-hidden="true">

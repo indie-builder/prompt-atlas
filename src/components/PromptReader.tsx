@@ -116,6 +116,7 @@ interface ReaderSessionProps {
   currentIndex: number;
   totalCount: number;
   navDirection: ReaderNavDirection;
+  animateNav: boolean;
   onToggleBookmark: (slug: string) => void;
   onSelectAuthor: (handle: string) => void;
   onStep: (direction: "prev" | "next") => void;
@@ -133,6 +134,7 @@ function PromptReaderSession({
   currentIndex,
   totalCount,
   navDirection,
+  animateNav,
   onToggleBookmark,
   onSelectAuthor,
   onStep,
@@ -361,7 +363,10 @@ function PromptReaderSession({
       />
 
       <div ref={bodyRef} tabIndex={-1} className="reader-body">
-        <div className="reader-body-stage" data-nav-dir={navDirection ?? "none"}>
+        <div
+          className="reader-body-stage"
+          data-nav-dir={animateNav ? (navDirection ?? "none") : "none"}
+        >
           {activePair ? (
             <ReaderTemplate
               item={item}
@@ -491,6 +496,7 @@ function PromptReaderSession({
         slug={item.slug}
         blockKey={primaryCopyBlock?.id ?? "markdown"}
         uiLang={uiLang}
+        hasActiveVariables={activeVariables.length > 0}
         hasAnyFilledValue={hasAnyFilledValue}
         primaryIdleLabel={primaryIdleLabel}
         primaryCopiedLabel={primaryCopiedLabel}
@@ -527,6 +533,7 @@ export function PromptReader({
     item ? { item, isSaved, currentIndex, totalCount, navDirection } : null,
   );
   const [prevIsDesktop, setPrevIsDesktop] = useState(isDesktop);
+  const [keyboardStep, setKeyboardStep] = useState(false);
   const exitTimerRef = useRef<number | null>(null);
   const currentItemRef = useRef<PromptItem | null>(item);
   const onExitCompleteRef = useRef(onExitComplete);
@@ -640,6 +647,14 @@ export function PromptReader({
     };
   }, [item, isDesktop, escapeDisabled, onClose]);
 
+  const handlePointerStep = useCallback(
+    (direction: "prev" | "next") => {
+      setKeyboardStep(false);
+      onStep(direction);
+    },
+    [onStep],
+  );
+
   useEffect(() => {
     if (!item || totalCount <= 1 || currentIndex < 0) return;
     function handleStepKeyDown(event: KeyboardEvent) {
@@ -660,9 +675,11 @@ export function PromptReader({
       }
       if (event.key === "ArrowLeft" && currentIndex > 0) {
         event.preventDefault();
+        setKeyboardStep(true);
         onStep("prev");
       } else if (event.key === "ArrowRight" && currentIndex < totalCount - 1) {
         event.preventDefault();
+        setKeyboardStep(true);
         onStep("next");
       }
     }
@@ -729,9 +746,10 @@ export function PromptReader({
                   currentIndex={activeSnapshot.currentIndex}
                   totalCount={activeSnapshot.totalCount}
                   navDirection={activeSnapshot.navDirection}
+                  animateNav={!keyboardStep}
                   onToggleBookmark={onToggleBookmark}
                   onSelectAuthor={onSelectAuthor}
-                  onStep={onStep}
+                  onStep={handlePointerStep}
                   onClose={handleRequestClose}
                   onSelectSlug={onSelectSlug}
                   isDrawer={true}
@@ -776,9 +794,10 @@ export function PromptReader({
             currentIndex={activeSnapshot.currentIndex}
             totalCount={activeSnapshot.totalCount}
             navDirection={activeSnapshot.navDirection}
+            animateNav={!keyboardStep}
             onToggleBookmark={onToggleBookmark}
             onSelectAuthor={onSelectAuthor}
-            onStep={onStep}
+            onStep={handlePointerStep}
             onClose={handleRequestClose}
             onSelectSlug={onSelectSlug}
             isDrawer={false}

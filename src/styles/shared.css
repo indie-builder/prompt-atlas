@@ -188,13 +188,18 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover {
+  .btn-primary:not(:disabled):hover {
     background: var(--cta-bg-hover);
   }
 }
 
-.btn-primary:active {
+.btn-primary:not(:disabled):active {
   transform: scale(0.97);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
@@ -226,15 +231,20 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn-secondary:hover {
+  .btn-secondary:not(:disabled):hover {
     background-color: var(--bg-hover);
     box-shadow: var(--shadow-border-hover);
   }
 }
 
-.btn-secondary:active {
+.btn-secondary:not(:disabled):active {
   background-color: var(--bg-active);
   transform: scale(0.97);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .morph-icon-slot {
@@ -299,12 +309,33 @@
   justify-items: center;
 }
 
-.stacked-label > span {
+:where(.stacked-label) > span {
   grid-area: 1 / 1;
+  opacity: 1;
+  filter: blur(0);
+  visibility: visible;
+  transition:
+    opacity 160ms var(--ease-out),
+    filter 160ms var(--ease-out),
+    visibility 160ms;
 }
 
 .stacked-label-hidden {
+  opacity: 0;
+  filter: blur(1.5px);
   visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.stacked-label) > span {
+    transition:
+      opacity 120ms ease,
+      visibility 120ms;
+  }
+
+  .stacked-label-hidden {
+    filter: none;
+  }
 }
 
 .shortcut-layer {
@@ -336,7 +367,7 @@
 
 .shortcut-surface {
   pointer-events: auto;
-  width: min(460px, calc(100vw - 32px));
+  width: min(460px, 100%);
   max-height: min(82dvh, 560px);
   display: flex;
   flex-direction: column;
@@ -476,13 +507,29 @@
   transition: transform 180ms var(--ease-spring);
 }
 
+.shortcut-switch:active .shortcut-switch-thumb {
+  transform: scale(0.94);
+}
+
 .shortcut-switch[data-checked="true"] .shortcut-switch-thumb {
   transform: translateX(18px);
+}
+
+.shortcut-switch[data-checked="true"]:active .shortcut-switch-thumb {
+  transform: translateX(18px) scale(0.94);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .shortcut-switch-thumb {
     transition: none;
+  }
+
+  .shortcut-switch:active .shortcut-switch-thumb {
+    transform: translateX(0);
+  }
+
+  .shortcut-switch[data-checked="true"]:active .shortcut-switch-thumb {
+    transform: translateX(18px);
   }
 }
 

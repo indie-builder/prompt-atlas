@@ -43,7 +43,7 @@
 
 .palette-surface {
   pointer-events: auto;
-  width: min(560px, calc(100vw - 24px));
+  width: min(560px, 100%);
   max-height: min(68dvh, 520px);
   display: flex;
   flex-direction: column;

@@ -6,6 +6,7 @@ interface ReaderActionsProps {
   slug: string;
   blockKey: string;
   uiLang: UiLang;
+  hasActiveVariables: boolean;
   hasAnyFilledValue: boolean;
   primaryIdleLabel: string;
   primaryCopiedLabel: string;
@@ -20,6 +21,7 @@ export function ReaderActions({
   slug,
   blockKey,
   uiLang,
+  hasActiveVariables,
   hasAnyFilledValue,
   primaryIdleLabel,
   primaryCopiedLabel,
@@ -42,16 +44,15 @@ export function ReaderActions({
           onAction={onCopyShareLink}
         />
 
-        {hasAnyFilledValue && (
+        {hasActiveVariables && (
           <CopyMorphButton
-            key={`${slug}-${uiLang}-param-share`}
+            key={`${slug}-${blockKey}-${uiLang}-param-share`}
             variant="secondary"
             icon="link"
+            disabled={!hasAnyFilledValue}
             idleLabel={uiLang === "en" ? "With values" : "含参数分享"}
             copiedLabel={uiLang === "en" ? "Copied" : "已复制"}
-            ariaLabel={
-              uiLang === "en" ? "Copy parameterized share link" : "复制含已填参数的分享链接"
-            }
+            ariaLabel={uiLang === "en" ? "Share link — With values" : "含参数分享当前提示词链接"}
             onAction={onCopyParameterizedLink}
           />
         )}
@@ -60,8 +61,8 @@ export function ReaderActions({
           type="button"
           className="btn-secondary reader-export-btn"
           disabled={exportingPng}
-          title={uiLang === "en" ? "Save specimen PNG" : "保存提示词标本图片"}
-          aria-label={uiLang === "en" ? "Save specimen PNG" : "保存提示词标本图片"}
+          title={uiLang === "en" ? "Save specimen PNG" : "保存提示词标本 PNG 图片"}
+          aria-label={uiLang === "en" ? "Save specimen PNG" : "保存提示词标本 PNG 图片"}
           onClick={() => {
             void onExportPng();
           }}

@@ -91,7 +91,7 @@
 
 .dialog-surface {
   pointer-events: auto;
-  width: min(680px, calc(100vw - 32px));
+  width: min(680px, 100%);
   max-height: min(84dvh, 780px);
   display: flex;
   flex-direction: column;
@@ -145,7 +145,7 @@
 }
 
 .dialog-surface-wide {
-  width: min(920px, calc(100vw - 48px));
+  width: min(920px, calc(100% - 16px));
 }
 
 .vaul-overlay {
@@ -292,6 +292,11 @@
   font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
+}
+
+.reader-pager-current {
+  display: inline-block;
+  text-align: right;
 }
 
 @media (max-width: 420px) {
@@ -785,6 +790,17 @@
   overflow-wrap: anywhere;
 }
 
+@keyframes varTipEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .variable-counterpart-tip {
   display: none;
   position: absolute;
@@ -801,7 +817,8 @@
   line-height: 1.45;
   pointer-events: none;
   overflow-wrap: anywhere;
-  animation: fadeOnly 140ms ease both;
+  transform-origin: bottom left;
+  animation: varTipEnter 140ms var(--ease-out) both;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -910,7 +927,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reader-header-popover {
+  .reader-header-popover,
+  .variable-counterpart-tip {
     animation-name: fadeOnly;
     animation-duration: 120ms;
     animation-timing-function: ease;
@@ -1054,7 +1072,8 @@
   border-radius: var(--radius-control);
   transition:
     text-decoration-color 150ms ease,
-    color 150ms ease;
+    color 150ms ease,
+    opacity 120ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1063,19 +1082,34 @@
   }
 }
 
+.md-prompt-link:active {
+  color: var(--accent-blue-text);
+  text-decoration-color: var(--accent-blue-text);
+  opacity: 0.78;
+}
+
 .md-external-link {
   font-weight: 500;
   color: var(--text-strong);
   text-decoration: underline;
   text-decoration-color: var(--hairline-strong);
   text-underline-offset: 3px;
-  transition: text-decoration-color 150ms ease;
+  transition:
+    text-decoration-color 150ms ease,
+    color 150ms ease,
+    opacity 120ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .md-external-link:hover {
     text-decoration-color: var(--text-strong);
   }
+}
+
+.md-external-link:active {
+  color: var(--accent-blue-text);
+  text-decoration-color: var(--accent-blue-text);
+  opacity: 0.78;
 }
 
 .reader-links-section {
@@ -1278,12 +1312,25 @@
     width: 100%;
   }
 
+  .reader-action-group .btn-secondary {
+    padding: 0 8px;
+    gap: 5px;
+  }
+
   .reader-action-group-end {
     margin-left: 0;
   }
 
   .reader-action-group-end .btn-primary {
     flex: 1;
+  }
+}
+
+@media (max-width: 380px) {
+  .reader-action-group .btn-secondary {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 0.75rem;
   }
 }
 

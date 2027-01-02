@@ -121,7 +121,8 @@ export const PromptCard = memo(function PromptCard({
   const bilingual = hasBilingualBlocks(item.promptBlocks);
   const variableCount = item.variables.length;
   const primarySource = item.sources[0];
-  const primaryMeta = getPrimaryItemMeta(item, effectiveLang);
+  const primaryMetaZh = getPrimaryItemMeta(item, "zh");
+  const primaryMetaEn = getPrimaryItemMeta(item, "en");
   const publishDate = formatPublishDate(item.publishedAt);
   const publishDateTitle = formatPublishDateTitle(item.publishedAt, effectiveLang);
   const popularity = useMemo(() => getPrimaryPopularity(item), [item]);
@@ -131,15 +132,15 @@ export const PromptCard = memo(function PromptCard({
     : "";
   const shouldEnter = animateInitial && index < 6;
 
-  const inlineToggleLabel =
-    effectiveLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
+  const zhToggleLabel = originLang === "en" ? "显示原文" : "English";
+  const enToggleLabel = "查看中文";
 
   const inlineToggleAria =
     effectiveLang === "zh"
       ? originLang === "en"
-        ? `显示「${item.title}」英文原文`
-        : `切换「${item.title}」为英文`
-      : `查看「${item.title}」中文`;
+        ? `${zhToggleLabel} — 切换「${item.title}」为英文原文`
+        : `${zhToggleLabel} — 切换「${item.title}」为英文`
+      : `${enToggleLabel} — 切换「${item.title}」为中文`;
 
   function scheduleHeaderPeek(next: boolean, delayMs: number) {
     if (headerTimerRef.current !== null) {
@@ -409,7 +410,24 @@ export const PromptCard = memo(function PromptCard({
               <span className="card-author-handle">@{primarySource.authorHandle}</span>
             </button>
           )}
-          {!hideMomentMeta && <span className="card-meta-moment tabular-nums">{primaryMeta}</span>}
+          {!hideMomentMeta && (
+            <span className="card-meta-moment tabular-nums">
+              <span className="stacked-label">
+                <span
+                  className={effectiveLang === "zh" ? undefined : "stacked-label-hidden"}
+                  aria-hidden={effectiveLang !== "zh"}
+                >
+                  {primaryMetaZh}
+                </span>
+                <span
+                  className={effectiveLang === "en" ? undefined : "stacked-label-hidden"}
+                  aria-hidden={effectiveLang !== "en"}
+                >
+                  {primaryMetaEn}
+                </span>
+              </span>
+            </span>
+          )}
           {popularity && (
             <span
               className="card-heat-stats tabular-nums"
@@ -504,7 +522,20 @@ export const PromptCard = memo(function PromptCard({
             setOverrideLang(effectiveLang === "zh" ? "en" : "zh");
           }}
         >
-          {inlineToggleLabel}
+          <span className="stacked-label">
+            <span
+              className={effectiveLang === "zh" ? undefined : "stacked-label-hidden"}
+              aria-hidden={effectiveLang !== "zh"}
+            >
+              {zhToggleLabel}
+            </span>
+            <span
+              className={effectiveLang === "en" ? undefined : "stacked-label-hidden"}
+              aria-hidden={effectiveLang !== "en"}
+            >
+              {enToggleLabel}
+            </span>
+          </span>
         </button>
       </div>
     </article>

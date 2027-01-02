@@ -334,7 +334,7 @@ export function CommandPalette({
                 {canCommitToMainList && (
                   <button
                     type="button"
-                    className="palette-commit-row"
+                    className="palette-commit-row tabular-nums"
                     onClick={() => onCommitQuery(trimmedQuery)}
                   >
                     <span className="palette-commit-left">
