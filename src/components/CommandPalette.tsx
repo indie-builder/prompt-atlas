@@ -1,5 +1,5 @@
 import { Bookmark, Heart, ListFilter, Search } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { searchPrompts } from "../lib/dataset";
 import { filterSlashCommands, type SlashCommandId } from "../lib/easterEggs";
 import {
@@ -97,21 +97,22 @@ export function CommandPalette({
   const resultCount = isSlashMode ? slashResults.length : promptResults.length;
   const safeActiveIndex = resultCount > 0 ? Math.min(activeIndex, resultCount - 1) : -1;
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const inputEl = inputRef.current;
+    if (!inputEl) return;
+    inputEl.focus({ preventScroll: true });
+    if (initialQuery.length > 0) {
+      inputEl.select();
+    }
+  }, [open, initialQuery]);
+
   useEffect(() => {
     if (!open) return;
     setQuery(initialQuery);
     setActiveIndex(0);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    window.requestAnimationFrame(() => {
-      const inputEl = inputRef.current;
-      if (inputEl) {
-        inputEl.focus();
-        if (initialQuery.length > 0) {
-          inputEl.select();
-        }
-      }
-    });
     return () => {
       document.body.style.overflow = previousOverflow;
     };
@@ -261,6 +262,12 @@ export function CommandPalette({
             role="listbox"
             aria-label={uiLang === "en" ? "Prompt results" : "搜索结果"}
             className="palette-list"
+            onWheel={(event) => {
+              event.nativeEvent.stopPropagation();
+            }}
+            onTouchMove={(event) => {
+              event.nativeEvent.stopPropagation();
+            }}
           >
             {isSlashMode ? (
               slashResults.length > 0 ? (

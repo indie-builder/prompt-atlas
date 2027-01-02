@@ -30,14 +30,14 @@ export function SlidingPillIndicator({
     animated: false,
   });
   const lastActiveKeyRef = useRef<string | null>(null);
-  const lastMeasureKeyRef = useRef<string>(measureKey);
 
   useLayoutEffect(() => {
     const container = indicatorRef.current?.parentElement ?? null;
     if (!container) return;
-    lastMeasureKeyRef.current = measureKey;
+    let cancelled = false;
 
-    function measure(nextAnimated: boolean | null) {
+    function measure(nextAnimated: boolean) {
+      if (cancelled) return;
       const root = indicatorRef.current?.parentElement ?? null;
       if (!root) return;
       const activeButton = root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
@@ -50,14 +50,12 @@ export function SlidingPillIndicator({
       const nextWidth = activeButton.offsetWidth;
       const nextHeight = activeButton.offsetHeight;
       setMetrics((prev) => {
-        const resolvedAnimated = nextAnimated === null ? prev.animated : nextAnimated;
         if (
           prev.visible &&
           prev.left === nextLeft &&
           prev.top === nextTop &&
           prev.width === nextWidth &&
-          prev.height === nextHeight &&
-          prev.animated === resolvedAnimated
+          prev.height === nextHeight
         ) {
           return prev;
         }
@@ -67,18 +65,19 @@ export function SlidingPillIndicator({
           width: nextWidth,
           height: nextHeight,
           visible: true,
-          animated: resolvedAnimated,
+          animated: nextAnimated,
         };
       });
     }
 
+    const activeButton = container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const isKeyboardSelect = activeButton !== null && activeButton.matches(":focus-visible");
     const keyChanged = lastActiveKeyRef.current !== null && lastActiveKeyRef.current !== activeKey;
     lastActiveKeyRef.current = activeKey;
-    measure(keyChanged ? true : null);
+    measure(keyChanged && !isKeyboardSelect);
 
-    const activeButton = container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     const observer = new ResizeObserver(() => {
-      measure(null);
+      measure(false);
     });
     observer.observe(container);
     if (activeButton) {
@@ -87,11 +86,12 @@ export function SlidingPillIndicator({
 
     if (typeof document !== "undefined" && document.fonts) {
       void document.fonts.ready.then(() => {
-        measure(null);
+        measure(false);
       });
     }
 
     return () => {
+      cancelled = true;
       observer.disconnect();
     };
   }, [activeKey, measureKey]);

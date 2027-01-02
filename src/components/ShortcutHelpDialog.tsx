@@ -124,7 +124,15 @@ export function ShortcutHelpDialog({
             </button>
           </div>
 
-          <div className="shortcut-list">
+          <div
+            className="shortcut-list"
+            onWheel={(event) => {
+              event.nativeEvent.stopPropagation();
+            }}
+            onTouchMove={(event) => {
+              event.nativeEvent.stopPropagation();
+            }}
+          >
             {SHORTCUT_ROWS.map((row) => {
               const dimmed = row.singleKey && !singleKeyEnabled;
               return (

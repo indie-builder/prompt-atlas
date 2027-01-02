@@ -1,20 +1,19 @@
 .digital-rain-backdrop {
+  --rain-ambient-height: clamp(300px, 48svh, 620px);
   position: fixed;
   inset: 0 0 auto;
   z-index: 0;
   pointer-events: none;
-  height: 48dvh;
-  min-height: 300px;
-  max-height: 620px;
+  height: 100dvh;
+  min-height: 0;
+  max-height: none;
   overflow: hidden;
-  transition:
-    height 420ms var(--ease-out),
-    max-height 420ms var(--ease-out);
+  clip-path: inset(0 0 calc(100% - var(--rain-ambient-height)) 0);
+  transition: clip-path 260ms var(--ease-in-out);
 }
 
 .digital-rain-backdrop[data-overdrive="true"] {
-  height: 100dvh;
-  max-height: 100dvh;
+  clip-path: inset(0 0 0 0);
 }
 
 .digital-rain-backdrop::before {
@@ -22,11 +21,16 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: var(--rain-ambient-glow);
+  background-image: var(--rain-ambient-glow);
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% var(--rain-ambient-height);
 }
 
-.digital-rain-backdrop[data-overdrive="true"]::before {
-  background: var(--rain-overdrive-glow);
+.digital-rain-backdrop[data-overdrive="true"]::before,
+.digital-rain-backdrop[data-closing="true"]::before {
+  background-image: var(--rain-overdrive-glow);
+  background-size: 100% 100%;
 }
 
 .digital-rain-canvas {
@@ -36,11 +40,18 @@
   display: block;
   -webkit-mask-image: linear-gradient(#000 45%, #0000 96%);
   mask-image: linear-gradient(#000 45%, #0000 96%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% var(--rain-ambient-height);
+  mask-size: 100% var(--rain-ambient-height);
 }
 
-.digital-rain-backdrop[data-overdrive="true"] .digital-rain-canvas {
+.digital-rain-backdrop[data-overdrive="true"] .digital-rain-canvas,
+.digital-rain-backdrop[data-closing="true"] .digital-rain-canvas {
   -webkit-mask-image: linear-gradient(#000 72%, #0000 100%);
   mask-image: linear-gradient(#000 72%, #0000 100%);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -50,14 +61,14 @@
 }
 
 .vaul-drawer-wrapper {
-  min-height: 100dvh;
+  min-height: 100svh;
   background: var(--bg-canvas);
 }
 
 .page-shell {
   position: relative;
   z-index: 1;
-  min-height: 100dvh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   overflow-x: clip;

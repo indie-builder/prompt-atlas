@@ -98,7 +98,15 @@ export function ColophonDialog({
             </button>
           </div>
 
-          <div className="colophon-body">
+          <div
+            className="colophon-body"
+            onWheel={(event) => {
+              event.nativeEvent.stopPropagation();
+            }}
+            onTouchMove={(event) => {
+              event.nativeEvent.stopPropagation();
+            }}
+          >
             <section className="colophon-section">
               <p className="colophon-note">
                 {uiLang === "en"

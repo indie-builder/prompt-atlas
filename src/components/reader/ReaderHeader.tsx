@@ -145,6 +145,7 @@ export function ReaderHeader({
             <button
               type="button"
               className="reader-author-chip"
+              data-vaul-no-drag=""
               title={
                 uiLang === "en"
                   ? `Filter prompts by @${primarySource.authorHandle}`
@@ -241,7 +242,7 @@ export function ReaderHeader({
         )}
       </div>
 
-      <div className="reader-header-actions">
+      <div className="reader-header-actions" data-vaul-no-drag="">
         {showPager && (
           <nav
             className="reader-pager"

@@ -7,9 +7,10 @@ interface AsciiAtmosphereProps {
 }
 
 interface RainColumn {
+  col: number;
   x: number;
   headRow: number;
-  speed: number;
+  baseSpeed: number;
   tailLength: number;
   mutateAccum: number;
   accentBlue: boolean;
@@ -33,6 +34,7 @@ interface TrailPoint {
 
 interface LoopController {
   setPaused: (nextPaused: boolean) => void;
+  setAppearance: (nextTheme: "light" | "dark", nextOverdrive: boolean) => void;
 }
 
 const CHARSET = "0123456789ABCDEFabcdef/+*#<>-:=.{}[]";
@@ -43,6 +45,7 @@ const COL_SPACING = 22;
 const ROW_HEIGHT = 20;
 const TRAIL_LUT_SIZE = 16;
 const FRAME_INTERVAL_MS = 34;
+const OVERDRIVE_EXIT_MS = 260;
 const RIPPLE_RADIUS = 95;
 const SHOCKWAVE_DURATION_MS = 880;
 const SHOCKWAVE_MAX_RADIUS = 240;
@@ -143,59 +146,80 @@ export function AsciiAtmosphere({
   paused = false,
   overdrive = false,
 }: AsciiAtmosphereProps) {
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const ambientProbeRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const themeRef = useRef(theme);
+  const overdriveRef = useRef(overdrive);
   const pausedRef = useRef(paused);
   const controllerRef = useRef<LoopController | null>(null);
 
   useEffect(() => {
-    pausedRef.current = paused;
-    controllerRef.current?.setPaused(paused);
-  }, [paused]);
-
-  useEffect(() => {
+    const backdrop = backdropRef.current;
+    const ambientProbe = ambientProbeRef.current;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!backdrop || !canvas) return;
     const context = canvas.getContext("2d");
     if (!context) return;
 
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
 
-    const monoHead = overdrive
-      ? theme === "dark"
-        ? "rgba(96, 165, 250, 0.58)"
-        : "rgba(37, 99, 235, 0.48)"
-      : theme === "dark"
-        ? "rgba(250, 250, 250, 0.26)"
-        : "rgba(32, 32, 32, 0.22)";
-    const blueHead = overdrive
-      ? theme === "dark"
-        ? "rgba(125, 211, 252, 0.78)"
-        : "rgba(29, 78, 216, 0.64)"
-      : theme === "dark"
-        ? "rgba(147, 197, 253, 0.50)"
-        : "rgba(59, 130, 246, 0.42)";
-    const rippleHead = overdrive
-      ? theme === "dark"
-        ? "rgba(186, 230, 253, 0.92)"
-        : "rgba(2, 132, 199, 0.82)"
-      : theme === "dark"
-        ? "rgba(125, 211, 252, 0.78)"
-        : "rgba(37, 99, 235, 0.68)";
+    let activeTheme = themeRef.current;
+    let activeOverdrive = overdriveRef.current;
+    let activePaused = pausedRef.current;
+    let monoHead = "";
+    let blueHead = "";
+    let rippleHead = "";
+    let monoTrailLut: string[] = [];
+    let blueTrailLut: string[] = [];
+    let rippleTrailLut: string[] = [];
+    let skipThreshold = 0.24;
+    let blueThreshold = 0.4;
+    let speedMultiplier = 1;
 
-    const monoTrailLut = buildTrailLut(theme, "mono", overdrive);
-    const blueTrailLut = buildTrailLut(theme, "blue", overdrive);
-    const rippleTrailLut = buildTrailLut(theme, "ripple", overdrive);
+    function syncPalette() {
+      monoHead = activeOverdrive
+        ? activeTheme === "dark"
+          ? "rgba(96, 165, 250, 0.58)"
+          : "rgba(37, 99, 235, 0.48)"
+        : activeTheme === "dark"
+          ? "rgba(250, 250, 250, 0.26)"
+          : "rgba(32, 32, 32, 0.22)";
+      blueHead = activeOverdrive
+        ? activeTheme === "dark"
+          ? "rgba(125, 211, 252, 0.78)"
+          : "rgba(29, 78, 216, 0.64)"
+        : activeTheme === "dark"
+          ? "rgba(147, 197, 253, 0.50)"
+          : "rgba(59, 130, 246, 0.42)";
+      rippleHead = activeOverdrive
+        ? activeTheme === "dark"
+          ? "rgba(186, 230, 253, 0.92)"
+          : "rgba(2, 132, 199, 0.82)"
+        : activeTheme === "dark"
+          ? "rgba(125, 211, 252, 0.78)"
+          : "rgba(37, 99, 235, 0.68)";
+      monoTrailLut = buildTrailLut(activeTheme, "mono", activeOverdrive);
+      blueTrailLut = buildTrailLut(activeTheme, "blue", activeOverdrive);
+      rippleTrailLut = buildTrailLut(activeTheme, "ripple", activeOverdrive);
+      skipThreshold = activeOverdrive ? 0.08 : 0.24;
+      blueThreshold = activeOverdrive ? 0.78 : 0.4;
+      speedMultiplier = activeOverdrive ? 1.7 : 1;
+    }
 
-    const skipThreshold = overdrive ? 0.08 : 0.24;
-    const blueThreshold = overdrive ? 0.78 : 0.4;
-    const speedMultiplier = overdrive ? 1.7 : 1;
+    syncPalette();
 
     let columns: RainColumn[] = [];
     let colCount = 0;
     let rowCount = 0;
     let cssWidth = 1;
     let cssHeight = 1;
+    let ambientHeight = 1;
+    let transformReady = false;
+    let cachedCanvasRect: DOMRect | null = null;
+    let closingActive = false;
+    let closingTimer = 0;
     let rafId = 0;
     let lastTime = 0;
     let lastRenderTime = 0;
@@ -206,24 +230,55 @@ export function AsciiAtmosphere({
     let activePointerId: number | null = null;
     let lastTrailAt = 0;
 
-    function initStreams(width: number, height: number) {
-      colCount = Math.max(1, Math.ceil(width / COL_SPACING));
-      rowCount = Math.max(12, Math.ceil(height / ROW_HEIGHT) + 2);
-      const nextColumns: RainColumn[] = [];
+    function cancelClosingTimer() {
+      if (closingTimer !== 0) {
+        window.clearTimeout(closingTimer);
+        closingTimer = 0;
+      }
+      closingActive = false;
+      backdrop?.removeAttribute("data-closing");
+    }
 
-      for (let col = 0; col < colCount; col += 1) {
-        if (seeded(col, 1) < skipThreshold) continue;
-        const tailLength = 7 + Math.floor(seeded(col, 2) * (overdrive ? 12 : 10));
-        const speed = (2.4 + seeded(col, 3) * 4.4) * speedMultiplier;
-        const headRow = seeded(col, 4) * (rowCount + tailLength) - tailLength * 0.4;
+    function readAmbientHeight(fallbackHeight: number): number {
+      const measured = ambientProbe ? ambientProbe.getBoundingClientRect().height : 0;
+      return measured > 0 ? measured : fallbackHeight;
+    }
+
+    function syncStreams(width: number, height: number) {
+      const nextColCount = Math.max(1, Math.ceil(width / COL_SPACING));
+      const nextRowCount = Math.max(12, Math.ceil(height / ROW_HEIGHT) + 2);
+      const activeCols = new Set<number>();
+
+      columns = columns.filter((stream) => {
+        if (stream.col >= nextColCount || seeded(stream.col, 1) < skipThreshold) {
+          return false;
+        }
+        activeCols.add(stream.col);
+        return true;
+      });
+
+      if (nextRowCount > rowCount) {
+        for (const stream of columns) {
+          for (let row = stream.glyphs.length; row < nextRowCount; row += 1) {
+            stream.glyphs.push(pickGlyph(seeded(stream.col * 31 + row, 5)));
+          }
+        }
+      }
+
+      for (let col = 0; col < nextColCount; col += 1) {
+        if (activeCols.has(col) || seeded(col, 1) < skipThreshold) continue;
+        const tailLength = 7 + Math.floor(seeded(col, 2) * (activeOverdrive ? 12 : 10));
+        const baseSpeed = 2.4 + seeded(col, 3) * 4.4;
+        const headRow = seeded(col, 4) * (nextRowCount + tailLength) - tailLength * 0.4;
         const accentBlue = seeded(col, 29) < blueThreshold;
-        const glyphs = Array.from({ length: rowCount }, (_, row) =>
+        const glyphs = Array.from({ length: nextRowCount }, (_, row) =>
           pickGlyph(seeded(col * 31 + row, 5)),
         );
-        nextColumns.push({
+        columns.push({
+          col,
           x: col * COL_SPACING + 6,
           headRow,
-          speed,
+          baseSpeed,
           tailLength,
           mutateAccum: seeded(col, 6),
           accentBlue,
@@ -231,7 +286,9 @@ export function AsciiAtmosphere({
           glyphs,
         });
       }
-      columns = nextColumns;
+
+      colCount = nextColCount;
+      rowCount = nextRowCount;
     }
 
     function applySize(rawWidth: number, rawHeight: number) {
@@ -241,14 +298,20 @@ export function AsciiAtmosphere({
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const targetW = Math.floor(width * dpr);
       const targetH = Math.floor(height * dpr);
+      const sizeChanged = targetW !== canvas.width || targetH !== canvas.height;
       cssWidth = width;
       cssHeight = height;
-      if (columns.length === 0 || canvas.width !== targetW || canvas.height !== targetH) {
+      cachedCanvasRect = null;
+      ambientHeight = readAmbientHeight(height);
+      if (sizeChanged) {
         canvas.width = targetW;
         canvas.height = targetH;
-        initStreams(width, height);
       }
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (sizeChanged || !transformReady) {
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        transformReady = true;
+      }
+      syncStreams(width, height);
     }
 
     function clearInteractions() {
@@ -256,6 +319,7 @@ export function AsciiAtmosphere({
       trailPoints = [];
       draggingCanvas = false;
       activePointerId = null;
+      cachedCanvasRect = null;
       for (const stream of columns) {
         stream.rippleBoost = 0;
       }
@@ -266,6 +330,13 @@ export function AsciiAtmosphere({
       context.clearRect(0, 0, cssWidth, cssHeight);
       context.font = '400 12px ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace';
       context.textBaseline = "top";
+
+      const visibleHeight =
+        activeOverdrive || closingActive ? cssHeight : Math.min(cssHeight, ambientHeight);
+      const visibleRowLimit = Math.max(
+        0,
+        Math.min(rowCount, Math.ceil((visibleHeight - 2) / ROW_HEIGHT)),
+      );
 
       if (shockwaves.length > 0) {
         shockwaves = shockwaves.filter((wave) => now - wave.bornAt < wave.duration);
@@ -296,12 +367,13 @@ export function AsciiAtmosphere({
 
       for (const stream of columns) {
         const headInt = Math.floor(stream.headRow);
+        if (headInt - stream.tailLength >= visibleRowLimit) continue;
         const isRippled = stream.rippleBoost > 0.12;
         const lut = isRippled ? rippleTrailLut : stream.accentBlue ? blueTrailLut : monoTrailLut;
         const headColor = isRippled ? rippleHead : stream.accentBlue ? blueHead : monoHead;
         for (let offset = 0; offset <= stream.tailLength; offset += 1) {
           const row = headInt - offset;
-          if (row < 0 || row >= rowCount) continue;
+          if (row < 0 || row >= visibleRowLimit) continue;
           const glyph = stream.glyphs[row];
           if (!glyph) continue;
           const y = row * ROW_HEIGHT + 2;
@@ -320,10 +392,15 @@ export function AsciiAtmosphere({
         }
       }
 
-      if ((activeWaves.length > 0 || activeTrails.length > 0) && !reducedMotionQuery.matches) {
+      if (
+        visibleRowLimit > 0 &&
+        (activeWaves.length > 0 || activeTrails.length > 0) &&
+        !reducedMotionQuery.matches
+      ) {
+        const maxVisibleRow = visibleRowLimit - 1;
         let minCol = colCount;
         let maxCol = -1;
-        let minRow = rowCount;
+        let minRow = visibleRowLimit;
         let maxRow = -1;
 
         for (const wave of activeWaves) {
@@ -336,7 +413,7 @@ export function AsciiAtmosphere({
           minRow = Math.min(minRow, Math.max(0, Math.floor((wave.y - reach) / ROW_HEIGHT)));
           maxRow = Math.max(
             maxRow,
-            Math.min(rowCount - 1, Math.ceil((wave.y + reach) / ROW_HEIGHT)),
+            Math.min(maxVisibleRow, Math.ceil((wave.y + reach) / ROW_HEIGHT)),
           );
         }
 
@@ -349,7 +426,7 @@ export function AsciiAtmosphere({
           minRow = Math.min(minRow, Math.max(0, Math.floor((pt.y - TRAIL_RADIUS) / ROW_HEIGHT)));
           maxRow = Math.max(
             maxRow,
-            Math.min(rowCount - 1, Math.ceil((pt.y + TRAIL_RADIUS) / ROW_HEIGHT)),
+            Math.min(maxVisibleRow, Math.ceil((pt.y + TRAIL_RADIUS) / ROW_HEIGHT)),
           );
         }
 
@@ -380,9 +457,9 @@ export function AsciiAtmosphere({
             }
 
             if (intensity <= 0.08) continue;
-            const alpha = Math.min(0.95, 0.16 + intensity * (theme === "dark" ? 0.78 : 0.66));
+            const alpha = Math.min(0.95, 0.16 + intensity * (activeTheme === "dark" ? 0.78 : 0.66));
             context.fillStyle =
-              theme === "dark"
+              activeTheme === "dark"
                 ? intensity > 0.45
                   ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
                   : `rgba(96, 165, 250, ${alpha.toFixed(3)})`
@@ -400,7 +477,7 @@ export function AsciiAtmosphere({
       for (const stream of columns) {
         const prevRow = Math.floor(stream.headRow);
         const rippleSpeedBoost = stream.rippleBoost > 0.05 ? 1 + stream.rippleBoost * 0.45 : 1;
-        stream.headRow += stream.speed * rippleSpeedBoost * dtSeconds;
+        stream.headRow += stream.baseSpeed * speedMultiplier * rippleSpeedBoost * dtSeconds;
         if (stream.rippleBoost > 0) {
           stream.rippleBoost = Math.max(0, stream.rippleBoost - dtSeconds * 2.2);
         }
@@ -422,8 +499,9 @@ export function AsciiAtmosphere({
         if (stream.headRow - stream.tailLength > rowCount) {
           mutateCounter += 1;
           stream.headRow = -seeded(mutateCounter, 13) * 6;
-          stream.speed = (2.4 + seeded(mutateCounter, 17) * 4.4) * speedMultiplier;
-          stream.tailLength = 7 + Math.floor(seeded(mutateCounter, 23) * (overdrive ? 12 : 10));
+          stream.baseSpeed = 2.4 + seeded(mutateCounter, 17) * 4.4;
+          stream.tailLength =
+            7 + Math.floor(seeded(mutateCounter, 23) * (activeOverdrive ? 12 : 10));
           stream.accentBlue = seeded(mutateCounter, 31) < blueThreshold;
         }
       }
@@ -475,8 +553,10 @@ export function AsciiAtmosphere({
       const rect = canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
-      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+      const visibleHeight = activeOverdrive ? cssHeight : Math.min(cssHeight, ambientHeight);
+      if (x < 0 || y < 0 || x > rect.width || y > Math.min(rect.height, visibleHeight)) return;
 
+      cachedCanvasRect = rect;
       const now = performance.now();
       if (shockwaves.length >= MAX_SHOCKWAVES) {
         shockwaves.shift();
@@ -504,13 +584,23 @@ export function AsciiAtmosphere({
       if (pausedRef.current || reducedMotionQuery.matches || document.hidden || !canvas) {
         return;
       }
+      if (!isBlankCanvasTarget(event.target)) return;
+
+      const visibleHeight = activeOverdrive ? cssHeight : Math.min(cssHeight, ambientHeight);
 
       if (draggingCanvas && event.pointerId === activePointerId) {
-        const rect = canvas.getBoundingClientRect();
+        const rect = cachedCanvasRect ?? canvas.getBoundingClientRect();
+        cachedCanvasRect = rect;
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
         const now = performance.now();
-        if (x >= 0 && y >= 0 && x <= rect.width && y <= rect.height && now - lastTrailAt >= 18) {
+        if (
+          x >= 0 &&
+          y >= 0 &&
+          x <= rect.width &&
+          y <= Math.min(rect.height, visibleHeight) &&
+          now - lastTrailAt >= 18
+        ) {
           lastTrailAt = now;
           if (trailPoints.length >= MAX_TRAIL_POINTS) {
             trailPoints.shift();
@@ -522,7 +612,7 @@ export function AsciiAtmosphere({
       if (event.pointerType !== "mouse" || !finePointerQuery.matches) {
         return;
       }
-      if (event.clientY < 0 || event.clientY > cssHeight) return;
+      if (event.clientY < 0 || event.clientY > visibleHeight) return;
       const pointerRow = Math.floor(event.clientY / ROW_HEIGHT);
       for (const stream of columns) {
         const dist = Math.abs(stream.x - event.clientX);
@@ -542,6 +632,7 @@ export function AsciiAtmosphere({
       if (draggingCanvas && event.pointerId === activePointerId) {
         draggingCanvas = false;
         activePointerId = null;
+        cachedCanvasRect = null;
       }
     }
 
@@ -553,6 +644,7 @@ export function AsciiAtmosphere({
 
     function handleReducedChange() {
       if (reducedMotionQuery.matches) {
+        cancelClosingTimer();
         clearInteractions();
         stopLoop();
         drawFrame(performance.now());
@@ -563,11 +655,46 @@ export function AsciiAtmosphere({
 
     controllerRef.current = {
       setPaused(nextPaused: boolean) {
+        if (nextPaused === activePaused) return;
+        activePaused = nextPaused;
         if (nextPaused) {
           clearInteractions();
           stopLoop();
-        } else {
+        } else if (!document.hidden) {
+          drawFrame(performance.now());
           startLoop();
+        }
+      },
+      setAppearance(nextTheme: "light" | "dark", nextOverdrive: boolean) {
+        if (nextTheme === activeTheme && nextOverdrive === activeOverdrive) return;
+        const wasOverdrive = activeOverdrive;
+        activeTheme = nextTheme;
+        activeOverdrive = nextOverdrive;
+        syncPalette();
+        if (nextOverdrive !== wasOverdrive) {
+          syncStreams(cssWidth, cssHeight);
+        }
+
+        if (nextOverdrive) {
+          cancelClosingTimer();
+        } else if (wasOverdrive) {
+          cancelClosingTimer();
+          if (!reducedMotionQuery.matches) {
+            closingActive = true;
+            backdrop.setAttribute("data-closing", "true");
+            closingTimer = window.setTimeout(() => {
+              closingTimer = 0;
+              closingActive = false;
+              backdrop.removeAttribute("data-closing");
+              if (!pausedRef.current && !document.hidden) {
+                drawFrame(performance.now());
+              }
+            }, OVERDRIVE_EXIT_MS);
+          }
+        }
+
+        if (!pausedRef.current && !document.hidden) {
+          drawFrame(performance.now());
         }
       },
     };
@@ -610,6 +737,8 @@ export function AsciiAtmosphere({
 
     return () => {
       controllerRef.current = null;
+      cancelClosingTimer();
+      clearInteractions();
       stopLoop();
       resizeObserver.disconnect();
       window.removeEventListener("pointerdown", handlePointerDown);
@@ -622,14 +751,38 @@ export function AsciiAtmosphere({
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedMotionQuery.removeEventListener("change", handleReducedChange);
     };
+  }, []);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    controllerRef.current?.setPaused(paused);
+  }, [paused]);
+
+  useEffect(() => {
+    themeRef.current = theme;
+    overdriveRef.current = overdrive;
+    controllerRef.current?.setAppearance(theme, overdrive);
   }, [theme, overdrive]);
 
   return (
     <div
+      ref={backdropRef}
       className="digital-rain-backdrop"
       data-overdrive={overdrive ? "true" : "false"}
       aria-hidden="true"
     >
+      <div
+        ref={ambientProbeRef}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: 0,
+          height: "var(--rain-ambient-height)",
+          visibility: "hidden",
+          pointerEvents: "none",
+        }}
+      />
       <canvas ref={canvasRef} className="digital-rain-canvas" />
     </div>
   );

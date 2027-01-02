@@ -305,6 +305,7 @@
   height: 100%;
   background: var(--bg-scrim);
   cursor: default;
+  pointer-events: auto;
 }
 
 .shortcut-positioner {
@@ -352,6 +353,7 @@
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .shortcut-row {

@@ -1,5 +1,5 @@
 import { ArrowUpRight, Bookmark, Heart } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Drawer } from "vaul";
 import { copyText } from "../lib/clipboard";
@@ -59,25 +59,50 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 const DESKTOP_MEDIA = "(min-width: 768px)";
+const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)";
 const DIALOG_EXIT_MS = 160;
 
-function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    return window.matchMedia(DESKTOP_MEDIA).matches;
+interface RetainedReaderSnapshot {
+  item: PromptItem;
+  isSaved: boolean;
+  currentIndex: number;
+  totalCount: number;
+  navDirection: ReaderNavDirection;
+}
+
+function useMediaQuery(queryString: string, defaultMatches: boolean): boolean {
+  const [matches, setMatches] = useState<boolean>(() => {
+    if (typeof window === "undefined") return defaultMatches;
+    return window.matchMedia(queryString).matches;
   });
 
   useEffect(() => {
-    const query = window.matchMedia(DESKTOP_MEDIA);
+    const query = window.matchMedia(queryString);
     function handleChange(event: MediaQueryListEvent) {
-      setIsDesktop(event.matches);
+      setMatches(event.matches);
     }
-    setIsDesktop(query.matches);
+    setMatches(query.matches);
     query.addEventListener("change", handleChange);
     return () => query.removeEventListener("change", handleChange);
-  }, []);
+  }, [queryString]);
 
-  return isDesktop;
+  return matches;
+}
+
+function DrawerUnmountGuard({
+  slug,
+  onUnmounted,
+}: {
+  slug: string;
+  onUnmounted: (slug: string) => void;
+}) {
+  useEffect(() => {
+    return () => {
+      onUnmounted(slug);
+    };
+  }, [slug, onUnmounted]);
+
+  return null;
 }
 
 interface ReaderSessionProps {
@@ -366,7 +391,7 @@ function PromptReaderSession({
               {relatedItems.length > 0 && (
                 <div className="context-section">
                   <h3 className="section-label">{uiLang === "en" ? "Related" : "相关推荐"}</h3>
-                  <div className="related-chips">
+                  <div className="related-chips" data-vaul-no-drag="">
                     {relatedItems.map((related) => (
                       <button
                         key={related.slug}
@@ -384,7 +409,7 @@ function PromptReaderSession({
               {item.sources.length > 0 && (
                 <div className="context-section">
                   <h3 className="section-label">{uiLang === "en" ? "Source" : "原始出处"}</h3>
-                  <div className="sources-list">
+                  <div className="sources-list" data-vaul-no-drag="">
                     {item.sources.map((source) => {
                       const sourceDate = formatPublishDate(source.publishedAt);
                       const sourceDateTitle = formatPublishDateTitle(source.publishedAt, uiLang);
@@ -486,39 +511,58 @@ export function PromptReader({
   onClose,
   onSelectSlug,
 }: PromptReaderProps) {
-  const isDesktop = useIsDesktop();
-  const [renderedItem, setRenderedItem] = useState<PromptItem | null>(item);
+  const isDesktop = useMediaQuery(DESKTOP_MEDIA, true);
+  const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_MEDIA, false);
+  const [snapshot, setSnapshot] = useState<RetainedReaderSnapshot | null>(() =>
+    item ? { item, isSaved, currentIndex, totalCount, navDirection } : null,
+  );
   const [closing, setClosing] = useState(false);
-  const [prevItemSlug, setPrevItemSlug] = useState<string | null>(item?.slug ?? null);
+  const [prevIsDesktop, setPrevIsDesktop] = useState(isDesktop);
   const exitTimerRef = useRef<number | null>(null);
+  const currentItemRef = useRef<PromptItem | null>(item);
+  const dialogLayerRef = useRef<HTMLDivElement | null>(null);
+  const drawerOverlayRef = useRef<HTMLDivElement | null>(null);
+  const drawerContentRef = useRef<HTMLDivElement | null>(null);
 
-  const currentSlug = item?.slug ?? null;
-  if (prevItemSlug !== currentSlug) {
-    setPrevItemSlug(currentSlug);
-    if (item) {
-      setRenderedItem(item);
+  if (prevIsDesktop !== isDesktop) {
+    setPrevIsDesktop(isDesktop);
+    if (item === null) {
+      setSnapshot(null);
+      setClosing(false);
+    }
+  } else if (item !== null) {
+    if (
+      snapshot === null ||
+      snapshot.item !== item ||
+      snapshot.isSaved !== isSaved ||
+      snapshot.currentIndex !== currentIndex ||
+      snapshot.totalCount !== totalCount ||
+      snapshot.navDirection !== navDirection
+    ) {
+      setSnapshot({ item, isSaved, currentIndex, totalCount, navDirection });
+    }
+    if (closing) {
       setClosing(false);
     }
   }
+
+  useLayoutEffect(() => {
+    currentItemRef.current = item;
+  }, [item]);
+
+  const hasSnapshot = snapshot !== null;
 
   useEffect(() => {
     if (exitTimerRef.current !== null) {
       window.clearTimeout(exitTimerRef.current);
       exitTimerRef.current = null;
     }
-    if (item !== null) {
-      setRenderedItem(item);
-      setClosing(false);
-      return;
-    }
-    if (!isDesktop) {
-      setRenderedItem(null);
-      setClosing(false);
+    if (item !== null || !isDesktop || !hasSnapshot) {
       return;
     }
     setClosing(true);
     exitTimerRef.current = window.setTimeout(() => {
-      setRenderedItem(null);
+      setSnapshot(null);
       setClosing(false);
       exitTimerRef.current = null;
     }, DIALOG_EXIT_MS);
@@ -528,7 +572,46 @@ export function PromptReader({
         exitTimerRef.current = null;
       }
     };
-  }, [item, isDesktop]);
+  }, [item, isDesktop, hasSnapshot]);
+
+  const activeSnapshot: RetainedReaderSnapshot | null = item
+    ? { item, isSaved, currentIndex, totalCount, navDirection }
+    : snapshot;
+  const isClosing = item === null && activeSnapshot !== null;
+  const overlayInert = escapeDisabled || isClosing;
+  const overlayInertRef = useRef(overlayInert);
+
+  useLayoutEffect(() => {
+    overlayInertRef.current = overlayInert;
+    if (dialogLayerRef.current) {
+      dialogLayerRef.current.inert = overlayInert;
+    }
+    if (drawerOverlayRef.current) {
+      drawerOverlayRef.current.inert = overlayInert;
+    }
+    if (drawerContentRef.current) {
+      drawerContentRef.current.inert = overlayInert;
+    }
+  }, [overlayInert, isDesktop, item]);
+
+  const setDrawerOverlayNode = useCallback((node: HTMLDivElement | null) => {
+    drawerOverlayRef.current = node;
+    if (node) {
+      node.inert = overlayInertRef.current;
+    }
+  }, []);
+
+  const setDrawerContentNode = useCallback((node: HTMLDivElement | null) => {
+    drawerContentRef.current = node;
+    if (node) {
+      node.inert = overlayInertRef.current;
+    }
+  }, []);
+
+  const handleDrawerContentUnmounted = useCallback((unmountedSlug: string) => {
+    if (currentItemRef.current !== null) return;
+    setSnapshot((prev) => (prev?.item.slug === unmountedSlug ? null : prev));
+  }, []);
 
   useEffect(() => {
     if (!item || !isDesktop) return;
@@ -578,43 +661,73 @@ export function PromptReader({
     return () => window.removeEventListener("keydown", handleStepKeyDown);
   }, [item, escapeDisabled, currentIndex, totalCount, onStep]);
 
-  const activeDialogItem = item ?? renderedItem;
+  const activeDialogItem = activeSnapshot?.item ?? null;
   const isWideDialog =
     activeDialogItem !== null && hasBilingualBlocks(activeDialogItem.promptBlocks);
+
+  function handleRequestClose() {
+    if (item !== null && !isClosing && !escapeDisabled) {
+      onClose();
+    }
+  }
 
   if (!isDesktop) {
     return (
       <Drawer.Root
         open={item !== null}
-        shouldScaleBackground={true}
+        dismissible={!escapeDisabled}
+        shouldScaleBackground={!prefersReducedMotion}
         onOpenChange={(open) => {
-          if (!open) onClose();
+          if (!open && item !== null && !escapeDisabled) onClose();
         }}
       >
         <Drawer.Portal>
-          <Drawer.Overlay className="vaul-overlay" />
-          <Drawer.Content className="vaul-content">
+          <Drawer.Overlay
+            ref={setDrawerOverlayNode}
+            className="vaul-overlay"
+            style={isClosing ? { pointerEvents: "none" } : undefined}
+          />
+          <Drawer.Content
+            ref={setDrawerContentNode}
+            className="vaul-content"
+            onEscapeKeyDown={(event) => {
+              if (escapeDisabled) event.preventDefault();
+            }}
+            onPointerDownOutside={(event) => {
+              if (escapeDisabled) event.preventDefault();
+            }}
+            onInteractOutside={(event) => {
+              if (escapeDisabled) event.preventDefault();
+            }}
+          >
             <div className="sheet-handle-zone">
               <div className="drag-handle" aria-hidden="true" />
             </div>
-            {item && (
-              <PromptReaderSession
-                key={item.slug}
-                item={item}
-                uiLang={uiLang}
-                initialVariant={initialVariant}
-                initialUrlVars={initialUrlVars}
-                isSaved={isSaved}
-                currentIndex={currentIndex}
-                totalCount={totalCount}
-                navDirection={navDirection}
-                onToggleBookmark={onToggleBookmark}
-                onSelectAuthor={onSelectAuthor}
-                onStep={onStep}
-                onClose={onClose}
-                onSelectSlug={onSelectSlug}
-                isDrawer={true}
-              />
+            {activeSnapshot && (
+              <>
+                <DrawerUnmountGuard
+                  key={`guard-${activeSnapshot.item.slug}`}
+                  slug={activeSnapshot.item.slug}
+                  onUnmounted={handleDrawerContentUnmounted}
+                />
+                <PromptReaderSession
+                  key={activeSnapshot.item.slug}
+                  item={activeSnapshot.item}
+                  uiLang={uiLang}
+                  initialVariant={initialVariant}
+                  initialUrlVars={initialUrlVars}
+                  isSaved={activeSnapshot.isSaved}
+                  currentIndex={activeSnapshot.currentIndex}
+                  totalCount={activeSnapshot.totalCount}
+                  navDirection={activeSnapshot.navDirection}
+                  onToggleBookmark={onToggleBookmark}
+                  onSelectAuthor={onSelectAuthor}
+                  onStep={onStep}
+                  onClose={handleRequestClose}
+                  onSelectSlug={onSelectSlug}
+                  isDrawer={true}
+                />
+              </>
             )}
           </Drawer.Content>
         </Drawer.Portal>
@@ -622,18 +735,12 @@ export function PromptReader({
     );
   }
 
-  if (!activeDialogItem) return null;
+  if (!activeSnapshot || !activeDialogItem) return null;
 
   const dialogState = closing ? "closing" : "open";
 
-  function handleRequestClose() {
-    if (item !== null && !closing) {
-      onClose();
-    }
-  }
-
   return (
-    <div>
+    <div ref={dialogLayerRef} className="dialog-layer">
       <button
         type="button"
         tabIndex={-1}
@@ -656,10 +763,10 @@ export function PromptReader({
             uiLang={uiLang}
             initialVariant={initialVariant}
             initialUrlVars={initialUrlVars}
-            isSaved={isSaved}
-            currentIndex={currentIndex}
-            totalCount={totalCount}
-            navDirection={navDirection}
+            isSaved={activeSnapshot.isSaved}
+            currentIndex={activeSnapshot.currentIndex}
+            totalCount={activeSnapshot.totalCount}
+            navDirection={activeSnapshot.navDirection}
             onToggleBookmark={onToggleBookmark}
             onSelectAuthor={onSelectAuthor}
             onStep={onStep}

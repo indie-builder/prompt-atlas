@@ -103,7 +103,6 @@
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  will-change: transform;
 }
 
 .trigger-pill-bg[data-visible="true"] {
@@ -111,9 +110,7 @@
 }
 
 .trigger-pill-bg[data-animated="true"] {
-  transition:
-    transform 260ms var(--ease-spring),
-    width 260ms var(--ease-spring);
+  transition: transform 260ms var(--ease-spring);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -482,7 +479,6 @@
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  will-change: transform;
 }
 
 .sort-pill-bg[data-visible="true"] {
@@ -490,9 +486,7 @@
 }
 
 .sort-pill-bg[data-animated="true"] {
-  transition:
-    transform 220ms var(--ease-spring),
-    width 220ms var(--ease-spring);
+  transition: transform 220ms var(--ease-spring);
 }
 
 .sort-pill {

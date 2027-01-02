@@ -1,7 +1,35 @@
 @media (prefers-reduced-motion: reduce) {
-  [data-vaul-drawer] {
+  [data-vaul-drawer][data-vaul-drawer-direction="bottom"].vaul-content,
+  [data-vaul-overlay][data-vaul-snap-points="false"].vaul-overlay {
+    transition: none !important;
+  }
+
+  [data-vaul-drawer][data-vaul-snap-points="false"][data-vaul-drawer-direction="bottom"][data-state="open"].vaul-content {
+    animation-name: fadeOnly;
     animation-duration: 150ms;
-    transition-duration: 150ms;
+    animation-timing-function: ease;
+    animation-fill-mode: backwards;
+  }
+
+  [data-vaul-drawer][data-vaul-snap-points="false"][data-vaul-drawer-direction="bottom"][data-state="closed"].vaul-content {
+    animation-name: dialogBackdropOut;
+    animation-duration: 150ms;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+  }
+
+  [data-vaul-overlay][data-vaul-snap-points="false"][data-state="open"].vaul-overlay {
+    animation-name: fadeOnly;
+    animation-duration: 150ms;
+    animation-timing-function: ease;
+    animation-fill-mode: backwards;
+  }
+
+  [data-vaul-overlay][data-state="closed"].vaul-overlay {
+    animation-name: dialogBackdropOut;
+    animation-duration: 150ms;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
   }
 }
 
@@ -143,6 +171,10 @@
   box-shadow: var(--shadow-modal);
   outline: none;
   overflow: hidden;
+}
+
+.vaul-content[data-state="closed"] {
+  pointer-events: none;
 }
 
 .sheet-handle-zone {
@@ -551,6 +583,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-height: 40px;
   flex-shrink: 0;
 }
 
@@ -626,9 +659,7 @@
 }
 
 .variant-tab-bg[data-animated="true"] {
-  transition:
-    transform 220ms var(--ease-spring),
-    width 220ms var(--ease-spring);
+  transition: transform 220ms var(--ease-spring);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -30,7 +30,7 @@ export function ReaderActions({
   onCopyPrimary,
 }: ReaderActionsProps) {
   return (
-    <div className="reader-action-bar">
+    <div className="reader-action-bar" data-vaul-no-drag="">
       <div className="reader-action-group">
         <CopyMorphButton
           key={`${slug}-${uiLang}-share`}

@@ -132,7 +132,7 @@ export function ReaderTemplate({
 
   return (
     <>
-      {pairs.length > 1 && (
+      {pairs.length > 1 ? (
         <div className="reader-controls-row" data-vaul-no-drag="">
           <div
             className="variant-switcher sub-variant-switcher"
@@ -163,6 +163,8 @@ export function ReaderTemplate({
             })}
           </div>
         </div>
+      ) : (
+        item.variantPairCount > 1 && <div className="reader-controls-row" aria-hidden="true" />
       )}
 
       {activeVariables.length > 0 && (
