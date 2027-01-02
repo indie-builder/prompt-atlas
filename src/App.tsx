@@ -10,7 +10,6 @@ import { PixelWalkerSprite } from "./components/PixelWalkerSprite";
 import { PromptCard } from "./components/PromptCard";
 import { PromptCompactRow } from "./components/PromptCompactRow";
 import type { ReaderNavDirection } from "./components/PromptReader";
-import { BOOKMARKS_STORAGE_KEY, loadBookmarks, saveBookmarks } from "./lib/bookmarks";
 import { copyText } from "./lib/clipboard";
 import {
   authorByHandle,
@@ -36,7 +35,6 @@ import {
   type SecretEggId,
   type SlashCommandId,
 } from "./lib/easterEggs";
-import { HEARTS_STORAGE_KEY, loadHearts, saveHearts } from "./lib/hearts";
 import {
   DEFAULT_SORT,
   formatDomainLabel,
@@ -46,6 +44,14 @@ import {
   type SortOrder,
   type UiLang,
 } from "./lib/labels";
+import {
+  BOOKMARKS_STORAGE_KEY,
+  HEARTS_STORAGE_KEY,
+  loadBookmarks,
+  loadHearts,
+  saveBookmarks,
+  saveHearts,
+} from "./lib/slugStorage";
 import {
   loadSoundEnabled,
   playBoop,
@@ -78,9 +84,14 @@ let readerChunkPromise: Promise<{
 
 function loadPromptReader() {
   if (!readerChunkPromise) {
-    readerChunkPromise = import("./components/PromptReader").then((mod) => ({
-      default: mod.PromptReader,
-    }));
+    readerChunkPromise = import("./components/PromptReader")
+      .then((mod) => ({
+        default: mod.PromptReader,
+      }))
+      .catch((error) => {
+        readerChunkPromise = null;
+        throw error;
+      });
   }
   return readerChunkPromise;
 }
@@ -130,8 +141,8 @@ const LazyShortcutHelpDialog = lazy(loadShortcutHelp);
 const LazyColophonDialog = lazy(loadColophonDialog);
 
 function preloadReader() {
-  void loadPromptReader();
-  void loadPromptDetails();
+  void loadPromptReader().catch(() => undefined);
+  void loadPromptDetails().catch(() => undefined);
 }
 
 function preloadPalette() {
@@ -206,6 +217,7 @@ export function App() {
   const editorialTitleRef = useRef<HTMLHeadingElement | null>(null);
   const filterSentinelRef = useRef<HTMLDivElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
+  const creatorsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const savedSlugsRef = useRef<Set<string>>(savedSlugs);
   const heartedSlugsRef = useRef<Set<string>>(heartedSlugs);
   const savedOnlyRef = useRef<boolean>(savedOnly);
@@ -312,17 +324,19 @@ export function App() {
   }, [initialUrl.slug]);
 
   useEffect(() => {
-    if (!readerActivated || detailsMap !== null) return;
+    if (!readerActivated || detailsMap !== null || activeSlug === null) return;
     let cancelled = false;
-    void loadPromptDetails().then((loaded) => {
-      if (!cancelled) {
-        setDetailsMap(loaded);
-      }
-    });
+    void loadPromptDetails()
+      .then((loaded) => {
+        if (!cancelled) {
+          setDetailsMap(loaded);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [readerActivated, detailsMap]);
+  }, [readerActivated, detailsMap, activeSlug]);
 
   useEffect(() => {
     const query = window.matchMedia(MOBILE_VIEWPORT_MEDIA);
@@ -787,14 +801,23 @@ export function App() {
         const focusedItem = slug ? promptBySlug.get(slug) : undefined;
         if (!focusedItem) return;
         void loadPromptDetails()
-          .then((loaded) =>
-            copyText(
+          .catch(() => null)
+          .then((loaded) => {
+            if (loaded === null) {
+              toast.error(uiLang === "en" ? "Could not load full guide" : "无法加载完整指南", {
+                id: "copy-error",
+                duration: 4000,
+              });
+              return null;
+            }
+            return copyText(
               loaded[focusedItem.slug]?.bodyMarkdown ??
                 focusedItem.guideExcerpt ??
                 focusedItem.description,
-            ),
-          )
+            );
+          })
           .then((ok) => {
+            if (ok === null) return;
             if (ok) {
               playCopy();
               const combo = getCopyComboEasterEgg(focusedItem.slug, uiLang);
@@ -891,12 +914,33 @@ export function App() {
       updateFilters("all", "all", activeSort, "all", cleaned, viewMode);
       const target = paletteReturnFocusRef.current;
       paletteReturnFocusRef.current = null;
-      if (target?.isConnected) {
-        window.requestAnimationFrame(() => target.focus());
-      }
+      if (!target) return;
+      window.requestAnimationFrame(() => {
+        if (target.isConnected && !target.closest(".author-directory-collapse, [inert]")) {
+          target.focus();
+          return;
+        }
+        if (cleaned.length > 0) {
+          const editBtn = document.querySelector<HTMLButtonElement>(".active-query-edit");
+          if (editBtn?.isConnected) {
+            editBtn.focus();
+            return;
+          }
+        }
+        if (creatorsTriggerRef.current?.isConnected) {
+          creatorsTriggerRef.current.focus();
+        }
+      });
     },
     [activeSort, viewMode, updateFilters],
   );
+
+  const handleCloseDirectory = useCallback((restoreFocus = false) => {
+    setDirectoryOpen(false);
+    if (restoreFocus && creatorsTriggerRef.current?.isConnected) {
+      creatorsTriggerRef.current.focus();
+    }
+  }, []);
 
   const handleSelectAuthor = useCallback(
     (rawHandle: string) => {
@@ -1596,6 +1640,7 @@ export function App() {
                 domainCounts={domainIntersection.counts}
                 domainTotalCount={domainIntersection.total}
                 directoryOpen={directoryOpen}
+                creatorsTriggerRef={creatorsTriggerRef}
                 activeAuthorProfile={activeAuthorProfile}
                 topCreators={TOP_CREATOR_PREVIEW}
                 totalAuthorsCount={orderedAuthors.length}
@@ -1635,7 +1680,7 @@ export function App() {
                 activeAuthor={activeAuthor}
                 uiLang={uiLang}
                 onSelectAuthor={handleSelectAuthor}
-                onClose={() => setDirectoryOpen(false)}
+                onClose={handleCloseDirectory}
               />
 
               <div ref={resultsAnchorRef}>

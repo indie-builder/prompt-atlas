@@ -1,4 +1,4 @@
-import { orderedDomains, orderedTriggers, promptBySlug, resolveAuthorHandle } from "./dataset";
+import { dataset, orderedTriggers, promptBySlug, resolveAuthorHandle } from "./dataset";
 import { DEFAULT_SORT, GUIDES_FILTER, isSortOrder, type SortOrder, type UiLang } from "./labels";
 import { parseAllowlistedUrlVars } from "./variableMemory";
 
@@ -27,7 +27,7 @@ function isValidTrigger(value: string | null): value is string {
 }
 
 function isValidDomain(value: string | null): value is string {
-  return value !== null && (value === "all" || orderedDomains.includes(value));
+  return value !== null && (value === "all" || dataset.domains.includes(value));
 }
 
 export function readStoredViewMode(): ViewMode {

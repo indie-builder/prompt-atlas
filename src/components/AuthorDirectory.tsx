@@ -90,7 +90,7 @@ interface AuthorDirectoryProps {
   activeAuthor: string;
   uiLang: UiLang;
   onSelectAuthor: (handle: string) => void;
-  onClose: () => void;
+  onClose: (restoreFocus?: boolean) => void;
 }
 
 export function AuthorDirectory({
@@ -171,7 +171,7 @@ export function AuthorDirectory({
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
-          onClose();
+          onClose(true);
         }
       }}
     >
@@ -226,7 +226,7 @@ export function AuthorDirectory({
                 type="button"
                 className="author-directory-close"
                 aria-label={uiLang === "en" ? "Close creators directory" : "收起创作者目录"}
-                onClick={onClose}
+                onClick={() => onClose(true)}
               >
                 <X size={15} strokeWidth={2} aria-hidden="true" />
               </button>

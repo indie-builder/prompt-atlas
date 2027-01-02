@@ -135,7 +135,7 @@ export function ReaderTemplate({
       {pairs.length > 1 ? (
         <div className="reader-controls-row" data-vaul-no-drag="">
           <div
-            className="variant-switcher sub-variant-switcher"
+            className="variant-switcher"
             role="tablist"
             aria-label={uiLang === "en" ? "Prompt variants" : "切换模板变体"}
           >

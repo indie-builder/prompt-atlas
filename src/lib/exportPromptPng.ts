@@ -9,7 +9,7 @@ import {
   type UiLang,
 } from "./labels";
 
-interface ExportSpecimenOptions {
+interface ExportPromptPngOptions {
   item: PromptItem;
   block: PromptBlock | null;
   variableValues: Readonly<Record<string, string>>;
@@ -35,7 +35,6 @@ interface ThemePalette {
   textMuted: string;
   divider: string;
   hairlineStrong: string;
-  accentBlue: string;
   varEmptyBg: string;
   varEmptyText: string;
   varFilledBg: string;
@@ -48,7 +47,7 @@ interface ThemePalette {
 const LOGICAL_WIDTH = 920;
 const SCALE = 2;
 const OUTER_PAD_X = 44;
-const OUTER_PAD_TOP = 54;
+const OUTER_PAD_TOP = 44;
 const OUTER_PAD_BOTTOM = 44;
 const CARD_PAD = 32;
 const PLATE_PAD_X = 22;
@@ -85,7 +84,6 @@ function readPalette(): ThemePalette {
     textMuted: token("--text-muted", isDark ? "#94a0b2" : "#6c7380"),
     divider: token("--divider", isDark ? "#2e333e" : "#e6ebf2"),
     hairlineStrong: token("--hairline-strong", isDark ? "#3c4250" : "#d5dde8"),
-    accentBlue: token("--accent-blue", isDark ? "#60a5fa" : "#3b82f6"),
     varEmptyBg: token("--var-empty-bg", isDark ? "rgba(245,190,80,0.16)" : "rgba(180,120,20,0.1)"),
     varEmptyText: token("--var-empty-text", isDark ? "#f5c976" : "#8a5a0a"),
     varFilledBg: token("--var-filled-bg", isDark ? "rgba(96,165,250,0.18)" : "rgba(37,99,235,0.1)"),
@@ -106,7 +104,7 @@ function segmentGraphemes(text: string): string[] {
 
 function tokenizeForWrap(text: string): string[] {
   const parts: string[] = [];
-  const wordOrOther = /[A-Za-z0-9_./:@#?-]+|\s+|[^\sA-Za-z0-9_./:@#?-]/g;
+  const wordOrOther = /[A-Za-z0-9_./:@#?-]+|\s+|[^\sA-Za-z0-9_./:@#?-]/gu;
   for (const match of text.matchAll(wordOrOther)) {
     parts.push(match[0]);
   }
@@ -122,6 +120,7 @@ function wrapPlainText(
   const lines: string[] = [];
   const tokens = tokenizeForWrap(text);
   let current = "";
+  let truncated = false;
 
   function pushLine(line: string) {
     if (lines.length < maxLines) {
@@ -130,7 +129,13 @@ function wrapPlainText(
   }
 
   for (const token of tokens) {
-    if (lines.length >= maxLines) break;
+    if (lines.length >= maxLines) {
+      if (token.trim().length > 0) {
+        truncated = true;
+        break;
+      }
+      continue;
+    }
     const candidate = current + token;
     if (ctx.measureText(candidate).width <= maxWidth) {
       current = candidate;
@@ -139,7 +144,13 @@ function wrapPlainText(
     if (current.trim().length > 0) {
       pushLine(current.trimEnd());
       current = "";
-      if (lines.length >= maxLines) break;
+      if (lines.length >= maxLines) {
+        if (token.trim().length > 0) {
+          truncated = true;
+          break;
+        }
+        continue;
+      }
     }
     if (token.trim().length === 0) continue;
     if (ctx.measureText(token).width <= maxWidth) {
@@ -147,7 +158,10 @@ function wrapPlainText(
       continue;
     }
     for (const grapheme of segmentGraphemes(token)) {
-      if (lines.length >= maxLines) break;
+      if (lines.length >= maxLines) {
+        truncated = true;
+        break;
+      }
       if (ctx.measureText(current + grapheme).width > maxWidth && current.length > 0) {
         pushLine(current);
         current = grapheme;
@@ -155,9 +169,31 @@ function wrapPlainText(
         current += grapheme;
       }
     }
+    if (truncated) break;
+    if (lines.length >= maxLines && current.trim().length > 0) {
+      truncated = true;
+      break;
+    }
   }
-  if (current.trim().length > 0 && lines.length < maxLines) {
-    pushLine(current.trimEnd());
+  if (!truncated && current.trim().length > 0) {
+    if (lines.length < maxLines) {
+      pushLine(current.trimEnd());
+    } else {
+      truncated = true;
+    }
+  }
+  if (truncated && lines.length > 0) {
+    const lastIndex = lines.length - 1;
+    const graphemes = segmentGraphemes((lines[lastIndex] ?? "").trimEnd());
+    while (graphemes.length > 0) {
+      const candidate = `${graphemes.join("").trimEnd()}…`;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        lines[lastIndex] = candidate;
+        return lines;
+      }
+      graphemes.pop();
+    }
+    lines[lastIndex] = "…";
   }
   return lines;
 }
@@ -201,6 +237,10 @@ function wrapStyledLines(
     let currentWidth = 0;
 
     for (const chunk of rawLine) {
+      ctx.font =
+        chunk.kind === "variable" || chunk.kind === "heading"
+          ? `500 13.5px ${MONO_STACK}`
+          : `400 13.5px ${MONO_STACK}`;
       const tokens =
         chunk.kind === "variable" || chunk.kind === "tag" || chunk.kind === "command"
           ? [chunk.text]
@@ -280,47 +320,13 @@ function loadAvatarImage(src: string | null): Promise<HTMLImageElement | null> {
   });
 }
 
-function drawSubtleRainHeader(ctx: CanvasRenderingContext2D, width: number, isDark: boolean): void {
-  const chars = "0123456789ABCDEFabcdef/+*#<>-:=.{}[]";
-  const seeded = (i: number, s: number) => {
-    const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  ctx.save();
-  ctx.font = `400 11px ${MONO_STACK}`;
-  ctx.textBaseline = "top";
-  const colCount = Math.floor(width / 24);
-  for (let col = 0; col < colCount; col += 1) {
-    if (seeded(col, 1) < 0.34) continue;
-    const x = col * 24 + 10;
-    const accentBlue = seeded(col, 29) < 0.48;
-    const headRow = Math.floor(seeded(col, 4) * 6);
-    for (let o = 0; o <= 4; o += 1) {
-      const row = headRow - o;
-      if (row < 0 || row > 4) continue;
-      const ch = chars.charAt(Math.floor(seeded(col * 31 + row, 5) * chars.length));
-      const fade = (1 - o / 5) * (1 - row / 5.5);
-      const alpha = accentBlue ? (isDark ? 0.3 : 0.24) * fade : (isDark ? 0.14 : 0.11) * fade;
-      ctx.fillStyle = accentBlue
-        ? isDark
-          ? `rgba(147, 197, 253, ${alpha.toFixed(3)})`
-          : `rgba(59, 130, 246, ${alpha.toFixed(3)})`
-        : isDark
-          ? `rgba(248, 250, 252, ${alpha.toFixed(3)})`
-          : `rgba(30, 32, 36, ${alpha.toFixed(3)})`;
-      ctx.fillText(ch, x, 10 + row * 18);
-    }
-  }
-  ctx.restore();
-}
-
-export async function exportSpecimenPng({
+export async function exportPromptPng({
   item,
   block,
   variableValues,
   uiLang,
   activePairTitle,
-}: ExportSpecimenOptions): Promise<boolean> {
+}: ExportPromptPngOptions): Promise<boolean> {
   if (typeof document !== "undefined" && document.fonts) {
     await document.fonts.ready;
   }
@@ -348,7 +354,6 @@ export async function exportSpecimenPng({
       : [];
   const descLines = wrapPlainText(measureCtx, descText, contentWidth, 3);
 
-  measureCtx.font = `400 13.5px ${MONO_STACK}`;
   const sourceText = block ? block.content : item.bodyMarkdown;
   const allCodeLines = wrapStyledLines(measureCtx, sourceText, variableValues, codeWidth);
   const hiddenLineCount = Math.max(0, allCodeLines.length - MAX_CODE_LINES);
@@ -392,21 +397,6 @@ export async function exportSpecimenPng({
   ctx.fillStyle = palette.bgCanvas;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, totalHeight);
 
-  const glow = ctx.createRadialGradient(
-    LOGICAL_WIDTH * 0.5,
-    -20,
-    20,
-    LOGICAL_WIDTH * 0.5,
-    40,
-    LOGICAL_WIDTH * 0.65,
-  );
-  glow.addColorStop(0, palette.isDark ? "rgba(96, 165, 250, 0.14)" : "rgba(59, 130, 246, 0.09)");
-  glow.addColorStop(1, "rgba(59, 130, 246, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, 240);
-
-  drawSubtleRainHeader(ctx, LOGICAL_WIDTH, palette.isDark);
-
   const cardX = OUTER_PAD_X;
   const cardY = OUTER_PAD_TOP;
 
@@ -423,14 +413,6 @@ export async function exportSpecimenPng({
   ctx.strokeStyle = palette.isDark ? "rgba(255, 255, 255, 0.09)" : "rgba(15, 23, 42, 0.08)";
   ctx.lineWidth = 1;
   ctx.stroke();
-
-  if (palette.isDark) {
-    ctx.beginPath();
-    ctx.moveTo(cardX + 16, cardY + 0.5);
-    ctx.lineTo(cardX + cardWidth - 16, cardY + 0.5);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-    ctx.stroke();
-  }
 
   let cursorY = cardY + CARD_PAD;
   const textX = cardX + CARD_PAD;
@@ -598,10 +580,6 @@ export async function exportSpecimenPng({
     ? `prompt-atlas-xi.vercel.app · ${primaryAuthor}`
     : "prompt-atlas-xi.vercel.app";
   ctx.fillText(footerLeft, footerTextX, footerY);
-
-  const footerRight = uiLang === "en" ? "Prompt Atlas" : "提示词图谱";
-  const rightW = ctx.measureText(footerRight).width;
-  ctx.fillText(footerRight, cardX + cardWidth - CARD_PAD - rightW, footerY);
 
   const blob = await new Promise<Blob | null>((resolveBlob) => {
     canvas.toBlob((result) => resolveBlob(result), "image/png");

@@ -253,7 +253,6 @@
 .plate-meta-detail {
   font-size: 0.75rem;
   color: var(--text-muted);
-  opacity: 0.82;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -677,6 +676,12 @@
 @media (hover: hover) and (pointer: fine) {
   .prompt-compact-row:hover {
     background-color: var(--bg-hover);
+  }
+
+  .prompt-compact-row:hover:not(:has(.card-open-trigger:focus-visible)) {
+    transition:
+      background-color 140ms ease,
+      transform 120ms var(--ease-out);
   }
 }
 

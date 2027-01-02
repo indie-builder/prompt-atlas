@@ -303,8 +303,8 @@ function PromptReaderSession({
     if (exportingPng) return;
     setExportingPng(true);
     const exportTask = (async () => {
-      const { exportSpecimenPng } = await import("../lib/exportSpecimen");
-      const ok = await exportSpecimenPng({
+      const { exportPromptPng } = await import("../lib/exportPromptPng");
+      const ok = await exportPromptPng({
         item,
         block: primaryCopyBlock,
         variableValues,

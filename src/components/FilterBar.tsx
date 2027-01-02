@@ -26,6 +26,7 @@ interface FilterBarProps {
   domainCounts: ReadonlyMap<string, number>;
   domainTotalCount: number;
   directoryOpen: boolean;
+  creatorsTriggerRef?: React.RefObject<HTMLButtonElement | null>;
   activeAuthorProfile: AuthorProfile | null;
   topCreators: readonly AuthorProfile[];
   totalAuthorsCount: number;
@@ -57,6 +58,7 @@ export function FilterBar({
   domainCounts,
   domainTotalCount,
   directoryOpen,
+  creatorsTriggerRef,
   activeAuthorProfile,
   topCreators,
   totalAuthorsCount,
@@ -206,6 +208,7 @@ export function FilterBar({
             data-has-clear={activeAuthorProfile !== null ? "true" : "false"}
           >
             <button
+              ref={creatorsTriggerRef}
               type="button"
               className="creators-filter-btn tabular-nums"
               aria-expanded={directoryOpen}

@@ -897,6 +897,7 @@
 
 .context-text {
   margin: 0;
+  max-width: 68ch;
   font-size: 0.9375rem;
   line-height: 1.7;
   color: var(--text-secondary);
@@ -936,12 +937,14 @@
 
 .markdown-body p {
   margin: 0;
+  max-width: 68ch;
   overflow-wrap: anywhere;
 }
 
 .markdown-body ul,
 .markdown-body ol {
   margin: 0;
+  max-width: 68ch;
   padding-left: 20px;
   display: flex;
   flex-direction: column;

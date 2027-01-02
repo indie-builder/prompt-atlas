@@ -59,17 +59,22 @@ export function getCachedPromptDetails(): PromptDetailsMap | null {
 
 export function loadPromptDetails(): Promise<PromptDetailsMap> {
   if (!detailsPromise) {
-    detailsPromise = import("../data/prompts-details.json").then((mod) => {
-      const normalized: PromptDetailsMap = {};
-      for (const [slug, entry] of Object.entries(mod.default)) {
-        normalized[slug] = {
-          bodyMarkdown: entry.bodyMarkdown,
-          promptBlocks: entry.promptBlocks.map(normalizeBlock),
-        };
-      }
-      cachedDetails = normalized;
-      return normalized;
-    });
+    detailsPromise = import("../data/prompts-details.json")
+      .then((mod) => {
+        const normalized: PromptDetailsMap = {};
+        for (const [slug, entry] of Object.entries(mod.default)) {
+          normalized[slug] = {
+            bodyMarkdown: entry.bodyMarkdown,
+            promptBlocks: entry.promptBlocks.map(normalizeBlock),
+          };
+        }
+        cachedDetails = normalized;
+        return normalized;
+      })
+      .catch((error) => {
+        detailsPromise = null;
+        throw error;
+      });
   }
   return detailsPromise;
 }
@@ -214,10 +219,6 @@ export const orderedTriggers: string[] = [
   ...TRIGGER_ORDER.filter((trigger) => dataset.triggers.includes(trigger)),
   ...dataset.triggers.filter((trigger) => !TRIGGER_ORDER.includes(trigger)),
 ];
-
-export const orderedDomains: string[] = [...dataset.domains].sort((a, b) =>
-  formatDomainLabel(a, "zh").localeCompare(formatDomainLabel(b, "zh"), "zh-CN"),
-);
 
 export function getOrderedDomains(lang: UiLang): string[] {
   return [...dataset.domains].sort((a, b) =>
