@@ -124,7 +124,7 @@ export function ColophonDialog({
         tabIndex={-1}
         className="shortcut-backdrop"
         data-state={dialogState}
-        aria-label={uiLang === "en" ? "Close colophon" : "关闭策展手记"}
+        aria-label={uiLang === "en" ? "Close about" : "关闭关于"}
         onClick={onClose}
       />
       <div className="colophon-positioner">
@@ -137,7 +137,7 @@ export function ColophonDialog({
         >
           <div className="shortcut-header">
             <h2 id="colophon-dialog-title" className="shortcut-title">
-              {uiLang === "en" ? "Colophon" : "策展手记"}
+              {uiLang === "en" ? "About" : "关于"}
             </h2>
             <button
               ref={closeRef}
@@ -162,8 +162,8 @@ export function ColophonDialog({
             <section className="colophon-section">
               <p className="colophon-note">
                 {uiLang === "en"
-                  ? `Prompt Atlas is a personal field guide of ${dataset.counts.total} battle-tested AI software engineering prompts and patterns from ${orderedAuthors.length} builders, distilled from real X bookmarks & likes into bilingual templates ready to parameterize and copy.`
-                  : `「提示词图谱」是一份个人策展的软件工程 AI 提示词手册，从真实 X 书签与点赞中筛选并编译了来自 ${orderedAuthors.length} 位创作者的 ${dataset.counts.total} 条高杠杆提示词与指南，提供双语对照、变量填参与一键复制。`}
+                  ? `${dataset.counts.total} bilingual engineering prompts and guides from ${orderedAuthors.length} creators, collected from X with inline variables and one-click copy.`
+                  : `收录来自 ${orderedAuthors.length} 位创作者的 ${dataset.counts.total} 条软件开发提示词与指南，整理自 X 真实书签，支持双语对照、变量填参与一键复制。`}
               </p>
             </section>
 
@@ -172,9 +172,6 @@ export function ColophonDialog({
                 <h3 className="colophon-section-title">
                   {uiLang === "en" ? "By engineering moment" : "研发场景分布"}
                 </h3>
-                <span className="colophon-section-hint">
-                  {uiLang === "en" ? "Click to filter" : "点击筛选"}
-                </span>
               </div>
 
               <div className="colophon-bars">
@@ -204,8 +201,8 @@ export function ColophonDialog({
               <div className="colophon-section-head">
                 <h3 className="colophon-section-title tabular-nums">
                   {uiLang === "en"
-                    ? `Secrets · ${discoveredEggs.size} / ${SECRETS_CATALOG.length}`
-                    : `彩蛋图鉴 · ${discoveredEggs.size} / ${SECRETS_CATALOG.length}`}
+                    ? `Extras · ${discoveredEggs.size} / ${SECRETS_CATALOG.length}`
+                    : `彩蛋 · ${discoveredEggs.size} / ${SECRETS_CATALOG.length}`}
                 </h3>
               </div>
 
@@ -232,8 +229,8 @@ export function ColophonDialog({
                               ? secret.titleEn
                               : secret.titleZh
                             : uiLang === "en"
-                              ? "Undiscovered"
-                              : "待发掘彩蛋"}
+                              ? "Locked"
+                              : "未解锁"}
                         </span>
                         <span className="colophon-secret-hint">
                           {uiLang === "en" ? secret.hintEn : secret.hintZh}
@@ -254,19 +251,19 @@ export function ColophonDialog({
                 ) : (
                   <VolumeX size={14} strokeWidth={1.9} aria-hidden="true" />
                 )}
-                <span>{uiLang === "en" ? "Tactile sound" : "机械微音效"}</span>
+                <span id="colophon-sound-title">
+                  {uiLang === "en" ? "Sound effects" : "点击音效"}
+                </span>
               </span>
               <span className="shortcut-toggle-desc">
-                {uiLang === "en"
-                  ? "Subtle zero-asset Web Audio clicks (muted by default)"
-                  : "纯 Web Audio 合成的轻盈触感音效（默认静音）"}
+                {uiLang === "en" ? "Subtle click feedback on actions" : "操作时播放轻微点击反馈"}
               </span>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={soundEnabled}
-              aria-label={uiLang === "en" ? "Toggle tactile sound" : "切换机械微音效"}
+              aria-labelledby="colophon-sound-title"
               className="shortcut-switch"
               data-checked={soundEnabled ? "true" : "false"}
               onClick={() => onToggleSound(!soundEnabled)}

@@ -25,13 +25,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <div className="error-boundary-shell" role="alert">
         <div className="error-boundary-card">
-          <h1 className="error-boundary-title">
-            {isEn ? "Something went wrong" : "页面出现了一点意外"}
-          </h1>
+          <h1 className="error-boundary-title">{isEn ? "Something went wrong" : "页面渲染出错"}</h1>
           <p className="error-boundary-copy">
-            {isEn
-              ? "An unexpected error occurred while rendering Prompt Atlas. Reload the page to recover."
-              : "渲染提示词图谱时遇到意外错误，请刷新页面恢复。"}
+            {isEn ? "Could not render this page." : "无法正常显示当前页面。"}
           </p>
           <button type="button" className="btn-primary" onClick={() => window.location.reload()}>
             {isEn ? "Reload" : "刷新页面"}

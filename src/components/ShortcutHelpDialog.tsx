@@ -20,13 +20,13 @@ interface ShortcutRow {
 const SHORTCUT_ROWS: readonly ShortcutRow[] = [
   {
     keys: ["⌘K", "/"],
-    labelZh: "打开命令搜索与隐藏指令",
+    labelZh: "打开搜索与指令",
     labelEn: "Open search & slash commands",
     singleKey: false,
   },
   {
     keys: ["J", "K"],
-    labelZh: "在卡片间向下 / 向上移动焦点",
+    labelZh: "切换下一张 / 上一张卡片",
     labelEn: "Focus next / previous card",
     singleKey: true,
   },
@@ -50,14 +50,14 @@ const SHORTCUT_ROWS: readonly ShortcutRow[] = [
   },
   {
     keys: ["Esc"],
-    labelZh: "关闭弹窗或退出超频数字雨",
-    labelEn: "Close overlay or calm rain",
+    labelZh: "关闭弹窗",
+    labelEn: "Close overlay",
     singleKey: false,
   },
   {
     keys: ["?"],
-    labelZh: "打开或关闭此快捷键说明",
-    labelEn: "Toggle this shortcut help",
+    labelZh: "快捷键说明",
+    labelEn: "Toggle shortcuts",
     singleKey: true,
   },
 ];
@@ -108,7 +108,7 @@ export function ShortcutHelpDialog({
         >
           <div className="shortcut-header">
             <h2 id="shortcut-help-title" className="shortcut-title">
-              {uiLang === "en" ? "Keyboard Shortcuts" : "键盘快捷键"}
+              {uiLang === "en" ? "Keyboard shortcuts" : "键盘快捷键"}
             </h2>
             <button
               ref={closeRef}
@@ -154,20 +154,20 @@ export function ShortcutHelpDialog({
 
           <div className="shortcut-footer">
             <div className="shortcut-toggle-copy">
-              <span className="shortcut-toggle-title">
+              <span id="shortcut-single-key-title" className="shortcut-toggle-title">
                 {uiLang === "en" ? "Single-key shortcuts" : "启用单键快捷键"}
               </span>
               <span className="shortcut-toggle-desc">
                 {uiLang === "en"
-                  ? "Allow J / K / C / ? without modifiers (⌘K always stays active)"
-                  : "允许直接按 J / K / C / ?（关闭后 ⌘K 与 Esc 仍可用）"}
+                  ? "Use /, J, K, C, and ? without modifiers"
+                  : "直接按 /、J、K、C、? 触发操作"}
               </span>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={singleKeyEnabled}
-              aria-label={uiLang === "en" ? "Toggle single-key shortcuts" : "切换单键快捷键开关"}
+              aria-labelledby="shortcut-single-key-title"
               className="shortcut-switch"
               data-checked={singleKeyEnabled ? "true" : "false"}
               onClick={() => onToggleSingleKey(!singleKeyEnabled)}

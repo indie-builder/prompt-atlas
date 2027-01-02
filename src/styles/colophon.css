@@ -125,11 +125,6 @@
   color: var(--text-strong);
 }
 
-.colophon-section-hint {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
 .colophon-bars {
   display: flex;
   flex-direction: column;

@@ -109,7 +109,7 @@ export function ReaderTemplate({
               block: activePair.en,
               label: enColLabel,
               idleLabel: "Copy",
-              ariaLabel: uiLang === "en" ? "Copy English" : "复制 English",
+              ariaLabel: uiLang === "en" ? "Copy English" : "复制英文",
             },
           ]
         : [
@@ -117,7 +117,7 @@ export function ReaderTemplate({
               block: activePair.en,
               label: enColLabel,
               idleLabel: "Copy",
-              ariaLabel: uiLang === "en" ? "Copy English" : "复制 English",
+              ariaLabel: uiLang === "en" ? "Copy English" : "复制英文",
             },
             {
               block: activePair.zh,
@@ -137,7 +137,7 @@ export function ReaderTemplate({
           <div
             className="variant-switcher sub-variant-switcher"
             role="tablist"
-            aria-label={uiLang === "en" ? "Prompt variants" : "切换提示词子模板"}
+            aria-label={uiLang === "en" ? "Prompt variants" : "切换模板变体"}
           >
             <SlidingPillIndicator
               activeKey={String(activePairIndex)}
@@ -277,7 +277,7 @@ export function ReaderTemplate({
                   singleFallbackBlock.language === "en"
                     ? uiLang === "en"
                       ? "Copy English"
-                      : "复制 English"
+                      : "复制英文"
                     : uiLang === "en"
                       ? "Copy Chinese"
                       : "复制中文"

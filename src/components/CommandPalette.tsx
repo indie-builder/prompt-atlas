@@ -188,7 +188,7 @@ export function CommandPalette({
   const groupHeading = isSlashMode
     ? uiLang === "en"
       ? "Slash commands"
-      : "隐藏指令"
+      : "快捷指令"
     : query.trim().length === 0
       ? uiLang === "en"
         ? "Quick start"
@@ -250,9 +250,9 @@ export function CommandPalette({
               type="button"
               className="palette-esc-btn"
               onClick={onClose}
-              aria-label={uiLang === "en" ? "Close search" : "按 Esc 关闭"}
+              aria-label={uiLang === "en" ? "Close search (Esc)" : "关闭搜索 (Esc)"}
             >
-              <span className="palette-esc-desktop">{uiLang === "en" ? "Esc" : "按 Esc 关闭"}</span>
+              <span className="palette-esc-desktop">Esc</span>
               <span className="palette-esc-mobile">{uiLang === "en" ? "Close" : "关闭"}</span>
             </button>
           </div>
@@ -459,7 +459,7 @@ export function CommandPalette({
                     inputRef.current?.focus();
                   }}
                 >
-                  {uiLang === "en" ? "Clear filters" : "清空筛选"}
+                  {uiLang === "en" ? "Clear search" : "清空搜索"}
                 </button>
               </div>
             )}

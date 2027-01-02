@@ -318,8 +318,8 @@ function PromptReaderSession({
 
     toast.promise(exportTask, {
       id: "export-png",
-      loading: uiLang === "en" ? "Rendering 2x specimen PNG..." : "正在生成 2x 标本图…",
-      success: uiLang === "en" ? "Specimen PNG saved" : "标本卡片图已保存",
+      loading: uiLang === "en" ? "Exporting PNG..." : "正在导出 PNG...",
+      success: uiLang === "en" ? "PNG saved" : "已保存 PNG",
       error: uiLang === "en" ? "Could not export PNG" : "无法导出图片",
     });
 

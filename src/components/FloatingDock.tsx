@@ -169,7 +169,7 @@ export function FloatingDock({
         <div
           id="dock-category-popover"
           role="listbox"
-          aria-label={uiLang === "en" ? "Filter by category" : "按类别筛选"}
+          aria-label={uiLang === "en" ? "Filter by moment" : "按场景筛选"}
           className="dock-popover dock-category-popover"
         >
           {ALL_TRIGGER_OPTIONS.map((trigger) => {
@@ -306,8 +306,8 @@ export function FloatingDock({
             aria-controls="dock-category-popover"
             aria-label={
               uiLang === "en"
-                ? `Category: ${activeCategoryLabel} (${filteredCount})`
-                : `类别：${activeCategoryLabel}（${filteredCount}）`
+                ? `Moment: ${activeCategoryLabel} (${filteredCount})`
+                : `场景：${activeCategoryLabel}（${filteredCount}）`
             }
             data-active={activeTrigger !== "all" || categoryOpen ? "true" : "false"}
             onClick={() => setOpenPopover((prev) => (prev === "category" ? null : "category"))}
@@ -328,7 +328,7 @@ export function FloatingDock({
             <button
               type="button"
               className="dock-segment-clear"
-              aria-label={uiLang === "en" ? "Clear category filter" : "清除类别筛选"}
+              aria-label={uiLang === "en" ? "Clear moment filter" : "清除场景筛选"}
               onClick={() => handlePickTrigger("all")}
             >
               <X size={12} strokeWidth={2.2} aria-hidden="true" />
@@ -353,10 +353,10 @@ export function FloatingDock({
               activeAuthorProfile
                 ? uiLang === "en"
                   ? `Creator: @${activeAuthorProfile.handle}`
-                  : `用户：@${activeAuthorProfile.handle}`
+                  : `创作者：@${activeAuthorProfile.handle}`
                 : uiLang === "en"
                   ? `Creators (${authors.length})`
-                  : `用户（${authors.length}）`
+                  : `创作者（${authors.length}）`
             }
             data-active={activeAuthorProfile !== null || creatorsOpen ? "true" : "false"}
             onClick={() => setOpenPopover((prev) => (prev === "creators" ? null : "creators"))}

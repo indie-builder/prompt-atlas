@@ -52,7 +52,7 @@ export function ReaderActions({
             disabled={!hasAnyFilledValue}
             idleLabel={uiLang === "en" ? "With values" : "含参数分享"}
             copiedLabel={uiLang === "en" ? "Copied" : "已复制"}
-            ariaLabel={uiLang === "en" ? "Share link — With values" : "含参数分享当前提示词链接"}
+            ariaLabel={uiLang === "en" ? "Copy link with values" : "含参数分享，复制当前提示词链接"}
             onAction={onCopyParameterizedLink}
           />
         )}
@@ -61,8 +61,8 @@ export function ReaderActions({
           type="button"
           className="btn-secondary reader-export-btn"
           disabled={exportingPng}
-          title={uiLang === "en" ? "Save specimen PNG" : "保存提示词标本 PNG 图片"}
-          aria-label={uiLang === "en" ? "Save specimen PNG" : "保存提示词标本 PNG 图片"}
+          title={uiLang === "en" ? "Download PNG" : "下载 PNG"}
+          aria-label={uiLang === "en" ? "Download PNG" : "下载 PNG"}
           onClick={() => {
             void onExportPng();
           }}

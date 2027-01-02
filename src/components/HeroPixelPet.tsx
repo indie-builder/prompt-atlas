@@ -959,9 +959,7 @@ export function HeroPixelPet({
   }
 
   const label =
-    uiLang === "en"
-      ? "Pixel pet — click to dismiss, or drag and toss"
-      : "方块像素小宠——轻点收起，或拖拽抛掷";
+    uiLang === "en" ? "Pixel pet. Click to dismiss, or drag." : "像素小宠，轻点收起或拖拽。";
 
   return (
     <div ref={stageRef} className="hero-pet-stage" data-exiting={exiting ? "true" : "false"}>

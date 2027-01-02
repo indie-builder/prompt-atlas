@@ -326,7 +326,7 @@ export function PixelWalkerStage({
     if (recent.length >= 3) {
       clickStampsRef.current = [];
       triggerMotion("flip", 440);
-      showBubble(uiLang === "en" ? "Flip bonus! Rolling a gem →" : "翻跟头成功！送你一条精选 →");
+      showBubble(uiLang === "en" ? "Opening a random prompt" : "随机打开一条提示词");
       if (luckyTimerRef.current !== null) window.clearTimeout(luckyTimerRef.current);
       luckyTimerRef.current = window.setTimeout(() => {
         luckyTimerRef.current = null;
@@ -344,7 +344,7 @@ export function PixelWalkerStage({
     }
   }
 
-  const buttonLabel = uiLang === "en" ? "Boop the pixel walker mascot" : "戳一戳方块像素小人";
+  const buttonLabel = uiLang === "en" ? "Interact with pixel pet" : "与像素小宠互动";
 
   return (
     <>

@@ -16,15 +16,11 @@ const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 const GLYPHS = ">_/#*+01";
 const FRAME_MS = 60;
 const COOLDOWN_MS = 500;
-const ZH_CHUNKS: readonly string[] = ["面向", "软件开发", "的", "精选", "提示词"];
+const ZH_CHUNKS: readonly string[] = ["软件", "开发", "提示词"];
 
 function tokenizeTitle(text: string, lang: UiLang): TitleChunk[] {
   const rawWords =
-    lang === "zh"
-      ? text === "面向软件开发的精选提示词"
-        ? [...ZH_CHUNKS]
-        : [text]
-      : text.split(" ");
+    lang === "zh" ? (text === "软件开发提示词" ? [...ZH_CHUNKS] : [text]) : text.split(" ");
   const seen = new Map<string, number>();
   return rawWords.map((word, idx) => {
     const count = (seen.get(word) ?? 0) + 1;

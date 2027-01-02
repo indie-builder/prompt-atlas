@@ -1,7 +1,7 @@
 {
   "name": "提示词图谱 · Prompt Atlas",
   "short_name": "Prompt Atlas",
-  "description": "面向软件开发的精选双语提示词图谱",
+  "description": "双语软件开发提示词库",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7F9FC",

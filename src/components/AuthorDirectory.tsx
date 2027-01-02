@@ -33,7 +33,7 @@ export function AuthorListItem({ author, selected, uiLang, eager, onSelect }: Au
   const countLabel =
     uiLang === "en"
       ? `${author.promptCount} ${author.promptCount === 1 ? "prompt" : "prompts"}`
-      : `${author.promptCount} 篇`;
+      : `${author.promptCount} 条`;
 
   return (
     <button
@@ -303,11 +303,11 @@ export function AuthorSpotlight({ author, visibleCount, uiLang, onClear }: Autho
   const countText =
     visibleCount !== author.promptCount
       ? uiLang === "en"
-        ? `Showing ${visibleCount} of ${author.promptCount} curated`
-        : `当前显示 ${visibleCount} / 共收录 ${author.promptCount} 篇`
+        ? `Showing ${visibleCount} of ${author.promptCount}`
+        : `显示 ${visibleCount} / ${author.promptCount} 条`
       : uiLang === "en"
-        ? `${author.promptCount} curated ${author.promptCount === 1 ? "prompt" : "prompts"}`
-        : `共收录 ${author.promptCount} 篇`;
+        ? `${author.promptCount} ${author.promptCount === 1 ? "prompt" : "prompts"}`
+        : `${author.promptCount} 条提示词`;
 
   return (
     <section

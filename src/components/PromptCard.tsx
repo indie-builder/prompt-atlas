@@ -138,9 +138,9 @@ export const PromptCard = memo(function PromptCard({
   const inlineToggleAria =
     effectiveLang === "zh"
       ? originLang === "en"
-        ? `${zhToggleLabel} — 切换「${item.title}」为英文原文`
-        : `${zhToggleLabel} — 切换「${item.title}」为英文`
-      : `${enToggleLabel} — 切换「${item.title}」为中文`;
+        ? `${zhToggleLabel}，切换「${item.title}」为英文原文`
+        : `${zhToggleLabel}，切换「${item.title}」为英文`
+      : `${enToggleLabel}，切换「${item.title}」为中文`;
 
   function scheduleHeaderPeek(next: boolean, delayMs: number) {
     if (headerTimerRef.current !== null) {
@@ -388,13 +388,13 @@ export const PromptCard = memo(function PromptCard({
               className="card-author-chip"
               title={
                 effectiveLang === "en"
-                  ? `${primarySource.authorName} — Filter by @${primarySource.authorHandle}`
-                  : `${primarySource.authorName} — 筛选 @${primarySource.authorHandle} 的提示词`
+                  ? `Filter by ${primarySource.authorName} (@${primarySource.authorHandle})`
+                  : `筛选 ${primarySource.authorName}（@${primarySource.authorHandle}）`
               }
               aria-label={
                 effectiveLang === "en"
-                  ? `Filter prompts by ${primarySource.authorName} (@${primarySource.authorHandle})`
-                  : `筛选 ${primarySource.authorName}（@${primarySource.authorHandle}）的提示词`
+                  ? `Filter by ${primarySource.authorName} (@${primarySource.authorHandle})`
+                  : `筛选 ${primarySource.authorName}（@${primarySource.authorHandle}）`
               }
               onClick={(event) => {
                 event.stopPropagation();
@@ -451,11 +451,11 @@ export const PromptCard = memo(function PromptCard({
                   aria-label={
                     uiLang === "en"
                       ? isHearted
-                        ? `Remove resonance from ${displayTitle}`
-                        : `Resonate with ${displayTitle}`
+                        ? `Unlike ${displayTitle} (${formatCompactCount(displayLikes)})`
+                        : `Like ${displayTitle} (${formatCompactCount(displayLikes)})`
                       : isHearted
-                        ? `取消点赞共鸣「${displayTitle}」`
-                        : `点赞共鸣「${displayTitle}」`
+                        ? `取消点赞「${displayTitle}」（${formatCompactCount(displayLikes)}）`
+                        : `点赞「${displayTitle}」（${formatCompactCount(displayLikes)}）`
                   }
                   onClick={handleHeartClick}
                 >

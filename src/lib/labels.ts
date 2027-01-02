@@ -74,9 +74,9 @@ const TRIGGER_LABELS_ZH: Readonly<Record<string, string>> = {
   "on-kickoff": "立项起手",
   "on-design-fork": "方案分叉",
   "on-implement": "编码实现",
-  "on-ui-build": "UI 质感",
+  "on-ui-build": "UI 构建",
   "on-large-diff": "代码审查",
-  "on-bug-caught": "抓错左移",
+  "on-bug-caught": "缺陷排查",
   "on-slow-app": "性能优化",
   "on-media-craft": "视频与 3D",
   "on-new-resource": "新资料吸收",
@@ -93,7 +93,7 @@ const TRIGGER_LABELS_EN: Readonly<Record<string, string>> = {
   "on-large-diff": "Code Review",
   "on-bug-caught": "Bug Caught",
   "on-slow-app": "Performance",
-  "on-media-craft": "Media Craft",
+  "on-media-craft": "Media & 3D",
   "on-new-resource": "New Resource",
   "on-periodic-audit": "Audit",
   [GUIDES_FILTER]: "Guides",
@@ -133,14 +133,14 @@ const SECTION_LABELS_ZH: Readonly<Record<string, string>> = {
   patterns: "提示词",
   concepts: "专业词典",
   synthesis: "实战手册",
-  entities: "作者主页",
+  entities: "创作者主页",
 };
 
 const SECTION_LABELS_EN: Readonly<Record<string, string>> = {
   patterns: "Prompt",
   concepts: "Lexicon",
   synthesis: "Playbook",
-  entities: "Author",
+  entities: "Creator",
 };
 
 const KIND_LABELS_ZH: Readonly<Record<string, string>> = {
@@ -267,11 +267,11 @@ export function getItemDescription(item: PromptIndexItem, lang: PromptLanguage):
 
 const GUIDE_PREVIEW_EN: Readonly<Record<string, string>> = {
   "lauren-tan-poteto":
-    "Curates 8 high-leverage engineering prompts & pstack commands (slop, ketchup, hillclimb, arena, interrogate, blast-radius) focused on empirical proof, shift-left CI checks, and no-prose rules.",
+    "8 engineering prompts and pstack commands (slop, ketchup, hillclimb, arena, interrogate, blast-radius) focused on proof, CI checks, and concise rules.",
   "ai-coding-prompt-playbook":
-    "Maps 28 curated templates and lexicons by trigger moment — from goal restatement and contrarian prototyping to layered review, 8-point perf audits, and blind rule ablation.",
+    "28 templates and lexicons organized by engineering stage, covering goal restatement, prototyping, review, performance audits, and rule pruning.",
   "multi-agent-orchestration-patterns":
-    "Reusable swarm primitives for autonomous coding and E2E verification: dogfooding loops, blind testers, twin agents, fault injection, counterexample hunting, and parallel bakeoffs.",
+    "Multi-agent patterns for coding and E2E testing: dogfooding loops, blind testers, twin agents, fault injection, and parallel bakeoffs.",
 };
 
 export function getGuidePreviewExcerpt(item: PromptIndexItem, lang: PromptLanguage): string {
@@ -290,8 +290,8 @@ export function getGuidePreviewExcerpt(item: PromptIndexItem, lang: PromptLangua
       ? `Links ${item.relatedSlugs.length} related prompts`
       : "Reference overview";
   return domainSummary.length > 0
-    ? `${sectionLabel} — ${relatedPart} across ${domainSummary}.`
-    : `${sectionLabel} — ${relatedPart}.`;
+    ? `${sectionLabel}: ${relatedPart} across ${domainSummary}.`
+    : `${sectionLabel}: ${relatedPart}.`;
 }
 
 const VARIANT_TITLE_EN: Readonly<Record<string, string>> = {

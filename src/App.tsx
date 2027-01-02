@@ -151,13 +151,6 @@ const PATTERN_SLUGS = dataset.items
   .map((item) => item.slug);
 const LUCKY_POOL_SLUGS =
   PATTERN_SLUGS.length > 0 ? PATTERN_SLUGS : dataset.items.map((item) => item.slug);
-const LUCKY_FORTUNES_EN: readonly string[] = [
-  "Lucky draw",
-  "Today's spark",
-  "Serendipity",
-  "Fresh roll",
-];
-const LUCKY_FORTUNES_ZH: readonly string[] = ["盲盒灵感", "手气不错", "随机精选", "今日抽签"];
 const DICE_CONFETTI_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 const TOP_CREATOR_PREVIEW = orderedAuthors.slice(0, 3);
 const MOBILE_VIEWPORT_MEDIA = "(max-width: 767px)";
@@ -247,7 +240,6 @@ export function App() {
   });
   const brandClickTimesRef = useRef<number[]>([]);
   const lastLuckySlugRef = useRef<string | null>(null);
-  const luckyCountRef = useRef<number>(0);
   const diceTimerRef = useRef<number | null>(null);
   const diceBurstTimerRef = useRef<number | null>(null);
   const luckyOpenTimerRef = useRef<number | null>(null);
@@ -545,12 +537,10 @@ export function App() {
       if (!result.newlyDiscovered) return;
       setDiscoveredEggs(result.discovered);
       if (result.discovered.size === SECRETS_CATALOG.length) {
-        toast.success(
-          uiLang === "en"
-            ? "All 6/6 secrets discovered! Open Colophon to inspect."
-            : "全部 6/6 站点彩蛋已集齐！可打开底部策展手记查看。",
-          { id: "secrets-complete", duration: 4000 },
-        );
+        toast.success(uiLang === "en" ? "All 6 extras unlocked." : "已解锁全部 6 个彩蛋。", {
+          id: "secrets-complete",
+          duration: 4000,
+        });
       }
     },
     [uiLang],
@@ -704,11 +694,11 @@ export function App() {
       toast(
         next
           ? uiLang === "en"
-            ? "Wake up, Builder. Click Prompt Atlas or press Esc to calm the rain"
-            : "Wake up, Builder. 点击左上角标题或按 Esc 恢复平静"
+            ? "Digital rain on. Press Esc to stop."
+            : "数字雨已开启，按 Esc 关闭。"
           : uiLang === "en"
-            ? "Rain calmed down"
-            : "数字雨已恢复平静",
+            ? "Digital rain off"
+            : "数字雨已关闭",
         { id: "easter-matrix", duration: 4000 },
       );
     },
@@ -1395,12 +1385,7 @@ export function App() {
           }),
         );
         const title = getItemTitle(pickedItem, uiLang);
-        const idx = luckyCountRef.current;
-        luckyCountRef.current += 1;
-        const prefix =
-          uiLang === "en"
-            ? LUCKY_FORTUNES_EN[idx % LUCKY_FORTUNES_EN.length]
-            : LUCKY_FORTUNES_ZH[idx % LUCKY_FORTUNES_ZH.length];
+        const prefix = uiLang === "en" ? "Random" : "随机";
         toast(`${prefix} · ${title}`, { id: "easter-lucky" });
       };
 
@@ -1449,11 +1434,11 @@ export function App() {
         toast(
           next
             ? uiLang === "en"
-              ? "Pixel pet is out for a run"
-              : "像素小宠已出来运动"
+              ? "Pixel pet shown"
+              : "已召唤像素小宠"
             : uiLang === "en"
-              ? "Pixel pet went back inside"
-              : "像素小宠已收起",
+              ? "Pixel pet hidden"
+              : "已收起像素小宠",
           { id: "easter-walker" },
         );
         return;
@@ -1464,11 +1449,11 @@ export function App() {
         toast(
           next
             ? uiLang === "en"
-              ? "Tactile micro-sound enabled"
-              : "已开启机械微音效"
+              ? "Sound effects on"
+              : "点击音效已开启"
             : uiLang === "en"
-              ? "Tactile micro-sound muted"
-              : "已静音机械微音效",
+              ? "Sound effects off"
+              : "点击音效已关闭",
           { id: "easter-sound" },
         );
         return;
@@ -1659,8 +1644,8 @@ export function App() {
                   type="button"
                   className="lucky-draw-btn"
                   data-spinning={diceSpinning ? "true" : "false"}
-                  aria-label={uiLang === "en" ? "Lucky prompt draw" : "随机抽一条精选提示词"}
-                  title={uiLang === "en" ? "Lucky prompt draw" : "盲盒手气：随机抽一条"}
+                  aria-label={uiLang === "en" ? "Random prompt" : "随机提示词"}
+                  title={uiLang === "en" ? "Random prompt" : "随机提示词"}
                   onPointerEnter={preloadReader}
                   onFocus={preloadReader}
                   onClick={(event) => handleLuckyDraw(event.currentTarget, 150)}
@@ -1678,7 +1663,9 @@ export function App() {
                 <button
                   type="button"
                   className="lang-toggle"
-                  aria-label={uiLang === "zh" ? "Switch interface to English" : "切换界面为中文"}
+                  aria-label={
+                    uiLang === "en" ? "中 / EN, switch to Chinese" : "中 / EN，切换为英文"
+                  }
                   aria-pressed={uiLang === "en"}
                   onClick={handleToggleLang}
                 >
@@ -1735,11 +1722,7 @@ export function App() {
                   onDoubleClick={() => handleLuckyDraw()}
                 >
                   <ScrambleTitle
-                    text={
-                      uiLang === "en"
-                        ? "Prompts for Building Better Software"
-                        : "面向软件开发的精选提示词"
-                    }
+                    text={uiLang === "en" ? "Prompts for building software" : "软件开发提示词"}
                     lang={uiLang}
                   />
                 </h1>
@@ -1875,11 +1858,6 @@ export function App() {
                           ? `No prompts match "${activeFilterSummary}"`
                           : `未找到匹配「${activeFilterSummary}」的提示词`}
                       </p>
-                      <p className="empty-state-copy">
-                        {uiLang === "en"
-                          ? "Try a broader moment or domain, or clear the active filters."
-                          : "可尝试放宽场景或领域条件，或清空当前筛选。"}
-                      </p>
                       <button type="button" className="btn-secondary" onClick={handleResetFilters}>
                         {uiLang === "en" ? "Clear filters" : "清空筛选"}
                       </button>
@@ -1897,8 +1875,8 @@ export function App() {
                   onClick={(event) => openColophon(event.currentTarget)}
                 >
                   {uiLang === "en"
-                    ? `${dataset.counts.total} bilingual prompts · ${orderedAuthors.length} creators · Colophon · ${discoveredEggs.size}/${SECRETS_CATALOG.length}`
-                    : `${dataset.counts.total} 条精选 · ${orderedAuthors.length} 位创作者 · 策展手记 · ${discoveredEggs.size}/${SECRETS_CATALOG.length}`}
+                    ? `${dataset.counts.total} prompts and guides · ${orderedAuthors.length} creators · About${discoveredEggs.size > 0 ? ` · ${discoveredEggs.size}/${SECRETS_CATALOG.length}` : ""}`
+                    : `${dataset.counts.total} 条提示词与指南 · ${orderedAuthors.length} 位创作者 · 关于${discoveredEggs.size > 0 ? ` · ${discoveredEggs.size}/${SECRETS_CATALOG.length}` : ""}`}
                 </button>
               </footer>
             </div>

@@ -228,13 +228,13 @@ export const PromptCompactRow = memo(function PromptCompactRow({
             className="card-author-chip compact-author-chip"
             title={
               uiLang === "en"
-                ? `${primarySource.authorName} — Filter by @${primarySource.authorHandle}`
-                : `${primarySource.authorName} — 筛选 @${primarySource.authorHandle} 的提示词`
+                ? `Filter by ${primarySource.authorName} (@${primarySource.authorHandle})`
+                : `筛选 ${primarySource.authorName}（@${primarySource.authorHandle}）`
             }
             aria-label={
               uiLang === "en"
-                ? `Filter prompts by ${primarySource.authorName} (@${primarySource.authorHandle})`
-                : `筛选 ${primarySource.authorName}（@${primarySource.authorHandle}）的提示词`
+                ? `Filter by ${primarySource.authorName} (@${primarySource.authorHandle})`
+                : `筛选 ${primarySource.authorName}（@${primarySource.authorHandle}）`
             }
             onClick={(event) => {
               event.stopPropagation();
@@ -276,11 +276,11 @@ export const PromptCompactRow = memo(function PromptCompactRow({
                 aria-label={
                   uiLang === "en"
                     ? isHearted
-                      ? `Remove resonance from ${displayTitle}`
-                      : `Resonate with ${displayTitle}`
+                      ? `Unlike ${displayTitle} (${formatCompactCount(displayLikes)})`
+                      : `Like ${displayTitle} (${formatCompactCount(displayLikes)})`
                     : isHearted
-                      ? `取消点赞共鸣「${displayTitle}」`
-                      : `点赞共鸣「${displayTitle}」`
+                      ? `取消点赞「${displayTitle}」（${formatCompactCount(displayLikes)}）`
+                      : `点赞「${displayTitle}」（${formatCompactCount(displayLikes)}）`
                 }
                 onClick={handleHeartClick}
               >
