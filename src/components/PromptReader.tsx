@@ -635,7 +635,7 @@ export function PromptReader({
   useEffect(() => {
     if (!item || !isDesktop) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (escapeDisabled) return;
+      if (escapeDisabled || event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();

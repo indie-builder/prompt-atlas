@@ -170,6 +170,7 @@ export function AuthorDirectory({
       aria-label={uiLang === "en" ? "Creators directory" : "创作者目录"}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           event.stopPropagation();
           onClose(true);
         }

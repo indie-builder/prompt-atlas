@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   formatVariableLabel,
   formatVariantTitle,
@@ -65,6 +65,29 @@ export function ReaderTemplate({
   onCopyBlock,
 }: ReaderTemplateProps) {
   const [hoveredVarName, setHoveredVarName] = useState<string | null>(null);
+  const variantTabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  function handleVariantTabKeyDown(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) {
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % pairs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + pairs.length) % pairs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = pairs.length - 1;
+    }
+    if (nextIndex < 0) return;
+    const nextPair = pairs[nextIndex];
+    if (!nextPair) return;
+    event.preventDefault();
+    onActivePairChange(nextIndex);
+    variantTabRefs.current.get(nextPair.id)?.focus();
+  }
 
   const variableDescriptionMap = useMemo(
     () => new Map(item.variables.map((variable) => [variable.name, variable.description])),
@@ -150,12 +173,21 @@ export function ReaderTemplate({
               return (
                 <button
                   key={pair.id}
+                  ref={(node) => {
+                    if (node) {
+                      variantTabRefs.current.set(pair.id, node);
+                    } else {
+                      variantTabRefs.current.delete(pair.id);
+                    }
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  tabIndex={selected ? 0 : -1}
                   className="variant-tab"
                   title={label}
                   onClick={() => onActivePairChange(index)}
+                  onKeyDown={(event) => handleVariantTabKeyDown(event, index)}
                 >
                   <span className="variant-tab-label">{label}</span>
                 </button>

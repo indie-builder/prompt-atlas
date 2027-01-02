@@ -11,6 +11,15 @@ interface DomainPopoverProps {
   onSelectDomain: (domain: string) => void;
 }
 
+function focusDomainOption(popover: HTMLDivElement | null) {
+  if (!popover) return;
+  const target =
+    popover.querySelector<HTMLButtonElement>(
+      '.domain-option[data-selected="true"]:not(:disabled)',
+    ) ?? popover.querySelector<HTMLButtonElement>(".domain-option:not(:disabled)");
+  target?.focus();
+}
+
 export function DomainPopover({
   domains,
   activeDomain,
@@ -23,12 +32,21 @@ export function DomainPopover({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const focusOptionOnOpenRef = useRef(false);
 
   useEffect(() => {
     const popover = popoverRef.current;
     if (popover) {
       popover.inert = !open;
     }
+    if (!open) {
+      focusOptionOnOpenRef.current = false;
+      return;
+    }
+    if (!focusOptionOnOpenRef.current) return;
+    focusOptionOnOpenRef.current = false;
+    const frame = window.requestAnimationFrame(() => focusDomainOption(popover));
+    return () => window.cancelAnimationFrame(frame);
   }, [open]);
 
   useEffect(() => {
@@ -84,7 +102,19 @@ export function DomainPopover({
       : formatDomainLabel(activeDomain, uiLang);
 
   return (
-    <div ref={containerRef} className="domain-popover-wrap">
+    <div
+      ref={containerRef}
+      className="domain-popover-wrap"
+      onBlur={(event) => {
+        if (
+          open &&
+          event.relatedTarget instanceof Node &&
+          !containerRef.current?.contains(event.relatedTarget)
+        ) {
+          setOpen(false);
+        }
+      }}
+    >
       <div className="filter-pill-group" data-has-clear={activeDomain !== "all" ? "true" : "false"}>
         <button
           ref={triggerRef}
@@ -95,7 +125,23 @@ export function DomainPopover({
           aria-expanded={open}
           aria-controls="domain-popover-listbox"
           data-active={activeDomain !== "all" || open ? "true" : "false"}
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={(event) => {
+            const nextOpen = !open;
+            if (nextOpen && event.detail === 0) {
+              focusOptionOnOpenRef.current = true;
+            }
+            setOpen(nextOpen);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown") return;
+            event.preventDefault();
+            if (open) {
+              focusDomainOption(popoverRef.current);
+            } else {
+              focusOptionOnOpenRef.current = true;
+              setOpen(true);
+            }
+          }}
         >
           <span className="domain-trigger-label">{activeLabel}</span>
           {activeDomain === "all" && (
@@ -128,10 +174,45 @@ export function DomainPopover({
         aria-hidden={!open}
         data-open={open ? "true" : "false"}
         className="domain-popover"
+        onKeyDown={(event) => {
+          if (
+            event.key !== "ArrowDown" &&
+            event.key !== "ArrowUp" &&
+            event.key !== "Home" &&
+            event.key !== "End"
+          ) {
+            return;
+          }
+          const options = Array.from(
+            event.currentTarget.querySelectorAll<HTMLButtonElement>(
+              ".domain-option:not(:disabled)",
+            ),
+          );
+          if (options.length === 0) return;
+          event.preventDefault();
+          const currentIndex =
+            document.activeElement instanceof HTMLButtonElement
+              ? options.indexOf(document.activeElement)
+              : -1;
+          const nextIndex =
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? options.length - 1
+                : event.key === "ArrowDown"
+                  ? currentIndex < 0
+                    ? 0
+                    : (currentIndex + 1) % options.length
+                  : currentIndex < 0
+                    ? options.length - 1
+                    : (currentIndex - 1 + options.length) % options.length;
+          options[nextIndex]?.focus();
+        }}
       >
         <button
           type="button"
           role="option"
+          tabIndex={-1}
           aria-selected={activeDomain === "all"}
           className="domain-option"
           data-selected={activeDomain === "all" ? "true" : "false"}
@@ -157,6 +238,7 @@ export function DomainPopover({
               key={domain}
               type="button"
               role="option"
+              tabIndex={-1}
               aria-selected={selected}
               disabled={empty}
               className="domain-option"

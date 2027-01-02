@@ -225,6 +225,7 @@ export function App() {
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
   const shortcutReturnFocusRef = useRef<HTMLElement | null>(null);
   const colophonReturnFocusRef = useRef<HTMLElement | null>(null);
+  const commitQueryFocusRef = useRef<"query" | "fallback" | null>(null);
   const modalStateRef = useRef<{
     hasActiveItem: boolean;
     readerExiting: boolean;
@@ -458,6 +459,7 @@ export function App() {
       setReaderInitialVariant(next.variant);
       setReaderInitialUrlVars(next.urlVars);
       if (next.slug !== null) {
+        commitQueryFocusRef.current = null;
         setReaderExiting(false);
         setReaderActivated(true);
         preloadReader();
@@ -494,6 +496,9 @@ export function App() {
         ) ?? document.querySelector<HTMLElement>(".floating-dock button")
       );
     }
+    if (candidate.closest("#domain-popover-listbox")) {
+      return document.getElementById("domain-filter");
+    }
     return candidate;
   }, []);
 
@@ -509,7 +514,11 @@ export function App() {
         returnFocusEl?.closest(".dialog-layer, [data-vaul-drawer]")
       ) {
         paletteReturnFocusRef.current = readerReturnFocusRef.current;
-      } else if (returnFocusEl?.closest("#dock-category-popover, #dock-creators-popover")) {
+      } else if (
+        returnFocusEl?.closest(
+          "#dock-category-popover, #dock-creators-popover, #domain-popover-listbox",
+        )
+      ) {
         paletteReturnFocusRef.current = resolveOverlayTrigger(returnFocusEl);
       } else {
         paletteReturnFocusRef.current = returnFocusEl;
@@ -924,34 +933,74 @@ export function App() {
     [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, updateFilters],
   );
 
+  const focusCommitQueryTarget = useCallback((mode: "query" | "fallback") => {
+    if (mode === "query") {
+      const editBtn = document.querySelector<HTMLButtonElement>(".active-query-edit");
+      if (editBtn?.isConnected) {
+        editBtn.focus();
+        return;
+      }
+    }
+    if (creatorsTriggerRef.current?.isConnected) {
+      creatorsTriggerRef.current.focus();
+      return;
+    }
+    document.querySelector<HTMLButtonElement>(".search-trigger")?.focus();
+  }, []);
+
   const handleCommitQuery = useCallback(
     (rawQuery: string) => {
       const cleaned = rawQuery.trim();
+      const focusMode = cleaned.length > 0 ? "query" : "fallback";
       setPaletteOpen(false);
       setSavedOnly(false);
       setDirectoryOpen(false);
-      updateFilters("all", "all", activeSort, "all", cleaned, viewMode);
       const target = paletteReturnFocusRef.current;
       paletteReturnFocusRef.current = null;
-      if (!target) return;
+      if (activeSlug !== null) {
+        const wasReaderOpen = modalStateRef.current.hasActiveItem;
+        if (wasReaderOpen) {
+          setReaderExiting(true);
+        }
+        readerReturnFocusRef.current = null;
+        setActiveSlug(null);
+        setReaderNavDirection(null);
+        setReaderInitialVariant(0);
+        setReaderInitialUrlVars({});
+        setActiveTrigger("all");
+        setActiveDomain("all");
+        setActiveAuthor("all");
+        setActiveQuery(cleaned);
+        window.history.pushState(
+          null,
+          "",
+          buildUrl({
+            trigger: "all",
+            domain: "all",
+            sort: activeSort,
+            author: "all",
+            query: cleaned,
+            view: viewMode,
+            slug: null,
+          }),
+        );
+        if (wasReaderOpen) {
+          commitQueryFocusRef.current = focusMode;
+          return;
+        }
+        window.requestAnimationFrame(() => focusCommitQueryTarget(focusMode));
+        return;
+      }
+      updateFilters("all", "all", activeSort, "all", cleaned, viewMode);
       window.requestAnimationFrame(() => {
-        if (target.isConnected && !target.closest(".author-directory-collapse, [inert]")) {
+        if (target?.isConnected && !target.closest(".author-directory-collapse, [inert]")) {
           target.focus();
           return;
         }
-        if (cleaned.length > 0) {
-          const editBtn = document.querySelector<HTMLButtonElement>(".active-query-edit");
-          if (editBtn?.isConnected) {
-            editBtn.focus();
-            return;
-          }
-        }
-        if (creatorsTriggerRef.current?.isConnected) {
-          creatorsTriggerRef.current.focus();
-        }
+        focusCommitQueryTarget(focusMode);
       });
     },
-    [activeSort, viewMode, updateFilters],
+    [activeSlug, activeSort, viewMode, updateFilters, focusCommitQueryTarget],
   );
 
   const handleCloseDirectory = useCallback((restoreFocus = false) => {
@@ -964,6 +1013,15 @@ export function App() {
   const handleSelectAuthor = useCallback(
     (rawHandle: string) => {
       const nextAuthor = rawHandle === "all" ? "all" : (resolveAuthorHandle(rawHandle) ?? "all");
+      const activeEl = document.activeElement;
+      const shouldRestoreCreatorsFocus =
+        activeEl instanceof HTMLElement &&
+        (Boolean(activeEl.closest(".author-directory-collapse")) ||
+          (nextAuthor === "all" &&
+            Boolean(activeEl.closest(".author-spotlight, .filter-pill-clear"))));
+      if (shouldRestoreCreatorsFocus && creatorsTriggerRef.current?.isConnected) {
+        creatorsTriggerRef.current.focus();
+      }
       setDirectoryOpen(false);
       updateFilters(activeTrigger, activeDomain, activeSort, nextAuthor, activeQuery, viewMode);
       if (nextAuthor !== "all" && window.scrollY > 240) {
@@ -980,7 +1038,8 @@ export function App() {
       if (modalStateRef.current.hasActiveItem) {
         setReaderExiting(true);
       }
-      readerReturnFocusRef.current = null;
+      commitQueryFocusRef.current = null;
+      readerReturnFocusRef.current = creatorsTriggerRef.current;
       setActiveSlug(null);
       setReaderNavDirection(null);
       setReaderInitialVariant(0);
@@ -1083,18 +1142,15 @@ export function App() {
     }
   }
 
-  const handleOpenPrompt = useCallback(
-    (slug: string, triggerEl: HTMLElement | null) => {
-      if (!promptBySlug.has(slug)) return;
+  const openReaderSlug = useCallback(
+    (slug: string) => {
+      commitQueryFocusRef.current = null;
       preloadReader();
       setReaderExiting(false);
       setReaderActivated(true);
       setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
-      if (triggerEl) {
-        readerReturnFocusRef.current = resolveOverlayTrigger(triggerEl);
-      }
       setActiveSlug(slug);
       window.history.pushState(
         null,
@@ -1110,18 +1166,22 @@ export function App() {
         }),
       );
     },
-    [
-      activeTrigger,
-      activeDomain,
-      activeSort,
-      activeAuthor,
-      activeQuery,
-      viewMode,
-      resolveOverlayTrigger,
-    ],
+    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
+  );
+
+  const handleOpenPrompt = useCallback(
+    (slug: string, triggerEl: HTMLElement | null) => {
+      if (!promptBySlug.has(slug)) return;
+      if (triggerEl) {
+        readerReturnFocusRef.current = resolveOverlayTrigger(triggerEl);
+      }
+      openReaderSlug(slug);
+    },
+    [openReaderSlug, resolveOverlayTrigger],
   );
 
   const handleCloseReader = useCallback(() => {
+    commitQueryFocusRef.current = null;
     if (modalStateRef.current.hasActiveItem) {
       setReaderExiting(true);
     }
@@ -1146,6 +1206,8 @@ export function App() {
 
   const handleReaderExitComplete = useCallback(() => {
     setReaderExiting(false);
+    const pendingCommitFocus = commitQueryFocusRef.current;
+    commitQueryFocusRef.current = null;
     if (modalStateRef.current.hasActiveItem) return;
     const target = readerReturnFocusRef.current;
     readerReturnFocusRef.current = null;
@@ -1163,34 +1225,22 @@ export function App() {
       currentActive !== document.body &&
       currentActive !== document.documentElement &&
       !currentActive.closest(".dialog-layer, [data-vaul-drawer]");
-    if (target?.isConnected && !userMovedFocus) {
+    if (userMovedFocus) return;
+    if (pendingCommitFocus !== null) {
+      window.requestAnimationFrame(() => focusCommitQueryTarget(pendingCommitFocus));
+      return;
+    }
+    if (target?.isConnected) {
       window.requestAnimationFrame(() => target.focus());
     }
-  }, []);
+  }, [focusCommitQueryTarget]);
 
   const handleSelectFromReader = useCallback(
     (slug: string) => {
       if (!promptBySlug.has(slug)) return;
-      setReaderExiting(false);
-      setReaderNavDirection(null);
-      setReaderInitialVariant(0);
-      setReaderInitialUrlVars({});
-      setActiveSlug(slug);
-      window.history.pushState(
-        null,
-        "",
-        buildUrl({
-          trigger: activeTrigger,
-          domain: activeDomain,
-          sort: activeSort,
-          author: activeAuthor,
-          query: activeQuery,
-          view: viewMode,
-          slug,
-        }),
-      );
+      openReaderSlug(slug);
     },
-    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
+    [openReaderSlug],
   );
 
   const handleStepReader = useCallback(
@@ -1238,12 +1288,6 @@ export function App() {
       }
       setPaletteOpen(false);
       if (!promptBySlug.has(slug)) return;
-      preloadReader();
-      setReaderExiting(false);
-      setReaderActivated(true);
-      setReaderNavDirection(null);
-      setReaderInitialVariant(0);
-      setReaderInitialUrlVars({});
       const nextReturnFocus = resolveOverlayTrigger(paletteReturnFocusRef.current);
       if (nextReturnFocus) {
         readerReturnFocusRef.current = nextReturnFocus;
@@ -1251,32 +1295,9 @@ export function App() {
         readerReturnFocusRef.current = null;
       }
       paletteReturnFocusRef.current = null;
-      setActiveSlug(slug);
-      window.history.pushState(
-        null,
-        "",
-        buildUrl({
-          trigger: activeTrigger,
-          domain: activeDomain,
-          sort: activeSort,
-          author: activeAuthor,
-          query: activeQuery,
-          view: viewMode,
-          slug,
-        }),
-      );
+      openReaderSlug(slug);
     },
-    [
-      activeSlug,
-      closePalette,
-      activeTrigger,
-      activeDomain,
-      activeSort,
-      activeAuthor,
-      activeQuery,
-      viewMode,
-      resolveOverlayTrigger,
-    ],
+    [activeSlug, closePalette, openReaderSlug, resolveOverlayTrigger],
   );
 
   const handleToggleTheme = useCallback(() => {
@@ -1313,43 +1334,15 @@ export function App() {
       lastLuckySlugRef.current = pickedSlug;
       playLucky();
       unlockEgg("lucky-draw");
-      preloadReader();
-      setReaderExiting(false);
-      setReaderActivated(true);
-      setReaderNavDirection(null);
-      setReaderInitialVariant(0);
-      setReaderInitialUrlVars({});
       if (returnFocusEl !== undefined) {
         readerReturnFocusRef.current = returnFocusEl;
       }
-      setActiveSlug(pickedSlug);
-      window.history.pushState(
-        null,
-        "",
-        buildUrl({
-          trigger: activeTrigger,
-          domain: activeDomain,
-          sort: activeSort,
-          author: activeAuthor,
-          query: activeQuery,
-          view: viewMode,
-          slug: pickedSlug,
-        }),
-      );
+      openReaderSlug(pickedSlug);
       const title = getItemTitle(pickedItem, uiLang);
       const prefix = uiLang === "en" ? "Random" : "随机";
       toast(`${prefix} · ${title}`, { id: "easter-lucky" });
     },
-    [
-      activeTrigger,
-      activeDomain,
-      activeSort,
-      activeAuthor,
-      activeQuery,
-      viewMode,
-      uiLang,
-      unlockEgg,
-    ],
+    [openReaderSlug, uiLang, unlockEgg],
   );
 
   const handleSlashCommand = useCallback(
