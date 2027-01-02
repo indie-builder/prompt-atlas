@@ -62,10 +62,12 @@ export const PromptCard = memo(function PromptCard({
   const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
   const [previewHoverPeek, setPreviewHoverPeek] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
+  const [bookmarkPop, setBookmarkPop] = useState(false);
   const [prevUiLang, setPrevUiLang] = useState(uiLang);
   const headerTimerRef = useRef<number | null>(null);
   const previewTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
+  const bookmarkPopTimerRef = useRef<number | null>(null);
   const openTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   if (prevUiLang !== uiLang) {
@@ -80,6 +82,7 @@ export const PromptCard = memo(function PromptCard({
       if (headerTimerRef.current !== null) window.clearTimeout(headerTimerRef.current);
       if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
       if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+      if (bookmarkPopTimerRef.current !== null) window.clearTimeout(bookmarkPopTimerRef.current);
     };
   }, []);
 
@@ -126,7 +129,7 @@ export const PromptCard = memo(function PromptCard({
   const popularityTitle = popularity
     ? formatPopularityTitle(displayLikes, popularity.bookmarks, effectiveLang)
     : "";
-  const staggerBucket = Math.min(index, 5);
+  const shouldEnter = animateInitial && index < 6;
 
   const inlineToggleLabel =
     effectiveLang === "zh" ? (originLang === "en" ? "显示原文" : "English") : "查看中文";
@@ -180,6 +183,7 @@ export const PromptCard = memo(function PromptCard({
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
+        duration: 4000,
       });
     }
     return ok;
@@ -187,15 +191,38 @@ export const PromptCard = memo(function PromptCard({
 
   function handleHeartClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
+    if (burstTimerRef.current !== null) {
+      window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = null;
+    }
     if (!isHearted) {
       setBurstKey((prev) => prev + 1);
-      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       burstTimerRef.current = window.setTimeout(() => {
         setBurstKey(0);
         burstTimerRef.current = null;
       }, 420);
+    } else {
+      setBurstKey(0);
     }
     onToggleHeart(item.slug);
+  }
+
+  function handleBookmarkClick(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    if (bookmarkPopTimerRef.current !== null) {
+      window.clearTimeout(bookmarkPopTimerRef.current);
+      bookmarkPopTimerRef.current = null;
+    }
+    if (!isSaved) {
+      setBookmarkPop(true);
+      bookmarkPopTimerRef.current = window.setTimeout(() => {
+        setBookmarkPop(false);
+        bookmarkPopTimerRef.current = null;
+      }, 220);
+    } else {
+      setBookmarkPop(false);
+    }
+    onToggleBookmark(item.slug);
   }
 
   const baseGuideExcerpt = getGuidePreviewExcerpt(item, effectiveLang);
@@ -204,9 +231,9 @@ export const PromptCard = memo(function PromptCard({
   return (
     <article
       className={
-        animateInitial ? "prompt-entry prompt-card prompt-card-enter" : "prompt-entry prompt-card"
+        shouldEnter ? "prompt-entry prompt-card prompt-card-enter" : "prompt-entry prompt-card"
       }
-      data-stagger={animateInitial ? String(staggerBucket) : undefined}
+      data-stagger={shouldEnter ? String(index) : undefined}
       data-card-lang={effectiveLang}
       data-card-slug={item.slug}
       onPointerEnter={onPreload}
@@ -287,6 +314,7 @@ export const PromptCard = memo(function PromptCard({
               className="card-bookmark-btn"
               aria-pressed={isSaved}
               data-saved={isSaved ? "true" : "false"}
+              data-pop={bookmarkPop ? "true" : "false"}
               aria-label={
                 uiLang === "en"
                   ? isSaved
@@ -296,10 +324,7 @@ export const PromptCard = memo(function PromptCard({
                     ? `取消收藏「${displayTitle}」`
                     : `收藏「${displayTitle}」`
               }
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleBookmark(item.slug);
-              }}
+              onClick={handleBookmarkClick}
             >
               <Bookmark
                 size={15}
@@ -403,6 +428,7 @@ export const PromptCard = memo(function PromptCard({
                   className="heat-metric heat-heart-btn"
                   data-metric="likes"
                   data-hearted={isHearted ? "true" : "false"}
+                  data-pop={burstKey > 0 ? "true" : "false"}
                   aria-pressed={isHearted}
                   aria-label={
                     uiLang === "en"

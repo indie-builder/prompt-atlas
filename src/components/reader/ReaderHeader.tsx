@@ -45,8 +45,16 @@ export function ReaderHeader({
   onClose,
 }: ReaderHeaderProps) {
   const [headerHoverPeek, setHeaderHoverPeek] = useState(false);
+  const [bookmarkPop, setBookmarkPop] = useState(false);
+  const [prevSlug, setPrevSlug] = useState(item.slug);
   const headerOpenTimerRef = useRef<number | null>(null);
   const headerCloseTimerRef = useRef<number | null>(null);
+  const bookmarkPopTimerRef = useRef<number | null>(null);
+
+  if (prevSlug !== item.slug) {
+    setPrevSlug(item.slug);
+    setBookmarkPop(false);
+  }
 
   useEffect(() => {
     return () => {
@@ -54,6 +62,32 @@ export function ReaderHeader({
       if (headerCloseTimerRef.current !== null) window.clearTimeout(headerCloseTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (bookmarkPopTimerRef.current !== null) {
+        window.clearTimeout(bookmarkPopTimerRef.current);
+        bookmarkPopTimerRef.current = null;
+      }
+    };
+  }, [item.slug]);
+
+  function handleBookmarkClick() {
+    if (bookmarkPopTimerRef.current !== null) {
+      window.clearTimeout(bookmarkPopTimerRef.current);
+      bookmarkPopTimerRef.current = null;
+    }
+    if (!isSaved) {
+      setBookmarkPop(true);
+      bookmarkPopTimerRef.current = window.setTimeout(() => {
+        setBookmarkPop(false);
+        bookmarkPopTimerRef.current = null;
+      }, 280);
+    } else {
+      setBookmarkPop(false);
+    }
+    onToggleBookmark(item.slug);
+  }
 
   const headerCounterpartLang: PromptLanguage = uiLang === "zh" ? "en" : "zh";
   const displayTitle = getItemTitle(item, uiLang);
@@ -276,6 +310,7 @@ export function ReaderHeader({
           className="icon-button reader-bookmark-btn"
           aria-pressed={isSaved}
           data-saved={isSaved ? "true" : "false"}
+          data-pop={bookmarkPop && isSaved ? "true" : "false"}
           aria-label={
             uiLang === "en"
               ? isSaved
@@ -285,7 +320,7 @@ export function ReaderHeader({
                 ? `取消收藏「${displayTitle}」`
                 : `收藏「${displayTitle}」`
           }
-          onClick={() => onToggleBookmark(item.slug)}
+          onClick={handleBookmarkClick}
         >
           <Bookmark
             size={15}

@@ -1,8 +1,12 @@
 import { Check, Lock, Volume2, VolumeX, X } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dataset, orderedAuthors, orderedTriggers } from "../lib/dataset";
 import { SECRETS_CATALOG, type SecretEggId } from "../lib/easterEggs";
 import { formatTriggerLabel, type UiLang } from "../lib/labels";
+
+const COLOPHON_EXIT_MS = 150;
+const COLOPHON_EXIT_REDUCED_MS = 120;
+const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)";
 
 interface ColophonDialogProps {
   open: boolean;
@@ -12,6 +16,7 @@ interface ColophonDialogProps {
   onToggleSound: (next: boolean) => void;
   onSelectTrigger: (trigger: string) => void;
   onClose: () => void;
+  onExitComplete?: () => void;
 }
 
 export function ColophonDialog({
@@ -22,14 +27,57 @@ export function ColophonDialog({
   onToggleSound,
   onSelectTrigger,
   onClose,
+  onExitComplete,
 }: ColophonDialogProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const layerRef = useRef<HTMLDivElement | null>(null);
+  const exitTimerRef = useRef<number | null>(null);
+  const onExitCompleteRef = useRef(onExitComplete);
+  const [visible, setVisible] = useState(open);
+
+  if (open && !visible) {
+    setVisible(true);
+  }
+
+  const isClosing = !open && visible;
+
+  useLayoutEffect(() => {
+    onExitCompleteRef.current = onExitComplete;
+    if (layerRef.current) {
+      layerRef.current.inert = isClosing;
+    }
+  }, [onExitComplete, isClosing, visible]);
+
+  useEffect(() => {
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = null;
+    }
+    if (open) {
+      return;
+    }
+    if (!visible) {
+      onExitCompleteRef.current?.();
+      return;
+    }
+    const exitMs = window.matchMedia(REDUCED_MOTION_MEDIA).matches
+      ? COLOPHON_EXIT_REDUCED_MS
+      : COLOPHON_EXIT_MS;
+    exitTimerRef.current = window.setTimeout(() => {
+      setVisible(false);
+      exitTimerRef.current = null;
+    }, exitMs);
+    return () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+    };
+  }, [open, visible]);
 
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.requestAnimationFrame(() => {
+    const frameId = window.requestAnimationFrame(() => {
       closeRef.current?.focus();
     });
     function handleKeyDown(event: KeyboardEvent) {
@@ -40,7 +88,7 @@ export function ColophonDialog({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      window.cancelAnimationFrame(frameId);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [open, onClose]);
@@ -65,14 +113,17 @@ export function ColophonDialog({
     return { list, maxCount };
   }, []);
 
-  if (!open) return null;
+  if (!visible) return null;
+
+  const dialogState = isClosing ? "closing" : "open";
 
   return (
-    <div className="colophon-layer">
+    <div ref={layerRef} className="colophon-layer">
       <button
         type="button"
         tabIndex={-1}
         className="shortcut-backdrop"
+        data-state={dialogState}
         aria-label={uiLang === "en" ? "Close colophon" : "关闭策展手记"}
         onClick={onClose}
       />
@@ -81,6 +132,7 @@ export function ColophonDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="colophon-dialog-title"
+          data-state={dialogState}
           className="colophon-surface"
         >
           <div className="shortcut-header">

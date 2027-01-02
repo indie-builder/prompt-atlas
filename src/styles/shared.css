@@ -119,6 +119,17 @@
   transform: scale(0.97);
 }
 
+@media (pointer: coarse) {
+  .card-quick-copy {
+    width: 44px;
+    height: 44px;
+  }
+
+  .card-quick-copy::before {
+    content: none;
+  }
+}
+
 .var-token {
   display: inline;
   padding: 1px 4px;
@@ -163,6 +174,8 @@
   color: var(--cta-text);
   font-size: 0.875rem;
   font-weight: 500;
+  user-select: none;
+  -webkit-user-select: none;
   transition:
     background-color 150ms ease,
     transform 120ms var(--ease-out);
@@ -198,6 +211,8 @@
   box-shadow: var(--shadow-border);
   font-size: 0.875rem;
   font-weight: 500;
+  user-select: none;
+  -webkit-user-select: none;
   transition:
     background-color 150ms ease,
     box-shadow 150ms var(--ease-out),
@@ -314,7 +329,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 
@@ -470,6 +486,36 @@
   }
 }
 
+[data-sonner-toaster].atlas-toaster-top[data-y-position="bottom"] {
+  top: var(--offset-top);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+[data-sonner-toaster].atlas-toaster-top [data-sonner-toast][data-y-position="bottom"] {
+  top: 0;
+  bottom: auto;
+  --lift: 1;
+  --lift-amount: calc(1 * var(--gap));
+}
+
+[data-sonner-toaster].atlas-toaster-top
+  [data-sonner-toast][data-y-position="bottom"]:not([data-mounted="true"]) {
+  --y: translateY(-100%);
+}
+
+@media (max-width: 600px) {
+  [data-sonner-toaster].atlas-toaster-top[data-y-position="bottom"] {
+    top: var(--mobile-offset-top);
+    bottom: auto;
+    left: var(--mobile-offset-left);
+    right: var(--mobile-offset-right);
+    transform: none;
+  }
+}
+
 [data-sonner-toaster] [data-sonner-toast].atlas-toast {
   font-family: var(--font-sans);
   background: var(--bg-surface);
@@ -479,34 +525,35 @@
   box-shadow: var(--shadow-modal);
 }
 
-[data-sonner-toaster] [data-sonner-toast].atlas-toast [data-button].atlas-toast-action {
-  background: var(--cta-bg);
-  color: var(--cta-text);
-  border-radius: var(--radius-plate);
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  padding: 0 11px;
-  height: 28px;
-  transition:
-    background-color 150ms ease,
-    transform 120ms var(--ease-out);
+[data-sonner-toaster] [data-sonner-toast].atlas-toast[data-type="success"] {
+  border-color: color-mix(in srgb, var(--success-color) 42%, var(--hairline-strong));
+  background: color-mix(in srgb, var(--success-color) 6%, var(--bg-surface));
+  box-shadow:
+    0 20px 48px -12px rgba(15, 23, 42, 0.16),
+    0 2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  [data-sonner-toaster] [data-sonner-toast].atlas-toast [data-button].atlas-toast-action:hover {
-    background: var(--cta-bg-hover);
-  }
+[data-sonner-toaster] [data-sonner-toast].atlas-toast[data-type="success"] [data-icon] {
+  color: var(--success-color);
 }
 
-[data-sonner-toaster] [data-sonner-toast].atlas-toast [data-button].atlas-toast-action:active {
-  transform: scale(0.97);
+[data-sonner-toaster] [data-sonner-toast].atlas-toast[data-type="error"] {
+  border-color: color-mix(in srgb, var(--heart-rose) 48%, var(--hairline-strong));
+  background: color-mix(in srgb, var(--heart-rose) 7%, var(--bg-surface));
+  box-shadow:
+    0 20px 48px -12px rgba(15, 23, 42, 0.16),
+    0 2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
-[data-sonner-toaster] [data-sonner-toast].atlas-toast [data-cancel].atlas-toast-cancel {
-  background: var(--bg-recessed);
-  color: var(--text-secondary);
-  border-radius: var(--radius-plate);
+[data-sonner-toaster] [data-sonner-toast].atlas-toast[data-type="error"] [data-icon] {
+  color: var(--heart-rose);
+}
+
+:root[data-theme="dark"] [data-sonner-toaster] [data-sonner-toast].atlas-toast[data-type="success"],
+:root[data-theme="dark"] [data-sonner-toaster] [data-sonner-toast].atlas-toast[data-type="error"] {
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.68),
+    0 4px 12px -2px rgba(0, 0, 0, 0.36);
 }
 
 .error-boundary-shell {

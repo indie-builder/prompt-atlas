@@ -111,16 +111,12 @@ export function CommandPalette({
     if (!open) return;
     setQuery(initialQuery);
     setActiveIndex(0);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
   }, [open, initialQuery]);
 
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
@@ -136,23 +132,26 @@ export function CommandPalette({
         setActiveIndex((prev) => (resultCount === 0 ? 0 : (prev - 1 + resultCount) % resultCount));
         return;
       }
-      if (event.key === "Enter" && event.shiftKey && canCommitToMainList) {
-        event.preventDefault();
-        onCommitQuery(trimmedQuery);
-        return;
-      }
-      if (event.key === "Enter" && safeActiveIndex >= 0) {
-        if (isSlashMode) {
-          const chosen = slashResults[safeActiveIndex];
-          if (chosen) {
-            event.preventDefault();
-            onSlashCommand(chosen.id);
-          }
-        } else {
-          const chosen = promptResults[safeActiveIndex];
-          if (chosen) {
-            event.preventDefault();
-            onSelect(chosen.slug);
+      if (event.key === "Enter") {
+        if (document.activeElement !== inputRef.current) return;
+        if (event.shiftKey && canCommitToMainList) {
+          event.preventDefault();
+          onCommitQuery(trimmedQuery);
+          return;
+        }
+        if (safeActiveIndex >= 0) {
+          if (isSlashMode) {
+            const chosen = slashResults[safeActiveIndex];
+            if (chosen) {
+              event.preventDefault();
+              onSlashCommand(chosen.id);
+            }
+          } else {
+            const chosen = promptResults[safeActiveIndex];
+            if (chosen) {
+              event.preventDefault();
+              onSelect(chosen.slug);
+            }
           }
         }
       }
@@ -238,6 +237,8 @@ export function CommandPalette({
               }
               enterKeyHint="search"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               spellCheck={false}
               value={query}
               onChange={(event) => {

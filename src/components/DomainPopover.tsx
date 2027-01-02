@@ -22,6 +22,14 @@ export function DomainPopover({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const popover = popoverRef.current;
+    if (popover) {
+      popover.inert = !open;
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -33,7 +41,18 @@ export function DomainPopover({
     }
 
     function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        setOpen(false);
+        return;
+      }
       if (event.key === "Escape") {
+        if (
+          document.querySelector(
+            ".palette-layer, .shortcut-layer, .colophon-layer, .dialog-layer, [data-vaul-drawer][data-state='open']",
+          ) !== null
+        ) {
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         setOpen(false);
@@ -101,60 +120,61 @@ export function DomainPopover({
         )}
       </div>
 
-      {open && (
-        <div
-          id="domain-popover-listbox"
-          role="listbox"
-          aria-label={uiLang === "en" ? "Filter by domain" : "按领域筛选"}
-          className="domain-popover"
+      <div
+        ref={popoverRef}
+        id="domain-popover-listbox"
+        role="listbox"
+        aria-label={uiLang === "en" ? "Filter by domain" : "按领域筛选"}
+        aria-hidden={!open}
+        data-open={open ? "true" : "false"}
+        className="domain-popover"
+      >
+        <button
+          type="button"
+          role="option"
+          aria-selected={activeDomain === "all"}
+          className="domain-option"
+          data-selected={activeDomain === "all" ? "true" : "false"}
+          onClick={() => handlePick("all")}
         >
-          <button
-            type="button"
-            role="option"
-            aria-selected={activeDomain === "all"}
-            className="domain-option"
-            data-selected={activeDomain === "all" ? "true" : "false"}
-            onClick={() => handlePick("all")}
-          >
-            <span className="domain-option-left">
-              <span className="domain-option-check" aria-hidden="true">
-                {activeDomain === "all" && <Check size={13} strokeWidth={2.2} />}
-              </span>
-              <span className="domain-option-label">
-                {uiLang === "en" ? "All domains" : "全部领域"}
-              </span>
+          <span className="domain-option-left">
+            <span className="domain-option-check" aria-hidden="true">
+              {activeDomain === "all" && <Check size={13} strokeWidth={2.2} />}
             </span>
-            <span className="domain-option-count tabular-nums">{totalCount}</span>
-          </button>
+            <span className="domain-option-label">
+              {uiLang === "en" ? "All domains" : "全部领域"}
+            </span>
+          </span>
+          <span className="domain-option-count tabular-nums">{totalCount}</span>
+        </button>
 
-          {domains.map((domain) => {
-            const count = counts.get(domain) ?? 0;
-            const selected = activeDomain === domain;
-            const empty = count === 0 && !selected;
-            return (
-              <button
-                key={domain}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                disabled={empty}
-                className="domain-option"
-                data-selected={selected ? "true" : "false"}
-                data-empty={empty ? "true" : "false"}
-                onClick={() => handlePick(domain)}
-              >
-                <span className="domain-option-left">
-                  <span className="domain-option-check" aria-hidden="true">
-                    {selected && <Check size={13} strokeWidth={2.2} />}
-                  </span>
-                  <span className="domain-option-label">{formatDomainLabel(domain, uiLang)}</span>
+        {domains.map((domain) => {
+          const count = counts.get(domain) ?? 0;
+          const selected = activeDomain === domain;
+          const empty = count === 0 && !selected;
+          return (
+            <button
+              key={domain}
+              type="button"
+              role="option"
+              aria-selected={selected}
+              disabled={empty}
+              className="domain-option"
+              data-selected={selected ? "true" : "false"}
+              data-empty={empty ? "true" : "false"}
+              onClick={() => handlePick(domain)}
+            >
+              <span className="domain-option-left">
+                <span className="domain-option-check" aria-hidden="true">
+                  {selected && <Check size={13} strokeWidth={2.2} />}
                 </span>
-                <span className="domain-option-count tabular-nums">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                <span className="domain-option-label">{formatDomainLabel(domain, uiLang)}</span>
+              </span>
+              <span className="domain-option-count tabular-nums">{count}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

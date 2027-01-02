@@ -311,12 +311,24 @@ export function HeroPixelPet({
       if (ledgeRef.current === "pills" && !next.pills) {
         setLedgeSafe("title");
       }
-      if (!snapPosition) return;
-      if (dragRef.current.active || springRef.current.active || ledgeJumpRef.current.active) return;
-
       const reduced = window.matchMedia(REDUCED_QUERY).matches;
-      const ledge = ledgeRef.current === "pills" && next.pills ? next.pills : next.title;
       if (reduced) {
+        const drag = dragRef.current;
+        if (drag.pointerId !== -1 && btnRef.current?.hasPointerCapture(drag.pointerId)) {
+          btnRef.current.releasePointerCapture(drag.pointerId);
+        }
+        drag.pointerId = -1;
+        drag.active = false;
+        springRef.current.active = false;
+        springRef.current.vx = 0;
+        springRef.current.vy = 0;
+        hopRef.current.active = false;
+        ledgeJumpRef.current.active = false;
+        pendingJumpRef.current = null;
+        if (btnRef.current) {
+          delete btnRef.current.dataset.dragging;
+          delete btnRef.current.dataset.springing;
+        }
         posRef.current = { x: next.title.maxX, y: next.title.y };
         setLedgeSafe("title");
         setFacingSafe("left");
@@ -324,7 +336,10 @@ export function HeroPixelPet({
         applyAnchorTransform(next.title.maxX, next.title.y, 0);
         return;
       }
+      if (!snapPosition) return;
+      if (dragRef.current.active || springRef.current.active || ledgeJumpRef.current.active) return;
 
+      const ledge = ledgeRef.current === "pills" && next.pills ? next.pills : next.title;
       const clampedX = clamp(posRef.current.x, ledge.minX, ledge.maxX);
       const hopOffset = hopRef.current.active ? posRef.current.y - ledge.y : 0;
       const nextY = hopRef.current.active ? ledge.y + Math.min(0, hopOffset) : ledge.y;
@@ -374,6 +389,7 @@ export function HeroPixelPet({
     const reducedQuery = window.matchMedia(REDUCED_QUERY);
     let rafId = 0;
     let lastTime = 0;
+    let inView = true;
 
     const launchLedgeJump = (target: LedgeId, now: number) => {
       const layout = ledgesRef.current;
@@ -439,7 +455,7 @@ export function HeroPixelPet({
 
     const tick = (now: number) => {
       rafId = 0;
-      if (paused || exiting || document.hidden || reducedQuery.matches) {
+      if (paused || exiting || !inView || document.hidden || reducedQuery.matches) {
         lastTime = 0;
         return;
       }
@@ -702,7 +718,7 @@ export function HeroPixelPet({
     const startLoop = () => {
       stopLoop();
       syncLedges(true);
-      if (reducedQuery.matches || paused || exiting || document.hidden) return;
+      if (reducedQuery.matches || paused || exiting || !inView || document.hidden) return;
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -723,10 +739,39 @@ export function HeroPixelPet({
     document.addEventListener("visibilitychange", handleVisibility);
     reducedQuery.addEventListener("change", startLoop);
 
-    const stripEl =
-      stageRef.current?.closest(".container")?.querySelector(".trigger-strip") ?? null;
+    const stageEl = stageRef.current;
+    const stripEl = stageEl?.closest(".container")?.querySelector(".trigger-strip") ?? null;
     const handleStripScroll = () => syncLedges(true);
     stripEl?.addEventListener("scroll", handleStripScroll, { passive: true });
+
+    let intersectionObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined" && (stageEl || stripEl)) {
+      const targetVisibility = new Map<Element, boolean>();
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            targetVisibility.set(entry.target, entry.isIntersecting);
+          });
+          const nextInView = Array.from(targetVisibility.values()).some(Boolean);
+          if (nextInView === inView) return;
+          inView = nextInView;
+          if (inView) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { threshold: 0 },
+      );
+      if (stageEl) {
+        targetVisibility.set(stageEl, true);
+        intersectionObserver.observe(stageEl);
+      }
+      if (stripEl) {
+        targetVisibility.set(stripEl, true);
+        intersectionObserver.observe(stripEl);
+      }
+    }
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
@@ -751,6 +796,7 @@ export function HeroPixelPet({
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedQuery.removeEventListener("change", startLoop);
       stripEl?.removeEventListener("scroll", handleStripScroll);
+      intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
     };
   }, [
@@ -767,6 +813,13 @@ export function HeroPixelPet({
 
   function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
     if (exiting) return;
+    if (
+      dragRef.current.pointerId !== -1 ||
+      dragRef.current.active ||
+      window.matchMedia(REDUCED_QUERY).matches
+    ) {
+      return;
+    }
     if (event.pointerType === "mouse" && event.button !== 0) return;
     const btn = btnRef.current;
     const stage = stageRef.current;
@@ -856,9 +909,11 @@ export function HeroPixelPet({
       delete btn.dataset.dragging;
     }
 
-    if (!wasDragging) return;
+    if (!wasDragging || window.matchMedia(REDUCED_QUERY).matches) return;
 
-    suppressClickRef.current = true;
+    if (!cancelled) {
+      suppressClickRef.current = true;
+    }
     const now = performance.now();
     const samples = drag.samples;
     const newest = samples[samples.length - 1];

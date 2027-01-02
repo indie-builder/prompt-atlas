@@ -160,6 +160,7 @@ const LUCKY_FORTUNES_EN: readonly string[] = [
 const LUCKY_FORTUNES_ZH: readonly string[] = ["盲盒灵感", "手气不错", "随机精选", "今日抽签"];
 const DICE_CONFETTI_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 const TOP_CREATOR_PREVIEW = orderedAuthors.slice(0, 3);
+const MOBILE_VIEWPORT_MEDIA = "(max-width: 767px)";
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -183,12 +184,18 @@ export function App() {
     initialUrl.urlVars,
   );
   const [readerActivated, setReaderActivated] = useState<boolean>(initialUrl.slug !== null);
+  const [readerExiting, setReaderExiting] = useState(false);
   const [detailsMap, setDetailsMap] = useState<PromptDetailsMap | null>(() =>
     getCachedPromptDetails(),
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [colophonOpen, setColophonOpen] = useState(false);
+  const [colophonMountedOnce, setColophonMountedOnce] = useState(false);
+  const [colophonExiting, setColophonExiting] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia(MOBILE_VIEWPORT_MEDIA).matches : false,
+  );
   const [singleKeyEnabled, setSingleKeyEnabled] = useState<boolean>(() =>
     readInitialSingleKeyEnabled(),
   );
@@ -223,6 +230,21 @@ export function App() {
   const paletteReturnFocusRef = useRef<HTMLElement | null>(null);
   const shortcutReturnFocusRef = useRef<HTMLElement | null>(null);
   const colophonReturnFocusRef = useRef<HTMLElement | null>(null);
+  const modalStateRef = useRef<{
+    hasActiveItem: boolean;
+    readerExiting: boolean;
+    paletteOpen: boolean;
+    shortcutHelpOpen: boolean;
+    colophonOpen: boolean;
+    colophonExiting: boolean;
+  }>({
+    hasActiveItem: initialUrl.slug !== null,
+    readerExiting: false,
+    paletteOpen: false,
+    shortcutHelpOpen: false,
+    colophonOpen: false,
+    colophonExiting: false,
+  });
   const brandClickTimesRef = useRef<number[]>([]);
   const lastLuckySlugRef = useRef<string | null>(null);
   const luckyCountRef = useRef<number>(0);
@@ -289,6 +311,14 @@ export function App() {
     [filteredItems, activeSlug],
   );
   const isModalOpen = activeItem !== null || paletteOpen || shortcutHelpOpen || colophonOpen;
+  const isDockVisible = scrolledPastFilters && !isModalOpen && !readerExiting && !colophonExiting;
+  const isMobileReaderActive = isMobileViewport && (activeItem !== null || readerExiting);
+  const shouldLockBodyScroll =
+    paletteOpen ||
+    shortcutHelpOpen ||
+    colophonOpen ||
+    colophonExiting ||
+    (!isMobileViewport && (activeItem !== null || readerExiting));
   const hasActiveFilters =
     activeTrigger !== "all" ||
     activeDomain !== "all" ||
@@ -317,13 +347,43 @@ export function App() {
   }, [readerActivated, detailsMap]);
 
   useEffect(() => {
+    const query = window.matchMedia(MOBILE_VIEWPORT_MEDIA);
+    function handleChange(event: MediaQueryListEvent) {
+      setIsMobileViewport(event.matches);
+    }
+    setIsMobileViewport(query.matches);
+    query.addEventListener("change", handleChange);
+    return () => query.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    modalStateRef.current = {
+      hasActiveItem: activeItem !== null,
+      readerExiting,
+      paletteOpen,
+      shortcutHelpOpen,
+      colophonOpen,
+      colophonExiting,
+    };
+  }, [activeItem, readerExiting, paletteOpen, shortcutHelpOpen, colophonOpen, colophonExiting]);
+
+  useEffect(() => {
+    if (!shouldLockBodyScroll) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [shouldLockBodyScroll]);
+
+  useEffect(() => {
     const shell = pageShellRef.current;
     if (!shell) return;
-    shell.inert = isModalOpen;
+    shell.inert = isModalOpen || readerExiting || colophonExiting;
     return () => {
       shell.inert = false;
     };
-  }, [isModalOpen]);
+  }, [isModalOpen, readerExiting, colophonExiting]);
 
   useEffect(() => {
     savedSlugsRef.current = savedSlugs;
@@ -417,8 +477,11 @@ export function App() {
       setReaderInitialVariant(next.variant);
       setReaderInitialUrlVars(next.urlVars);
       if (next.slug !== null) {
+        setReaderExiting(false);
         setReaderActivated(true);
         preloadReader();
+      } else if (modalStateRef.current.hasActiveItem) {
+        setReaderExiting(true);
       }
       setAnimateInitialCards(false);
     }
@@ -426,9 +489,29 @@ export function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  const resolveOverlayTrigger = useCallback((candidate: HTMLElement | null) => {
+    if (!candidate) return null;
+    if (candidate.closest(".colophon-layer")) {
+      return colophonReturnFocusRef.current;
+    }
+    if (candidate.closest(".dialog-layer, [data-vaul-drawer]")) {
+      return readerReturnFocusRef.current;
+    }
+    return candidate;
+  }, []);
+
   const openPalette = useCallback((returnFocusEl: HTMLElement | null) => {
     preloadPalette();
-    paletteReturnFocusRef.current = returnFocusEl;
+    if (returnFocusEl?.closest(".colophon-layer")) {
+      paletteReturnFocusRef.current = colophonReturnFocusRef.current;
+    } else if (
+      modalStateRef.current.readerExiting &&
+      returnFocusEl?.closest(".dialog-layer, [data-vaul-drawer]")
+    ) {
+      paletteReturnFocusRef.current = readerReturnFocusRef.current;
+    } else {
+      paletteReturnFocusRef.current = returnFocusEl;
+    }
     setPaletteOpen(true);
   }, []);
 
@@ -466,7 +549,7 @@ export function App() {
           uiLang === "en"
             ? "All 6/6 secrets discovered! Open Colophon to inspect."
             : "全部 6/6 站点彩蛋已集齐！可打开底部策展手记查看。",
-          { id: "secrets-complete", duration: 3600 },
+          { id: "secrets-complete", duration: 4000 },
         );
       }
     },
@@ -476,14 +559,37 @@ export function App() {
   const openColophon = useCallback((returnFocusEl: HTMLElement | null) => {
     preloadColophon();
     colophonReturnFocusRef.current = returnFocusEl;
+    setColophonMountedOnce(true);
+    setColophonExiting(false);
     setColophonOpen(true);
   }, []);
 
   const closeColophon = useCallback(() => {
+    if (!modalStateRef.current.colophonOpen) return;
     setColophonOpen(false);
+    setColophonExiting(true);
+  }, []);
+
+  const handleColophonExitComplete = useCallback(() => {
+    setColophonExiting(false);
+    if (modalStateRef.current.colophonOpen) return;
     const target = colophonReturnFocusRef.current;
     colophonReturnFocusRef.current = null;
-    if (target?.isConnected) {
+    if (
+      modalStateRef.current.hasActiveItem ||
+      modalStateRef.current.readerExiting ||
+      modalStateRef.current.paletteOpen ||
+      modalStateRef.current.shortcutHelpOpen
+    ) {
+      return;
+    }
+    const currentActive = document.activeElement;
+    const userMovedFocus =
+      currentActive instanceof HTMLElement &&
+      currentActive !== document.body &&
+      currentActive !== document.documentElement &&
+      !currentActive.closest(".colophon-layer");
+    if (target?.isConnected && !userMovedFocus) {
       window.requestAnimationFrame(() => target.focus());
     }
   }, []);
@@ -603,7 +709,7 @@ export function App() {
           : uiLang === "en"
             ? "Rain calmed down"
             : "数字雨已恢复平静",
-        { id: "easter-matrix" },
+        { id: "easter-matrix", duration: 4000 },
       );
     },
     [uiLang, unlockEgg],
@@ -619,18 +725,24 @@ export function App() {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        const active =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const nextPaletteReturnFocus =
+          colophonOpen && active?.closest(".colophon-layer")
+            ? colophonReturnFocusRef.current
+            : active;
         if (shortcutHelpOpen) {
           setShortcutHelpOpen(false);
         }
         if (colophonOpen) {
           setColophonOpen(false);
+          setColophonExiting(true);
+          colophonReturnFocusRef.current = null;
         }
         if (paletteOpen) {
           closePalette();
         } else {
-          const active =
-            document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          openPalette(active);
+          openPalette(nextPaletteReturnFocus);
         }
         return;
       }
@@ -721,10 +833,15 @@ export function App() {
               const combo = getCopyComboEasterEgg(focusedItem.slug, uiLang);
               if (combo) {
                 toast.success(combo, { id: "copy-prompt" });
+              } else {
+                toast.success(uiLang === "en" ? "Copied Markdown" : "已复制 Markdown", {
+                  id: "copy-prompt",
+                });
               }
             } else {
               toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
                 id: "copy-error",
+                duration: 4000,
               });
             }
           });
@@ -831,6 +948,10 @@ export function App() {
   const handleSelectAuthorFromReader = useCallback(
     (rawHandle: string) => {
       const nextAuthor = resolveAuthorHandle(rawHandle) ?? "all";
+      if (modalStateRef.current.hasActiveItem) {
+        setReaderExiting(true);
+      }
+      readerReturnFocusRef.current = null;
       setActiveSlug(null);
       setReaderNavDirection(null);
       setReaderInitialVariant(0);
@@ -886,7 +1007,10 @@ export function App() {
   const handleSelectTriggerFromColophon = useCallback(
     (nextTrigger: string) => {
       playTick();
-      setColophonOpen(false);
+      if (modalStateRef.current.colophonOpen) {
+        setColophonOpen(false);
+        setColophonExiting(true);
+      }
       colophonReturnFocusRef.current = null;
       updateFilters(nextTrigger, activeDomain);
       window.requestAnimationFrame(scrollToResults);
@@ -969,12 +1093,13 @@ export function App() {
     (slug: string, triggerEl: HTMLElement | null) => {
       if (!promptBySlug.has(slug)) return;
       preloadReader();
+      setReaderExiting(false);
       setReaderActivated(true);
       setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
       if (triggerEl) {
-        readerReturnFocusRef.current = triggerEl;
+        readerReturnFocusRef.current = resolveOverlayTrigger(triggerEl);
       }
       setActiveSlug(slug);
       window.history.pushState(
@@ -991,10 +1116,21 @@ export function App() {
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
+    [
+      activeTrigger,
+      activeDomain,
+      activeSort,
+      activeAuthor,
+      activeQuery,
+      viewMode,
+      resolveOverlayTrigger,
+    ],
   );
 
   const handleCloseReader = useCallback(() => {
+    if (modalStateRef.current.hasActiveItem) {
+      setReaderExiting(true);
+    }
     setActiveSlug(null);
     setReaderNavDirection(null);
     setReaderInitialVariant(0);
@@ -1012,16 +1148,36 @@ export function App() {
         slug: null,
       }),
     );
+  }, [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode]);
+
+  const handleReaderExitComplete = useCallback(() => {
+    setReaderExiting(false);
+    if (modalStateRef.current.hasActiveItem) return;
     const target = readerReturnFocusRef.current;
     readerReturnFocusRef.current = null;
-    if (target?.isConnected) {
+    if (
+      modalStateRef.current.paletteOpen ||
+      modalStateRef.current.shortcutHelpOpen ||
+      modalStateRef.current.colophonOpen ||
+      modalStateRef.current.colophonExiting
+    ) {
+      return;
+    }
+    const currentActive = document.activeElement;
+    const userMovedFocus =
+      currentActive instanceof HTMLElement &&
+      currentActive !== document.body &&
+      currentActive !== document.documentElement &&
+      !currentActive.closest(".dialog-layer, [data-vaul-drawer]");
+    if (target?.isConnected && !userMovedFocus) {
       window.requestAnimationFrame(() => target.focus());
     }
-  }, [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode]);
+  }, []);
 
   const handleSelectFromReader = useCallback(
     (slug: string) => {
       if (!promptBySlug.has(slug)) return;
+      setReaderExiting(false);
       setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
@@ -1049,6 +1205,7 @@ export function App() {
       const nextIdx = direction === "next" ? activeItemIndex + 1 : activeItemIndex - 1;
       const target = filteredItems[nextIdx];
       if (!target) return;
+      setReaderExiting(false);
       setReaderNavDirection(direction);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
@@ -1084,11 +1241,17 @@ export function App() {
       setPaletteOpen(false);
       if (!promptBySlug.has(slug)) return;
       preloadReader();
+      setReaderExiting(false);
       setReaderActivated(true);
       setReaderNavDirection(null);
       setReaderInitialVariant(0);
       setReaderInitialUrlVars({});
-      readerReturnFocusRef.current = paletteReturnFocusRef.current;
+      const nextReturnFocus = resolveOverlayTrigger(paletteReturnFocusRef.current);
+      if (nextReturnFocus) {
+        readerReturnFocusRef.current = nextReturnFocus;
+      } else if (!modalStateRef.current.hasActiveItem) {
+        readerReturnFocusRef.current = null;
+      }
       paletteReturnFocusRef.current = null;
       setActiveSlug(slug);
       window.history.pushState(
@@ -1105,7 +1268,15 @@ export function App() {
         }),
       );
     },
-    [activeTrigger, activeDomain, activeSort, activeAuthor, activeQuery, viewMode],
+    [
+      activeTrigger,
+      activeDomain,
+      activeSort,
+      activeAuthor,
+      activeQuery,
+      viewMode,
+      resolveOverlayTrigger,
+    ],
   );
 
   const handleToggleTheme = useCallback(
@@ -1201,6 +1372,7 @@ export function App() {
       preloadReader();
 
       const openPicked = () => {
+        setReaderExiting(false);
         setReaderActivated(true);
         setReaderNavDirection(null);
         setReaderInitialVariant(0);
@@ -1258,7 +1430,7 @@ export function App() {
     (commandId: SlashCommandId) => {
       setPaletteOpen(false);
       if (commandId === "lucky") {
-        const returnFocus = paletteReturnFocusRef.current;
+        const returnFocus = resolveOverlayTrigger(paletteReturnFocusRef.current);
         paletteReturnFocusRef.current = null;
         handleLuckyDraw(returnFocus);
         return;
@@ -1305,11 +1477,17 @@ export function App() {
         const targetSlug = "high-conviction-decision-audit";
         if (promptBySlug.has(targetSlug)) {
           preloadReader();
+          setReaderExiting(false);
           setReaderActivated(true);
           setReaderNavDirection(null);
           setReaderInitialVariant(0);
           setReaderInitialUrlVars({});
-          readerReturnFocusRef.current = paletteReturnFocusRef.current;
+          const nextReturnFocus = resolveOverlayTrigger(paletteReturnFocusRef.current);
+          if (nextReturnFocus) {
+            readerReturnFocusRef.current = nextReturnFocus;
+          } else if (!modalStateRef.current.hasActiveItem) {
+            readerReturnFocusRef.current = null;
+          }
           paletteReturnFocusRef.current = null;
           setActiveSlug(targetSlug);
           window.history.pushState(
@@ -1330,7 +1508,7 @@ export function App() {
           uiLang === "en"
             ? "Are you 100% sure? Would you bet your life on this call?"
             : "你对自己的决定真有十足把握吗？",
-          { id: "easter-poteto" },
+          { id: "easter-poteto", duration: 4000 },
         );
         return;
       }
@@ -1365,6 +1543,7 @@ export function App() {
       handleToggleTheme,
       handleToggleLang,
       openShortcutHelp,
+      resolveOverlayTrigger,
     ],
   );
 
@@ -1730,7 +1909,7 @@ export function App() {
               uiLang={uiLang}
               patrolActive={overdrive}
               paused={isModalOpen}
-              dockVisible={scrolledPastFilters && !isModalOpen}
+              dockVisible={isDockVisible}
               onWalkerBoop={handleWalkerBoop}
               onLuckyDraw={() => handleLuckyDraw()}
             />
@@ -1738,23 +1917,22 @@ export function App() {
         </div>
       </div>
 
-      {scrolledPastFilters && !isModalOpen && (
-        <FloatingDock
-          uiLang={uiLang}
-          activeTrigger={activeTrigger}
-          filteredCount={filteredItems.length}
-          triggerCounts={triggerCounts}
-          authors={orderedAuthors}
-          activeAuthor={activeAuthor}
-          activeAuthorProfile={activeAuthorProfile}
-          topCreators={TOP_CREATOR_PREVIEW}
-          onSelectTrigger={handleSelectTriggerFromDock}
-          onSelectAuthor={handleSelectAuthorFromDock}
-          onOpenPalette={openPalette}
-          onPreloadPalette={preloadPalette}
-          onScrollTop={handleScrollTop}
-        />
-      )}
+      <FloatingDock
+        visible={isDockVisible}
+        uiLang={uiLang}
+        activeTrigger={activeTrigger}
+        filteredCount={filteredItems.length}
+        triggerCounts={triggerCounts}
+        authors={orderedAuthors}
+        activeAuthor={activeAuthor}
+        activeAuthorProfile={activeAuthorProfile}
+        topCreators={TOP_CREATOR_PREVIEW}
+        onSelectTrigger={handleSelectTriggerFromDock}
+        onSelectAuthor={handleSelectAuthorFromDock}
+        onOpenPalette={openPalette}
+        onPreloadPalette={preloadPalette}
+        onScrollTop={handleScrollTop}
+      />
 
       {readerActivated && (
         <Suspense fallback={null}>
@@ -1773,6 +1951,7 @@ export function App() {
             onStep={handleStepReader}
             onClose={handleCloseReader}
             onSelectSlug={handleSelectFromReader}
+            onExitComplete={handleReaderExitComplete}
           />
         </Suspense>
       )}
@@ -1804,7 +1983,7 @@ export function App() {
         </Suspense>
       )}
 
-      {colophonOpen && (
+      {colophonMountedOnce && (
         <Suspense fallback={null}>
           <LazyColophonDialog
             open={colophonOpen}
@@ -1814,6 +1993,7 @@ export function App() {
             onToggleSound={handleToggleSound}
             onSelectTrigger={handleSelectTriggerFromColophon}
             onClose={closeColophon}
+            onExitComplete={handleColophonExitComplete}
           />
         </Suspense>
       )}
@@ -1821,22 +2001,44 @@ export function App() {
       <Toaster
         theme={theme}
         position="bottom-right"
+        className={isMobileReaderActive ? "atlas-toaster atlas-toaster-top" : "atlas-toaster"}
         visibleToasts={2}
         style={{ zIndex: 70 }}
-        mobileOffset={{
-          bottom:
-            scrolledPastFilters && !isModalOpen
-              ? "calc(76px + env(safe-area-inset-bottom))"
-              : "calc(16px + env(safe-area-inset-bottom))",
-          left: "16px",
-          right: "16px",
-        }}
+        offset={
+          isMobileReaderActive
+            ? {
+                top: "calc(12px + env(safe-area-inset-top, 0px))",
+                left: "calc(16px + env(safe-area-inset-left, 0px))",
+                right: "calc(16px + env(safe-area-inset-right, 0px))",
+              }
+            : {
+                bottom:
+                  isMobileViewport && isDockVisible
+                    ? "calc(76px + env(safe-area-inset-bottom, 0px))"
+                    : "calc(24px + env(safe-area-inset-bottom, 0px))",
+                right: "calc(24px + env(safe-area-inset-right, 0px))",
+                left: "24px",
+              }
+        }
+        mobileOffset={
+          isMobileReaderActive
+            ? {
+                top: "calc(12px + env(safe-area-inset-top, 0px))",
+                left: "calc(16px + env(safe-area-inset-left, 0px))",
+                right: "calc(16px + env(safe-area-inset-right, 0px))",
+              }
+            : {
+                bottom: isDockVisible
+                  ? "calc(76px + env(safe-area-inset-bottom, 0px))"
+                  : "calc(16px + env(safe-area-inset-bottom, 0px))",
+                left: "calc(16px + env(safe-area-inset-left, 0px))",
+                right: "calc(16px + env(safe-area-inset-right, 0px))",
+              }
+        }
         toastOptions={{
           duration: 2200,
           classNames: {
             toast: "atlas-toast",
-            actionButton: "atlas-toast-action",
-            cancelButton: "atlas-toast-cancel",
           },
         }}
       />

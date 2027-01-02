@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg-canvas: #f7f9fc;
   --bg-surface: #ffffff;
   --bg-recessed: #f2f5fa;
@@ -107,6 +108,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg-canvas: #181a1f;
   --bg-surface: #20232a;
   --bg-recessed: #151820;

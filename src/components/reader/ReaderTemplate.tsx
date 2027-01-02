@@ -224,6 +224,7 @@ export function ReaderTemplate({
                     type="text"
                     className="variable-input"
                     placeholder={hint ?? `{{${variableName}}}`}
+                    autoComplete="off"
                     enterKeyHint="done"
                     value={variableValues[variableName] ?? ""}
                     onChange={(event) => onVariableChange(variableName, event.target.value)}

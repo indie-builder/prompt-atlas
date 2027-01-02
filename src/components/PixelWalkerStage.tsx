@@ -27,16 +27,6 @@ const TURN_PAUSE_MS = 850;
 const TRIPLE_CLICK_WINDOW_MS = 1200;
 const BUBBLE_DURATION_MS = 2600;
 
-function readScrollStatus(): boolean {
-  if (typeof window === "undefined") return false;
-  const docHeight = document.documentElement.scrollHeight;
-  const maxScroll = Math.max(0, docHeight - window.innerHeight);
-  return (
-    maxScroll > MIN_SCROLLABLE_PX &&
-    window.scrollY + window.innerHeight >= docHeight - BOTTOM_THRESHOLD_PX
-  );
-}
-
 function getHomeX(): number {
   if (typeof window === "undefined") return 120;
   return Math.max(EDGE_MARGIN, window.innerWidth - HOME_RIGHT_OFFSET);
@@ -57,6 +47,7 @@ export function PixelWalkerStage({
   const [speechText, setSpeechText] = useState<string | null>(null);
   const [bubbleSide, setBubbleSide] = useState<"left" | "right">("right");
 
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const xRef = useRef<number>(getHomeX());
   const dirRef = useRef<WalkerDirection>("left");
@@ -71,19 +62,36 @@ export function PixelWalkerStage({
   const wasActiveRef = useRef<boolean>(false);
 
   useEffect(() => {
-    function syncScroll() {
-      const next = readScrollStatus();
+    const sentinel = sentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    let isIntersecting = false;
+    let hasScrollRange = false;
+    const syncAtBottom = () => {
+      const next = isIntersecting && hasScrollRange;
       setAtBottom((prev) => (prev === next ? prev : next));
-    }
-    syncScroll();
-    window.addEventListener("scroll", syncScroll, { passive: true });
-    window.addEventListener("resize", syncScroll, { passive: true });
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncScroll) : null;
-    observer?.observe(document.documentElement);
+    };
+    const syncScrollRange = () => {
+      hasScrollRange =
+        document.documentElement.scrollHeight - window.innerHeight > MIN_SCROLLABLE_PX;
+      syncAtBottom();
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isIntersecting = entry.isIntersecting;
+        syncScrollRange();
+      },
+      { rootMargin: `0px 0px ${BOTTOM_THRESHOLD_PX}px 0px`, threshold: 0 },
+    );
+    io.observe(sentinel);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncScrollRange) : null;
+    ro?.observe(document.documentElement);
+    window.addEventListener("resize", syncScrollRange, { passive: true });
     return () => {
-      window.removeEventListener("scroll", syncScroll);
-      window.removeEventListener("resize", syncScroll);
-      observer?.disconnect();
+      io.disconnect();
+      ro?.disconnect();
+      window.removeEventListener("resize", syncScrollRange);
     };
   }, []);
 
@@ -286,8 +294,6 @@ export function PixelWalkerStage({
     };
   }, []);
 
-  if (!active) return null;
-
   function triggerMotion(kind: "jump" | "flip", durationMs: number) {
     if (window.matchMedia(REDUCED_QUERY).matches) return;
     if (motionTimerRef.current !== null) window.clearTimeout(motionTimerRef.current);
@@ -341,33 +347,38 @@ export function PixelWalkerStage({
   const buttonLabel = uiLang === "en" ? "Boop the pixel walker mascot" : "戳一戳方块像素小人";
 
   return (
-    <div
-      className="pixel-walker-stage"
-      data-mode={patrolActive ? "patrol" : "bottom"}
-      data-dock-visible={dockVisible ? "true" : "false"}
-    >
-      <div ref={anchorRef} className="pixel-walker-anchor">
-        <button
-          type="button"
-          className="pixel-walker-hit"
-          data-motion={motionKind}
-          aria-label={buttonLabel}
-          title={buttonLabel}
-          onClick={handleWalkerClick}
+    <>
+      <div ref={sentinelRef} className="pixel-walker-sentinel" aria-hidden="true" />
+      {active && (
+        <div
+          className="pixel-walker-stage"
+          data-mode={patrolActive ? "patrol" : "bottom"}
+          data-dock-visible={dockVisible ? "true" : "false"}
         >
-          <PixelWalkerSprite facing={facing} step={step} className="pixel-walker-art" />
-          {speechText && (
-            <span
-              className="walker-speech-bubble"
-              data-side={bubbleSide}
-              role="status"
-              aria-live="polite"
+          <div ref={anchorRef} className="pixel-walker-anchor">
+            <button
+              type="button"
+              className="pixel-walker-hit"
+              data-motion={motionKind}
+              aria-label={buttonLabel}
+              title={buttonLabel}
+              onClick={handleWalkerClick}
             >
-              {speechText}
-            </span>
-          )}
-        </button>
-      </div>
-    </div>
+              <PixelWalkerSprite facing={facing} step={step} className="pixel-walker-art" />
+              {speechText && (
+                <span
+                  className="walker-speech-bubble"
+                  data-side={bubbleSide}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {speechText}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

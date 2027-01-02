@@ -24,23 +24,34 @@ export function PixelWalkerSprite({
     if (!curious) return;
     setCuriousDir(facing);
     const reducedQuery = window.matchMedia(REDUCED_QUERY);
-    if (reducedQuery.matches) return;
+    let intervalId: number | null = null;
 
-    const intervalId = window.setInterval(() => {
-      if (document.hidden || reducedQuery.matches) return;
-      setCuriousDir((prev) => (prev === "left" ? "right" : "left"));
-    }, 1800);
-
-    const handleReduced = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        setCuriousDir(facing);
+    const stopInterval = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
       }
     };
-    reducedQuery.addEventListener("change", handleReduced);
+
+    const syncInterval = () => {
+      if (reducedQuery.matches) {
+        stopInterval();
+        setCuriousDir(facing);
+        return;
+      }
+      if (intervalId !== null) return;
+      intervalId = window.setInterval(() => {
+        if (document.hidden || reducedQuery.matches) return;
+        setCuriousDir((prev) => (prev === "left" ? "right" : "left"));
+      }, 1800);
+    };
+
+    syncInterval();
+    reducedQuery.addEventListener("change", syncInterval);
 
     return () => {
-      window.clearInterval(intervalId);
-      reducedQuery.removeEventListener("change", handleReduced);
+      stopInterval();
+      reducedQuery.removeEventListener("change", syncInterval);
     };
   }, [curious, facing]);
 

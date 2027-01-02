@@ -73,8 +73,6 @@ export function ShortcutHelpDialog({
 
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.requestAnimationFrame(() => {
       closeRef.current?.focus();
     });
@@ -86,7 +84,6 @@ export function ShortcutHelpDialog({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [open, onClose]);

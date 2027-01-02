@@ -50,6 +50,7 @@ interface PromptReaderProps {
   onStep: (direction: "prev" | "next") => void;
   onClose: () => void;
   onSelectSlug: (slug: string) => void;
+  onExitComplete?: () => void;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -61,6 +62,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 const DESKTOP_MEDIA = "(min-width: 768px)";
 const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)";
 const DIALOG_EXIT_MS = 160;
+const DIALOG_EXIT_REDUCED_MS = 140;
 
 interface RetainedReaderSnapshot {
   item: PromptItem;
@@ -162,6 +164,9 @@ function PromptReaderSession({
   useEffect(() => {
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
+      if (bodyRef.current.parentElement) {
+        bodyRef.current.parentElement.scrollTop = 0;
+      }
     }
     if (!isDrawer) {
       if (navDirection === null) {
@@ -227,6 +232,7 @@ function PromptReaderSession({
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
+        duration: 4000,
       });
     }
     return ok;
@@ -246,6 +252,7 @@ function PromptReaderSession({
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
+        duration: 4000,
       });
     }
     return ok;
@@ -259,6 +266,7 @@ function PromptReaderSession({
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
+        duration: 4000,
       });
     }
     return ok;
@@ -283,6 +291,7 @@ function PromptReaderSession({
     } else {
       toast.error(uiLang === "en" ? "Could not access clipboard" : "无法访问剪贴板", {
         id: "copy-error",
+        duration: 4000,
       });
     }
     return ok;
@@ -510,16 +519,17 @@ export function PromptReader({
   onStep,
   onClose,
   onSelectSlug,
+  onExitComplete,
 }: PromptReaderProps) {
   const isDesktop = useMediaQuery(DESKTOP_MEDIA, true);
   const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_MEDIA, false);
   const [snapshot, setSnapshot] = useState<RetainedReaderSnapshot | null>(() =>
     item ? { item, isSaved, currentIndex, totalCount, navDirection } : null,
   );
-  const [closing, setClosing] = useState(false);
   const [prevIsDesktop, setPrevIsDesktop] = useState(isDesktop);
   const exitTimerRef = useRef<number | null>(null);
   const currentItemRef = useRef<PromptItem | null>(item);
+  const onExitCompleteRef = useRef(onExitComplete);
   const dialogLayerRef = useRef<HTMLDivElement | null>(null);
   const drawerOverlayRef = useRef<HTMLDivElement | null>(null);
   const drawerContentRef = useRef<HTMLDivElement | null>(null);
@@ -528,7 +538,6 @@ export function PromptReader({
     setPrevIsDesktop(isDesktop);
     if (item === null) {
       setSnapshot(null);
-      setClosing(false);
     }
   } else if (item !== null) {
     if (
@@ -541,14 +550,12 @@ export function PromptReader({
     ) {
       setSnapshot({ item, isSaved, currentIndex, totalCount, navDirection });
     }
-    if (closing) {
-      setClosing(false);
-    }
   }
 
   useLayoutEffect(() => {
     currentItemRef.current = item;
-  }, [item]);
+    onExitCompleteRef.current = onExitComplete;
+  }, [item, onExitComplete]);
 
   const hasSnapshot = snapshot !== null;
 
@@ -560,19 +567,24 @@ export function PromptReader({
     if (item !== null || !isDesktop || !hasSnapshot) {
       return;
     }
-    setClosing(true);
+    const exitMs = prefersReducedMotion ? DIALOG_EXIT_REDUCED_MS : DIALOG_EXIT_MS;
     exitTimerRef.current = window.setTimeout(() => {
       setSnapshot(null);
-      setClosing(false);
       exitTimerRef.current = null;
-    }, DIALOG_EXIT_MS);
+    }, exitMs);
     return () => {
       if (exitTimerRef.current !== null) {
         window.clearTimeout(exitTimerRef.current);
         exitTimerRef.current = null;
       }
     };
-  }, [item, isDesktop, hasSnapshot]);
+  }, [item, isDesktop, hasSnapshot, prefersReducedMotion]);
+
+  useEffect(() => {
+    if (item === null && !hasSnapshot) {
+      onExitCompleteRef.current?.();
+    }
+  }, [item, hasSnapshot]);
 
   const activeSnapshot: RetainedReaderSnapshot | null = item
     ? { item, isSaved, currentIndex, totalCount, navDirection }
@@ -615,8 +627,6 @@ export function PromptReader({
 
   useEffect(() => {
     if (!item || !isDesktop) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     function handleKeyDown(event: KeyboardEvent) {
       if (escapeDisabled) return;
       if (event.key === "Escape") {
@@ -626,7 +636,6 @@ export function PromptReader({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [item, isDesktop, escapeDisabled, onClose]);
@@ -737,7 +746,7 @@ export function PromptReader({
 
   if (!activeSnapshot || !activeDialogItem) return null;
 
-  const dialogState = closing ? "closing" : "open";
+  const dialogState = isClosing ? "closing" : "open";
 
   return (
     <div ref={dialogLayerRef} className="dialog-layer">

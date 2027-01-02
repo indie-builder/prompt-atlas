@@ -10,6 +10,7 @@ import { PixelWalkerSprite } from "./PixelWalkerSprite";
 type DockPopoverKind = "category" | "creators" | null;
 
 interface FloatingDockProps {
+  visible: boolean;
   uiLang: UiLang;
   activeTrigger: string;
   filteredCount: number;
@@ -26,6 +27,7 @@ interface FloatingDockProps {
 }
 
 export function FloatingDock({
+  visible,
   uiLang,
   activeTrigger,
   filteredCount,
@@ -42,24 +44,71 @@ export function FloatingDock({
 }: FloatingDockProps) {
   const [openPopover, setOpenPopover] = useState<DockPopoverKind>(null);
   const [authorQuery, setAuthorQuery] = useState("");
+  const [prevVisible, setPrevVisible] = useState(visible);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const categoryPopoverPosRef = useRef<HTMLDivElement | null>(null);
+  const creatorsPopoverPosRef = useRef<HTMLDivElement | null>(null);
   const categoryTriggerRef = useRef<HTMLButtonElement | null>(null);
   const creatorsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const authorInputRef = useRef<HTMLInputElement | null>(null);
+  const clearQueryTimerRef = useRef<number | null>(null);
+
+  if (prevVisible !== visible) {
+    setPrevVisible(visible);
+    if (!visible && openPopover !== null) {
+      setOpenPopover(null);
+    }
+  }
+
+  const categoryOpen = visible && openPopover === "category";
+  const creatorsOpen = visible && openPopover === "creators";
 
   useEffect(() => {
-    if (openPopover !== "creators") {
-      setAuthorQuery("");
+    const container = containerRef.current;
+    if (container) {
+      container.inert = !visible;
+    }
+  }, [visible]);
+
+  useEffect(() => {
+    const categoryPos = categoryPopoverPosRef.current;
+    if (categoryPos) {
+      categoryPos.inert = !categoryOpen;
+    }
+  }, [categoryOpen]);
+
+  useEffect(() => {
+    const creatorsPos = creatorsPopoverPosRef.current;
+    if (creatorsPos) {
+      creatorsPos.inert = !creatorsOpen;
+    }
+    if (clearQueryTimerRef.current !== null) {
+      window.clearTimeout(clearQueryTimerRef.current);
+      clearQueryTimerRef.current = null;
+    }
+    if (!creatorsOpen) {
+      clearQueryTimerRef.current = window.setTimeout(() => {
+        setAuthorQuery("");
+        clearQueryTimerRef.current = null;
+      }, 130);
       return;
     }
     const input = authorInputRef.current;
     if (input && window.matchMedia("(min-width: 768px) and (pointer: fine)").matches) {
       window.requestAnimationFrame(() => input.focus());
     }
-  }, [openPopover]);
+  }, [creatorsOpen]);
 
   useEffect(() => {
-    if (openPopover === null) return;
+    return () => {
+      if (clearQueryTimerRef.current !== null) {
+        window.clearTimeout(clearQueryTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!visible || openPopover === null) return;
 
     function handlePointerDown(event: PointerEvent) {
       const target = event.target;
@@ -84,7 +133,7 @@ export function FloatingDock({
       document.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [openPopover]);
+  }, [visible, openPopover]);
 
   const filteredAuthors = useMemo(
     () => filterAuthors(authors, authorQuery),
@@ -105,128 +154,140 @@ export function FloatingDock({
   }
 
   return (
-    <div ref={containerRef} className="floating-dock-anchor">
-      {openPopover === "category" && (
-        <div className="dock-popover-pos dock-category-pos">
-          <div
-            id="dock-category-popover"
-            role="listbox"
-            aria-label={uiLang === "en" ? "Filter by category" : "按类别筛选"}
-            className="dock-popover dock-category-popover"
-          >
-            {ALL_TRIGGER_OPTIONS.map((trigger) => {
-              const selected = trigger === activeTrigger;
-              const count = triggerCounts.get(trigger) ?? 0;
-              const empty = trigger !== "all" && !selected && count === 0;
-              return (
-                <button
-                  key={trigger}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  disabled={empty}
-                  className="domain-option"
-                  data-selected={selected ? "true" : "false"}
-                  data-empty={empty ? "true" : "false"}
-                  onClick={() => handlePickTrigger(trigger)}
-                >
-                  <span className="domain-option-left">
-                    <span className="domain-option-check" aria-hidden="true">
-                      {selected && <Check size={13} strokeWidth={2.2} />}
-                    </span>
-                    <span className="domain-option-label">
-                      {formatTriggerLabel(trigger, uiLang)}
-                    </span>
+    <div
+      ref={containerRef}
+      className="floating-dock-anchor"
+      data-visible={visible ? "true" : "false"}
+      aria-hidden={!visible}
+    >
+      <div
+        ref={categoryPopoverPosRef}
+        className="dock-popover-pos dock-category-pos"
+        data-open={categoryOpen ? "true" : "false"}
+        aria-hidden={!categoryOpen}
+      >
+        <div
+          id="dock-category-popover"
+          role="listbox"
+          aria-label={uiLang === "en" ? "Filter by category" : "按类别筛选"}
+          className="dock-popover dock-category-popover"
+        >
+          {ALL_TRIGGER_OPTIONS.map((trigger) => {
+            const selected = trigger === activeTrigger;
+            const count = triggerCounts.get(trigger) ?? 0;
+            const empty = trigger !== "all" && !selected && count === 0;
+            return (
+              <button
+                key={trigger}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                disabled={empty}
+                className="domain-option"
+                data-selected={selected ? "true" : "false"}
+                data-empty={empty ? "true" : "false"}
+                onClick={() => handlePickTrigger(trigger)}
+              >
+                <span className="domain-option-left">
+                  <span className="domain-option-check" aria-hidden="true">
+                    {selected && <Check size={13} strokeWidth={2.2} />}
                   </span>
-                  <span className="domain-option-count tabular-nums">{count}</span>
-                </button>
-              );
-            })}
-          </div>
+                  <span className="domain-option-label">{formatTriggerLabel(trigger, uiLang)}</span>
+                </span>
+                <span className="domain-option-count tabular-nums">{count}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
+      </div>
 
-      {openPopover === "creators" && (
-        <div className="dock-popover-pos dock-creators-pos">
-          <div
-            id="dock-creators-popover"
-            role="dialog"
-            aria-label={uiLang === "en" ? "Filter by creator" : "按创作者筛选"}
-            className="dock-popover dock-creators-popover"
-          >
-            <div className="dock-creators-header">
-              <div className="dock-creators-search">
-                <Search
-                  size={14}
-                  strokeWidth={1.9}
-                  className="author-search-icon"
-                  aria-hidden="true"
-                />
-                <input
-                  ref={authorInputRef}
-                  type="text"
-                  className="author-search-input"
-                  placeholder={uiLang === "en" ? "Filter creators..." : "搜索创作者..."}
-                  aria-label={uiLang === "en" ? "Filter creators" : "搜索创作者"}
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={authorQuery}
-                  onChange={(event) => setAuthorQuery(event.target.value)}
-                />
-                {isAuthorFiltered && (
-                  <button
-                    type="button"
-                    className="author-search-clear"
-                    aria-label={uiLang === "en" ? "Clear creator search" : "清空创作者搜索"}
-                    onClick={() => {
-                      setAuthorQuery("");
-                      authorInputRef.current?.focus();
-                    }}
-                  >
-                    <X size={13} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              {activeAuthorProfile ? (
+      <div
+        ref={creatorsPopoverPosRef}
+        className="dock-popover-pos dock-creators-pos"
+        data-open={creatorsOpen ? "true" : "false"}
+        aria-hidden={!creatorsOpen}
+      >
+        <div
+          id="dock-creators-popover"
+          role="dialog"
+          aria-label={uiLang === "en" ? "Filter by creator" : "按创作者筛选"}
+          className="dock-popover dock-creators-popover"
+        >
+          <div className="dock-creators-header">
+            <div className="dock-creators-search">
+              <Search
+                size={14}
+                strokeWidth={1.9}
+                className="author-search-icon"
+                aria-hidden="true"
+              />
+              <input
+                ref={authorInputRef}
+                type="text"
+                className="author-search-input"
+                placeholder={uiLang === "en" ? "Filter creators..." : "搜索创作者..."}
+                aria-label={uiLang === "en" ? "Filter creators" : "搜索创作者"}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                enterKeyHint="search"
+                spellCheck={false}
+                value={authorQuery}
+                onChange={(event) => setAuthorQuery(event.target.value)}
+              />
+              {isAuthorFiltered && (
                 <button
                   type="button"
-                  className="dock-creators-clear"
-                  onClick={() => handlePickAuthor("all")}
+                  className="author-search-clear"
+                  aria-label={uiLang === "en" ? "Clear creator search" : "清空创作者搜索"}
+                  onClick={() => {
+                    setAuthorQuery("");
+                    authorInputRef.current?.focus();
+                  }}
                 >
-                  {uiLang === "en" ? "All" : "全部"}
+                  <X size={13} strokeWidth={2} aria-hidden="true" />
                 </button>
-              ) : (
-                <span className="author-directory-count tabular-nums">
-                  {isAuthorFiltered
-                    ? `${filteredAuthors.length} / ${authors.length}`
-                    : authors.length}
-                </span>
               )}
             </div>
 
-            {filteredAuthors.length > 0 ? (
-              <div className="dock-creators-list">
-                {filteredAuthors.map((author, index) => (
-                  <AuthorListItem
-                    key={author.handle}
-                    author={author}
-                    selected={activeAuthor.toLowerCase() === author.handle.toLowerCase()}
-                    uiLang={uiLang}
-                    eager={index < 18}
-                    onSelect={handlePickAuthor}
-                  />
-                ))}
-              </div>
+            {activeAuthorProfile ? (
+              <button
+                type="button"
+                className="dock-creators-clear"
+                onClick={() => handlePickAuthor("all")}
+              >
+                {uiLang === "en" ? "All" : "全部"}
+              </button>
             ) : (
-              <div className="author-directory-empty">
-                <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
-                <span>{uiLang === "en" ? "No matching creators" : "未找到匹配的创作者"}</span>
-              </div>
+              <span className="author-directory-count tabular-nums">
+                {isAuthorFiltered
+                  ? `${filteredAuthors.length} / ${authors.length}`
+                  : authors.length}
+              </span>
             )}
           </div>
+
+          {filteredAuthors.length > 0 ? (
+            <div className="dock-creators-list">
+              {filteredAuthors.map((author, index) => (
+                <AuthorListItem
+                  key={author.handle}
+                  author={author}
+                  selected={activeAuthor.toLowerCase() === author.handle.toLowerCase()}
+                  uiLang={uiLang}
+                  eager={creatorsOpen && index < 18}
+                  onSelect={handlePickAuthor}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="author-directory-empty">
+              <PixelWalkerSprite curious={true} className="empty-walker-sprite" />
+              <span>{uiLang === "en" ? "No matching creators" : "未找到匹配的创作者"}</span>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <nav
         className="floating-dock"
@@ -241,14 +302,14 @@ export function FloatingDock({
             type="button"
             className="dock-segment dock-segment-category tabular-nums"
             aria-haspopup="listbox"
-            aria-expanded={openPopover === "category"}
+            aria-expanded={categoryOpen}
             aria-controls="dock-category-popover"
             aria-label={
               uiLang === "en"
                 ? `Category: ${activeCategoryLabel} (${filteredCount})`
                 : `类别：${activeCategoryLabel}（${filteredCount}）`
             }
-            data-active={activeTrigger !== "all" || openPopover === "category" ? "true" : "false"}
+            data-active={activeTrigger !== "all" || categoryOpen ? "true" : "false"}
             onClick={() => setOpenPopover((prev) => (prev === "category" ? null : "category"))}
           >
             <span className="dock-segment-label">{activeCategoryLabel}</span>
@@ -258,7 +319,7 @@ export function FloatingDock({
                 size={13}
                 strokeWidth={1.9}
                 className="dock-chevron"
-                data-open={openPopover === "category" ? "true" : "false"}
+                data-open={categoryOpen ? "true" : "false"}
                 aria-hidden="true"
               />
             )}
@@ -286,7 +347,7 @@ export function FloatingDock({
             type="button"
             className="dock-segment dock-segment-creators tabular-nums"
             aria-haspopup="dialog"
-            aria-expanded={openPopover === "creators"}
+            aria-expanded={creatorsOpen}
             aria-controls="dock-creators-popover"
             aria-label={
               activeAuthorProfile
@@ -297,9 +358,7 @@ export function FloatingDock({
                   ? `Creators (${authors.length})`
                   : `用户（${authors.length}）`
             }
-            data-active={
-              activeAuthorProfile !== null || openPopover === "creators" ? "true" : "false"
-            }
+            data-active={activeAuthorProfile !== null || creatorsOpen ? "true" : "false"}
             onClick={() => setOpenPopover((prev) => (prev === "creators" ? null : "creators"))}
           >
             {activeAuthorProfile ? (
@@ -339,7 +398,7 @@ export function FloatingDock({
                 size={13}
                 strokeWidth={1.9}
                 className="dock-chevron"
-                data-open={openPopover === "creators" ? "true" : "false"}
+                data-open={creatorsOpen ? "true" : "false"}
                 aria-hidden="true"
               />
             )}
